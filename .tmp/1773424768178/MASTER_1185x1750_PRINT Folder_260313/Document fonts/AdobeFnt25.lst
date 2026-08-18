@@ -1,0 +1,36 @@
+%!Adobe-FontList 1.25
+%Locale:0x409
+
+%BeginFont
+Handler:DirectoryHandler
+FontType:Invalid
+OutlineFileName:/Users/paido/Documents/Projekt/Finali/.tmp/1773424768178/MASTER_1185x1750_PRINT Folder_260313/Document fonts/AdobeFnt25.lst
+FileLength:807
+FileModTime:795115471
+%EndFont
+
+%BeginFont
+Handler:DirectoryHandler
+FontType:TrueType
+FontName:Arial-Black
+FamilyName:Arial Black
+StyleName:Regular
+MenuName:Arial Black
+StyleBits:0
+WeightClass:900
+WidthClass:5
+AngleClass:0
+FullName:Arial Black
+WritingScript:Roman
+OutlineFileName:/Users/paido/Documents/Projekt/Finali/.tmp/1773424768178/MASTER_1185x1750_PRINT Folder_260313/Document fonts/Arial Black.ttf
+DataFormat:sfntData
+hasSVG:no
+hasSBIX:no
+hasCOLR:no
+VariableFontType:NonVariableFont
+FileLength:122556
+FileModTime:783393664
+NameArray:0,Mac,4,Arial Black
+NameArray:0,Win,1,Arial Black
+%EndFont
+
