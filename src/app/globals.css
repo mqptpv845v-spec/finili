@@ -16,45 +16,45 @@
     --color-yellow: #FFFFA8;
 
     /* ==========================================================================
-       2. TYPOGRAFISYSTEM & STORLEKAR (Ändra storlekar direkt här!)
+       2. TYPOGRAFISYSTEM & STORLEKAR (Gyllene snittet φ = 1.618)
        ========================================================================== */
     
-    /* H1 — Display Hero Rubrik (Massiv hero-titel som passar desktop) */
-    --font-h1-size: clamp(2.5rem, 5.1vw, 5.8rem);
-    --font-h1-lh: 1.02;
-    --font-h1-tracking: -0.035em;
+    /* H1 — φ^4 */
+    --font-h1-size: clamp(3.0rem, 7.45vw, 8.4rem);
+    --font-h1-lh: 0.96;
+    --font-h1-tracking: -0.04em;
     --font-h1-weight: 700;
 
-    /* H2 — Sektionsrubriker (One link, Turn rows, How it works, Tech) */
-    --font-h2-size: clamp(2.5rem, 4.8vw, 6.2rem);
-    --font-h2-lh: 1;
+    /* H2 — φ^3 (h1 / h2 = 1.618) */
+    --font-h2-size: clamp(2.4rem, 4.6vw, 5.2rem);
+    --font-h2-lh: 1.02;
     --font-h2-tracking: -0.03em;
     --font-h2-weight: 700;
 
-    /* H3 — Stora Modul- & Bento-rubriker (What-rutan, Step-titlar) */
-    --font-h3-size: clamp(1.65rem, 2.7vw, 3.6rem);
-    --font-h3-lh: 1;
+    /* H3 — φ^2 (h2 / h3 = 1.618) */
+    --font-h3-size: clamp(1.6rem, 2.84vw, 3.2rem);
+    --font-h3-lh: 1.06;
     --font-h3-tracking: -0.025em;
     --font-h3-weight: 700;
 
-    /* H4 — Mellanstora kortrubriker (Why-titel, Steg-underrubriker) */
-    --font-h4-size: clamp(1.15rem, 1.5vw, 1.95rem);
-    --font-h4-lh: 1;
+    /* H4 — φ^1.5 */
+    --font-h4-size: clamp(1.25rem, 2.22vw, 2.5rem);
+    --font-h4-lh: 1.12;
     --font-h4-tracking: -0.02em;
     --font-h4-weight: 700;
 
-    /* Lead / Ingress — Stora förklarande stycken (Hero-ingress, sektionsingress) */
-    --font-lead-size: clamp(1.15rem, 1.55vw, 1.95rem);
+    /* Lead / Ingress — φ^1 (h3 / lead = 1.618) */
+    --font-lead-size: clamp(1.15rem, 1.75vw, 1.98rem);
     --font-lead-lh: 1.45;
     --font-lead-weight: 400;
 
-    /* Body — Normal Brödtext (Bento Who/Why, Stegtexter) */
-    --font-body-size: clamp(0.85rem, 1.05vw, 1.25rem);
-    --font-body-lh: 1.5;
+    /* Body — φ^0 (lead / body = 1.618) */
+    --font-body-size: clamp(0.95rem, 1.08vw, 1.22rem);
+    --font-body-lh: 1.55;
     --font-body-weight: 400;
 
-    /* UI & Micro — Länkar, Knappar, Överskrifter (What/Why/Who-etiketter) */
-    --font-ui-size: clamp(0.8rem, 0.95vw, 1.1rem);
+    /* UI & Micro — φ^-0.5 */
+    --font-ui-size: clamp(0.8125rem, 0.85vw, 0.96rem);
     --font-ui-lh: 1.2;
     --font-ui-weight: 500;
   }

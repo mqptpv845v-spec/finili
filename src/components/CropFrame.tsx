@@ -9,6 +9,14 @@ interface CropFrameProps {
   markThickness?: number; // thickness in px (default: 0.5)
   gap?: number; // offset gap from corner vertex in px (default: 4, lines never touch)
   offset?: number; // optional alias for gap
+  hideTop?: boolean;
+  hideBottom?: boolean;
+  corners?: {
+    topLeft?: boolean;
+    topRight?: boolean;
+    bottomLeft?: boolean;
+    bottomRight?: boolean;
+  };
   style?: React.CSSProperties;
 }
 
@@ -26,109 +34,218 @@ export const CropFrame: React.FC<CropFrameProps> = ({
   markThickness = 0.5,
   gap = 4,
   offset,
+  hideTop = false,
+  hideBottom = false,
+  corners,
   style = {},
 }) => {
   const actualGap = offset !== undefined ? offset : gap;
 
+  const showTopLeft = corners?.topLeft ?? !hideTop;
+  const showTopRight = corners?.topRight ?? !hideTop;
+  const showBottomLeft = corners?.bottomLeft ?? !hideBottom;
+  const showBottomRight = corners?.bottomRight ?? !hideBottom;
+
   return (
     <div id={id} className={`relative crop-container ${className}`} style={style}>
       {/* Top Left Corner */}
-      {/* Vertical line: along left edge (x = 0), extending UP from y = -gap to -(gap + markLength) */}
-      <div
-        className="crop-mark"
-        style={{
-          top: `-${actualGap + markLength}px`,
-          left: `0px`,
-          width: `${markThickness}px`,
-          height: `${markLength}px`,
-          backgroundColor: markColor,
-        }}
-      />
-      {/* Horizontal line: along top edge (y = 0), extending LEFT from x = -gap to -(gap + markLength) */}
-      <div
-        className="crop-mark"
-        style={{
-          top: `0px`,
-          left: `-${actualGap + markLength}px`,
-          width: `${markLength}px`,
-          height: `${markThickness}px`,
-          backgroundColor: markColor,
-        }}
-      />
+      {showTopLeft && (
+        <>
+          <div
+            className="crop-mark"
+            style={{
+              top: `-${actualGap + markLength}px`,
+              left: `0px`,
+              width: `${markThickness}px`,
+              height: `${markLength}px`,
+              backgroundColor: markColor,
+            }}
+          />
+          <div
+            className="crop-mark"
+            style={{
+              top: `0px`,
+              left: `-${actualGap + markLength}px`,
+              width: `${markLength}px`,
+              height: `${markThickness}px`,
+              backgroundColor: markColor,
+            }}
+          />
+        </>
+      )}
 
       {/* Top Right Corner */}
-      {/* Vertical line: along right edge (x = 0), extending UP from y = -gap to -(gap + markLength) */}
-      <div
-        className="crop-mark"
-        style={{
-          top: `-${actualGap + markLength}px`,
-          right: `0px`,
-          width: `${markThickness}px`,
-          height: `${markLength}px`,
-          backgroundColor: markColor,
-        }}
-      />
-      {/* Horizontal line: along top edge (y = 0), extending RIGHT from x = -gap to -(gap + markLength) */}
-      <div
-        className="crop-mark"
-        style={{
-          top: `0px`,
-          right: `-${actualGap + markLength}px`,
-          width: `${markLength}px`,
-          height: `${markThickness}px`,
-          backgroundColor: markColor,
-        }}
-      />
+      {showTopRight && (
+        <>
+          <div
+            className="crop-mark"
+            style={{
+              top: `-${actualGap + markLength}px`,
+              right: `0px`,
+              width: `${markThickness}px`,
+              height: `${markLength}px`,
+              backgroundColor: markColor,
+            }}
+          />
+          <div
+            className="crop-mark"
+            style={{
+              top: `0px`,
+              right: `-${actualGap + markLength}px`,
+              width: `${markLength}px`,
+              height: `${markThickness}px`,
+              backgroundColor: markColor,
+            }}
+          />
+        </>
+      )}
 
       {/* Bottom Left Corner */}
-      {/* Vertical line: along left edge (x = 0), extending DOWN from y = -gap to -(gap + markLength) */}
-      <div
-        className="crop-mark"
-        style={{
-          bottom: `-${actualGap + markLength}px`,
-          left: `0px`,
-          width: `${markThickness}px`,
-          height: `${markLength}px`,
-          backgroundColor: markColor,
-        }}
-      />
-      {/* Horizontal line: along bottom edge (y = 0), extending LEFT from x = -gap to -(gap + markLength) */}
-      <div
-        className="crop-mark"
-        style={{
-          bottom: `0px`,
-          left: `-${actualGap + markLength}px`,
-          width: `${markLength}px`,
-          height: `${markThickness}px`,
-          backgroundColor: markColor,
-        }}
-      />
+      {showBottomLeft && (
+        <>
+          <div
+            className="crop-mark"
+            style={{
+              bottom: `-${actualGap + markLength}px`,
+              left: `0px`,
+              width: `${markThickness}px`,
+              height: `${markLength}px`,
+              backgroundColor: markColor,
+            }}
+          />
+          <div
+            className="crop-mark"
+            style={{
+              bottom: `0px`,
+              left: `-${actualGap + markLength}px`,
+              width: `${markLength}px`,
+              height: `${markThickness}px`,
+              backgroundColor: markColor,
+            }}
+          />
+        </>
+      )}
 
       {/* Bottom Right Corner */}
-      {/* Vertical line: along right edge (x = 0), extending DOWN from y = -gap to -(gap + markLength) */}
+      {showBottomRight && (
+        <>
+          <div
+            className="crop-mark"
+            style={{
+              bottom: `-${actualGap + markLength}px`,
+              right: `0px`,
+              width: `${markThickness}px`,
+              height: `${markLength}px`,
+              backgroundColor: markColor,
+            }}
+          />
+          <div
+            className="crop-mark"
+            style={{
+              bottom: `0px`,
+              right: `-${actualGap + markLength}px`,
+              width: `${markLength}px`,
+              height: `${markThickness}px`,
+              backgroundColor: markColor,
+            }}
+          />
+        </>
+      )}
+
+      {children}
+    </div>
+  );
+};
+
+interface CropSeamProps {
+  markColor?: string;
+  markLength?: number;
+  verticalLength?: number;
+  markThickness?: number;
+  gap?: number;
+  className?: string;
+}
+
+/**
+ * CropSeam renders simplified 3-stroke T-cross registration marks (┤ / ├)
+ * where two framed sections meet cleanly along the same vertical margin axis.
+ */
+export const CropSeam: React.FC<CropSeamProps> = ({
+  markColor = "#000000",
+  markLength = 12,
+  verticalLength = 8,
+  markThickness = 0.5,
+  gap = 4,
+  className = "",
+}) => {
+  return (
+    <div
+      aria-hidden="true"
+      className={`relative w-full h-0 pointer-events-none select-none z-20 ${className}`}
+    >
+      {/* Left T-cross (┤): outward horizontal stroke + vertical up/down strokes */}
       <div
         className="crop-mark"
         style={{
-          bottom: `-${actualGap + markLength}px`,
-          right: `0px`,
-          width: `${markThickness}px`,
-          height: `${markLength}px`,
-          backgroundColor: markColor,
-        }}
-      />
-      {/* Horizontal line: along bottom edge (y = 0), extending RIGHT from x = -gap to -(gap + markLength) */}
-      <div
-        className="crop-mark"
-        style={{
-          bottom: `0px`,
-          right: `-${actualGap + markLength}px`,
+          top: "0px",
+          left: `-${gap + markLength}px`,
           width: `${markLength}px`,
           height: `${markThickness}px`,
           backgroundColor: markColor,
         }}
       />
+      <div
+        className="crop-mark"
+        style={{
+          top: `-${verticalLength}px`,
+          left: `-${gap}px`,
+          width: `${markThickness}px`,
+          height: `${verticalLength}px`,
+          backgroundColor: markColor,
+        }}
+      />
+      <div
+        className="crop-mark"
+        style={{
+          top: "0px",
+          left: `-${gap}px`,
+          width: `${markThickness}px`,
+          height: `${verticalLength}px`,
+          backgroundColor: markColor,
+        }}
+      />
 
-      {children}
+      {/* Right T-cross (├): outward horizontal stroke + vertical up/down strokes */}
+      <div
+        className="crop-mark"
+        style={{
+          top: "0px",
+          right: `-${gap + markLength}px`,
+          width: `${markLength}px`,
+          height: `${markThickness}px`,
+          backgroundColor: markColor,
+        }}
+      />
+      <div
+        className="crop-mark"
+        style={{
+          top: `-${verticalLength}px`,
+          right: `-${gap}px`,
+          width: `${markThickness}px`,
+          height: `${verticalLength}px`,
+          backgroundColor: markColor,
+        }}
+      />
+      <div
+        className="crop-mark"
+        style={{
+          top: "0px",
+          right: `-${gap}px`,
+          width: `${markThickness}px`,
+          height: `${verticalLength}px`,
+          backgroundColor: markColor,
+        }}
+      />
     </div>
   );
 };
