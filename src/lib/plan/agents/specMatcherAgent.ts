@@ -88,7 +88,6 @@ function isHighConfidenceFastPath(
 
 export async function runSpecMatcherAgent(params: {
   deliverables: ExtractedRawDeliverable[];
-  sampleFileName?: string;
 }): Promise<{
   enriched: EnrichedDeliverable[];
   missingSpecsLogged: number;
@@ -240,7 +239,6 @@ export async function runSpecMatcherAgent(params: {
             : undefined,
         unit: item.width > 0 ? item.unit : undefined,
         specsUrl: item.specsUrl,
-        sampleFileName: params.sampleFileName,
       });
       return item;
     }

@@ -82,7 +82,6 @@ export async function runMultiAgentPlanAnalysis(params: {
   const tMatch = Date.now();
   const matched = await runSpecMatcherAgent({
     deliverables: expandedDeliverables,
-    sampleFileName: payload.fileName,
   });
   const matchMs = Date.now() - tMatch;
   console.info(

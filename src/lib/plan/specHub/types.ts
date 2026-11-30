@@ -60,8 +60,8 @@ export interface MissingSpecEntry {
   categoryTag: CategoryTag;
   dimensions?: string;
   unit?: DimensionUnit;
+  /** Site of the spec link only, never the full URL. */
   specsUrl?: string;
-  sampleFileName?: string;
   occurrences: number;
   firstSeenAt: string;
   lastSeenAt: string;

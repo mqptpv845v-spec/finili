@@ -1,15 +1,11 @@
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { get, put } from "@vercel/blob";
 import { CategoryTag, DimensionUnit } from "@/types/mediaPlan";
 import { MissingSpecEntry } from "@/lib/plan/specHub/types";
+import { isBlobStorageEnabled, readJsonBlob, writeJsonBlob } from "@/lib/plan/blobStorage";
 
 const BLOB_PATHNAME = "spec-hub/missing-specs.json";
 const MAX_STORED_ENTRIES = 1000;
-
-function isBlobEnabled(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
-}
 
 function getLocalFilePath(): string {
   return path.join(process.cwd(), ".data", "missing-specs.json");
@@ -22,14 +18,45 @@ function makeFingerprint(publisher: string, formatName: string, dimensions?: str
     .trim();
 }
 
+/** Paths and query strings on spec links can carry share tokens, so only the site is kept. */
+function specsSite(url?: string): string | undefined {
+  if (!url?.trim()) return undefined;
+  try {
+    const { protocol, host } = new URL(url.trim());
+    return protocol === "http:" || protocol === "https:" ? `${protocol}//${host}` : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Only the fields below are ever stored. Older entries also carried the
+ * uploaded file name, which usually names the client and campaign.
+ */
+function sanitizeEntries(raw: unknown): MissingSpecEntry[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((entry): entry is MissingSpecEntry =>
+      Boolean(entry && typeof entry === "object" && (entry as MissingSpecEntry).fingerprint)
+    )
+    .map((entry) => ({
+      fingerprint: entry.fingerprint,
+      publisher: entry.publisher,
+      formatName: entry.formatName,
+      categoryTag: entry.categoryTag,
+      dimensions: entry.dimensions,
+      unit: entry.unit,
+      specsUrl: specsSite(entry.specsUrl),
+      occurrences: entry.occurrences,
+      firstSeenAt: entry.firstSeenAt,
+      lastSeenAt: entry.lastSeenAt,
+    }));
+}
+
 async function readExistingEntries(): Promise<MissingSpecEntry[]> {
-  if (isBlobEnabled()) {
+  if (isBlobStorageEnabled()) {
     try {
-      const res = await get(BLOB_PATHNAME, { access: "public" });
-      if (!res || res.statusCode !== 200 || !res.stream) return [];
-      const raw = await new Response(res.stream).text();
-      const parsed = JSON.parse(raw);
-      return Array.isArray(parsed) ? (parsed as MissingSpecEntry[]) : [];
+      return (await readJsonBlob(BLOB_PATHNAME, { sanitize: sanitizeEntries })) ?? [];
     } catch {
       return [];
     }
@@ -37,30 +64,23 @@ async function readExistingEntries(): Promise<MissingSpecEntry[]> {
 
   try {
     const raw = await fs.readFile(getLocalFilePath(), "utf8");
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as MissingSpecEntry[]) : [];
+    return sanitizeEntries(JSON.parse(raw));
   } catch {
     return [];
   }
 }
 
 async function writeEntries(entries: MissingSpecEntry[]): Promise<void> {
-  const serialized = JSON.stringify(entries.slice(0, MAX_STORED_ENTRIES), null, 2);
+  const kept = entries.slice(0, MAX_STORED_ENTRIES);
 
-  if (isBlobEnabled()) {
-    await put(BLOB_PATHNAME, serialized, {
-      access: "public",
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "application/json",
-      cacheControlMaxAge: 60,
-    });
+  if (isBlobStorageEnabled()) {
+    await writeJsonBlob(BLOB_PATHNAME, kept);
     return;
   }
 
   const filePath = getLocalFilePath();
   await fs.mkdir(path.dirname(filePath), { recursive: true });
-  await fs.writeFile(filePath, serialized, "utf8");
+  await fs.writeFile(filePath, JSON.stringify(kept, null, 2), "utf8");
 }
 
 export interface MissingSpecInput {
@@ -70,7 +90,6 @@ export interface MissingSpecInput {
   dimensions?: string;
   unit?: DimensionUnit;
   specsUrl?: string;
-  sampleFileName?: string;
 }
 
 export async function logMissingSpecs(items: MissingSpecInput[]): Promise<number> {
@@ -80,9 +99,7 @@ export async function logMissingSpecs(items: MissingSpecInput[]): Promise<number
     const existing = await readExistingEntries();
     const byKey = new Map<string, MissingSpecEntry>();
     for (const entry of existing) {
-      if (entry?.fingerprint) {
-        byKey.set(entry.fingerprint, entry);
-      }
+      byKey.set(entry.fingerprint, entry);
     }
 
     const now = new Date().toISOString();
@@ -95,14 +112,14 @@ export async function logMissingSpecs(items: MissingSpecInput[]): Promise<number
 
       const fingerprint = makeFingerprint(publisher, formatName, item.dimensions);
       const prev = byKey.get(fingerprint);
+      const site = specsSite(item.specsUrl);
 
       if (prev) {
         byKey.set(fingerprint, {
           ...prev,
           occurrences: (prev.occurrences || 1) + 1,
           lastSeenAt: now,
-          specsUrl: prev.specsUrl || item.specsUrl,
-          sampleFileName: item.sampleFileName || prev.sampleFileName,
+          specsUrl: prev.specsUrl || site,
         });
       } else {
         byKey.set(fingerprint, {
@@ -112,8 +129,7 @@ export async function logMissingSpecs(items: MissingSpecInput[]): Promise<number
           categoryTag: item.categoryTag,
           dimensions: item.dimensions,
           unit: item.unit,
-          specsUrl: item.specsUrl,
-          sampleFileName: item.sampleFileName,
+          specsUrl: site,
           occurrences: 1,
           firstSeenAt: now,
           lastSeenAt: now,
