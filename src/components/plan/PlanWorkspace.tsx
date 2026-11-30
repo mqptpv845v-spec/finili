@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, Ruler } from "lucide-react";
 import { CropFrame } from "@/components/CropFrame";
 import {
   GroupedFormatEntry,
@@ -29,6 +29,7 @@ import { SpatialScaleView } from "@/components/plan/SpatialScaleView";
 import { PlanSpreadsheetView, type PlanListMode } from "@/components/plan/PlanSpreadsheetView";
 import { SharePlanModal } from "@/components/plan/SharePlanModal";
 import { PlanSummaryView } from "@/components/plan/PlanSummaryView";
+import { PlanTimelineView } from "@/components/plan/PlanTimelineView";
 import { PlanReview } from "@/components/plan/PlanReview";
 import { ImportFeedback } from "@/components/plan/ImportFeedback";
 import { PlanConflictBanner, type PlanConflict } from "@/components/plan/PlanConflictBanner";
@@ -69,7 +70,8 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
   const [viewState, setViewState] = useState<"dropzone" | "loading" | "workspace">(
     initialPlan ? "workspace" : "dropzone"
   );
-  const [activeTab, setActiveTab] = useState<"plan" | "scale">("plan");
+  const [activeTab, setActiveTab] = useState<"plan" | "deadline">("plan");
+  const [showScale, setShowScale] = useState(false);
   const [listMode, setListMode] = useState<PlanListMode>("all");
   const [selectedFormatId, setSelectedFormatId] = useState<string | null>(null);
   const [editingNewId, setEditingNewId] = useState<string | null>(null);
@@ -837,7 +839,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 {(
                   [
                     { id: "plan", label: "Plan" },
-                    { id: "scale", label: "Scale" },
+                    { id: "deadline", label: "Deadline" },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -940,30 +942,50 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 )}
               </p>
 
-              {activeTab === "plan" && !isReviewing && (
-                <div className="flex p-0.5 bg-[#F7F7F7] border border-black/[0.06]">
-                  {(
-                    [
-                      { id: "all", label: "All placements" },
-                      { id: "unique", label: "Unique sizes" },
-                    ] as const
-                  ).map((option) => (
-                    <button
-                      key={option.id}
-                      type="button"
-                      onClick={() => setListMode(option.id)}
-                      aria-pressed={listMode === option.id}
-                      className={`px-3 py-1.5 text-[12px] font-semibold cursor-pointer ${
-                        listMode === option.id
-                          ? "bg-white text-[#191A1C]"
-                          : "text-[#191A1C]/60 hover:text-[#191A1C]"
-                      }`}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div className="flex items-center gap-2">
+                {activeTab === "plan" && !isReviewing && (
+                  <div className="flex p-0.5 bg-[#F7F7F7] border border-black/[0.06]">
+                    {(
+                      [
+                        { id: "all", label: "All placements" },
+                        { id: "unique", label: "Unique sizes" },
+                      ] as const
+                    ).map((option) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => setListMode(option.id)}
+                        aria-pressed={listMode === option.id}
+                        className={`px-3 py-1.5 text-[12px] font-semibold cursor-pointer ${
+                          listMode === option.id
+                            ? "bg-white text-[#191A1C]"
+                            : "text-[#191A1C]/60 hover:text-[#191A1C]"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* True-scale reference: useful when an artwork needs to be felt, not planned */}
+                {!isReviewing && activeTab !== "deadline" && (
+                  <button
+                    type="button"
+                    onClick={() => setShowScale((v) => !v)}
+                    aria-pressed={showScale}
+                    title="Show the formats at true physical scale"
+                    className={`px-3 py-1.5 text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer border transition-colors ${
+                      showScale
+                        ? "bg-[#191A1C] text-white border-[#191A1C]"
+                        : "bg-white text-[#191A1C]/70 border-black/[0.08] hover:text-[#191A1C]"
+                    }`}
+                  >
+                    <Ruler className="w-3.5 h-3.5" />
+                    <span>True scale</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             {/* Active Workspace View */}
@@ -996,7 +1018,13 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 }}
                 onBackToCards={() => setIsReviewing(false)}
               />
-            ) : activeTab === "scale" ? (
+            ) : activeTab === "deadline" ? (
+              <PlanTimelineView
+                formats={plan.formats}
+                onSelectFormat={handleSelectFormat}
+                onDownloadIcs={() => downloadPlanIcs(plan)}
+              />
+            ) : showScale ? (
               <SpatialScaleView formats={plan.formats} onSelectFormat={handleSelectFormat} />
             ) : (
               <div className="flex flex-col gap-6">
