@@ -20,9 +20,7 @@ export default function Home() {
           <h1 className="w-full text-[#191A1C] max-w-full">
             One messy media plan.
             <br />
-            84 formats across every medium.
-            <br />
-            Stop the guesswork.
+            Let&rsquo;s stop the guesswork.
           </h1>
         </FadeIn>
 
