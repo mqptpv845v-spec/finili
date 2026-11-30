@@ -159,17 +159,28 @@ const SAFE_HEADER_TOKENS = [
 const CURRENCY_VALUE_REGEX =
   /^(?:[-+]?\s*(?:€|£|\$|sek|eur|gbp|usd|nok|dkk|kr)\s*\d[\d\s.,]*|\d[\d\s.,]*\s*(?:kr|sek|eur|gbp|usd|nok|dkk|:-)|-\s*\d{1,3}(?:[.,]\d+)?\s*%|\d{1,2}(?:[.,]\d+)?\s*%)$/i;
 
+const CURRENCY_FORMAT_REGEX = /(?:€|£|\$|kr|sek|eur|gbp|usd|nok|dkk|:-|%)/i;
+
 const INLINE_CURRENCY_REGEX =
   /(?:\b\d[\d\s.,]*\s*(?:(?:kr|sek|eur|gbp|usd|nok|dkk)\b|:-)|[€£$]\s*\d[\d\s.,]*)/gi;
 const INLINE_DISCOUNT_REGEX = /\b\d{1,2}(?:[.,]\d+)?\s*%\s*(?:rabatt|discount)\b/gi;
 const EMAIL_REGEX = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
-const PHONE_REGEX = /(?:\+(?:46|44|45|47|49)|\b0046|\b07\d)[-\s\d]{7,14}\b/g;
+const INTL_MOBILE_PHONE_REGEX = /(?:\+(?:46|44|45|47|49)|\b0046|\b07\d)[-\s\d]{7,14}\b/g;
+const NORDIC_LANDLINE_REGEX = /(^|[\s(,;:])(0[1-9]\d{0,2}[-\s]\d{2,3}[-\s\d]{3,8})\b/g;
+
+const CREDENTIAL_ROW_PREFIX =
+  /^(?:användarnamn|anvandarnamn|username|user\s*id|lösenord|losenord|password|pass|login|inloggning|pin-?kod)\s*[:=]/i;
+const INLINE_CREDENTIAL_REGEX =
+  /\b(?:användarnamn|anvandarnamn|username|lösenord|losenord|password|inloggning)\s*[:=]\s*\S+/gi;
+
+const WEEKLY_GANTT_HEADER_REGEX = /^(?:v\.?|w|wk|week|vecka)\s*\d{1,2}$/i;
+const WEEKLY_GANTT_MARK_REGEX = /^(?:x|✓|✔|•|1|0)?$/i;
 
 const FINANCIAL_SUMMARY_ROW_PREFIX =
   /^(total|totalt|summa|subtotal|delsumma|brutto|netto|moms|vat|byråarvode|byraarvode|agency fee|grand total|total budget)\b/i;
 
-const MAX_ROWS_PER_SHEET = 250;
-const MAX_COLS_PER_SHEET = 20;
+const MAX_ROWS_PER_SHEET = 500;
+const MAX_COLS_PER_SHEET = 64;
 
 function cleanRawCell(val: unknown): string {
   if (val === null || val === undefined) return "";
@@ -182,6 +193,14 @@ function cleanRawCell(val: unknown): string {
     .replace(/\u00A0/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function isCellFinancialFormatted(cell: XLSX.CellObject | undefined): boolean {
+  if (!cell) return false;
+  if (cell.t !== "n") return false;
+  const fmtStr = typeof cell.z === "string" ? cell.z : "";
+  const formattedText = typeof cell.w === "string" ? cell.w : "";
+  return CURRENCY_FORMAT_REGEX.test(fmtStr) || CURRENCY_FORMAT_REGEX.test(formattedText);
 }
 
 function matchesHeaderToken(norm: string, tok: string): boolean {
@@ -227,7 +246,15 @@ function scrubCellText(text: string): { value: string; redacted: boolean } {
   replaceWithFlag(INLINE_CURRENCY_REGEX, "[COST REDACTED]");
   replaceWithFlag(INLINE_DISCOUNT_REGEX, "[DISCOUNT REDACTED]");
   replaceWithFlag(EMAIL_REGEX, "[CONTACT REDACTED]");
-  replaceWithFlag(PHONE_REGEX, "[PHONE REDACTED]");
+  replaceWithFlag(INTL_MOBILE_PHONE_REGEX, "[PHONE REDACTED]");
+  replaceWithFlag(INLINE_CREDENTIAL_REGEX, "[CREDENTIALS REDACTED]");
+
+  NORDIC_LANDLINE_REGEX.lastIndex = 0;
+  if (NORDIC_LANDLINE_REGEX.test(next)) {
+    redacted = true;
+    NORDIC_LANDLINE_REGEX.lastIndex = 0;
+    next = next.replace(NORDIC_LANDLINE_REGEX, "$1[PHONE REDACTED]");
+  }
 
   return {
     value: next.replace(/\s+/g, " ").trim(),
@@ -235,10 +262,36 @@ function scrubCellText(text: string): { value: string; redacted: boolean } {
   };
 }
 
+const GENERIC_LINK_TEXT_REGEX =
+  /^(?:länk|lank|link|spec|specs|specifikation|specifikationer|här|har|here|url|info|materialinfo|materialspec|guidelines|click here|se här)$/i;
+
+function extractCellValueWithHyperlink(cell: XLSX.CellObject | undefined): unknown {
+  if (!cell) return "";
+  if (cell.v instanceof Date) return cell.v;
+
+  const target =
+    typeof cell.l?.Target === "string" ? cell.l.Target.trim() : "";
+  const hasHttpLink = /^https?:\/\//i.test(target);
+  const rawText = cell.v !== undefined ? cleanRawCell(cell.v) : "";
+
+  if (hasHttpLink) {
+    if (!rawText || GENERIC_LINK_TEXT_REGEX.test(rawText)) {
+      return target;
+    }
+    if (!rawText.toLowerCase().includes(target.toLowerCase())) {
+      return `${rawText} (${target})`;
+    }
+  }
+
+  return cell.v ?? "";
+}
+
 function sanitizeMatrix(
   rawMatrix: unknown[][],
   sheetName: string,
-  report: PrivacySanitizationReport
+  report: PrivacySanitizationReport,
+  financialFlagMatrix?: boolean[][],
+  rawRowNumbers?: number[]
 ): SanitizedSheet | null {
   if (!Array.isArray(rawMatrix) || rawMatrix.length === 0) return null;
 
@@ -260,7 +313,7 @@ function sanitizeMatrix(
   });
 
   // Detect actual header row(s) first — never scan data or summary rows as headers
-  const scanLimit = Math.min(20, textMatrix.length);
+  const scanLimit = Math.min(25, textMatrix.length);
   let headerRowIdx = -1;
   let bestHeaderMatches = 0;
   const minMatchesRequired = maxCols <= 2 ? 1 : 2;
@@ -323,11 +376,13 @@ function sanitizeMatrix(
     headerRowIndices.length > 0 ? headerRowIndices[headerRowIndices.length - 1] : -1;
 
   const strippedColIndices = new Set<number>();
+  const droppedGanttColIndices = new Set<number>();
   const columnLabels = new Map<number, string>();
 
   for (let c = 0; c < maxCols; c++) {
     let flaggedByHeader = false;
     let colHasSafeHeader = false;
+    let isWeeklyGanttHeader = false;
     let headerLabel = "";
 
     for (const r of headerRowIndices) {
@@ -338,6 +393,9 @@ function sanitizeMatrix(
       }
       if (isSafeHeader(cell)) {
         colHasSafeHeader = true;
+      }
+      if (WEEKLY_GANTT_HEADER_REGEX.test(cell.trim())) {
+        isWeeklyGanttHeader = true;
       }
       if (isFinancialHeader(cell)) {
         flaggedByHeader = true;
@@ -352,28 +410,52 @@ function sanitizeMatrix(
       continue;
     }
 
-    if (colHasSafeHeader) {
-      continue;
-    }
-
-    // Value-based heuristic: >= 60% of data cells below header look like currency or % discount
+    // Check value-based financial formatting / currency values even if header looked safe or generic
     let nonEmptyCount = 0;
     let currencyLikeCount = 0;
+    let formattedFinancialCount = 0;
+    let ganttMarkCount = 0;
+
     for (let r = lastHeaderRow + 1; r < textMatrix.length; r++) {
       const rowFirstNonEmpty = textMatrix[r].find((v) => v.length > 0) || "";
       if (!rowFirstNonEmpty || FINANCIAL_SUMMARY_ROW_PREFIX.test(rowFirstNonEmpty)) continue;
 
       const cell = textMatrix[r][c];
-      if (!cell) continue;
+      const isFlaggedFmt = Boolean(financialFlagMatrix?.[r]?.[c]);
+      if (!cell && !isFlaggedFmt) continue;
+
       nonEmptyCount++;
-      if (CURRENCY_VALUE_REGEX.test(cell)) {
+      if (isFlaggedFmt) {
+        formattedFinancialCount++;
+      } else if (CURRENCY_VALUE_REGEX.test(cell)) {
         currencyLikeCount++;
+      }
+
+      if (isWeeklyGanttHeader && WEEKLY_GANTT_MARK_REGEX.test(cell)) {
+        ganttMarkCount++;
       }
     }
 
-    if (nonEmptyCount >= 2 && currencyLikeCount / nonEmptyCount >= 0.6) {
+    // Formatted Excel currency/discount cells override ambiguous/missing headers
+    if (nonEmptyCount >= 1 && formattedFinancialCount / nonEmptyCount >= 0.5) {
       strippedColIndices.add(c);
       columnLabels.set(c, headerLabel || `Column ${c + 1} (currency/discount)`);
+      continue;
+    }
+
+    if (!colHasSafeHeader && nonEmptyCount >= 2 && currencyLikeCount / nonEmptyCount >= 0.5) {
+      strippedColIndices.add(c);
+      columnLabels.set(c, headerLabel || `Column ${c + 1} (currency/discount)`);
+      continue;
+    }
+
+    // Strip weekly Gantt checkbox columns (e.g., W1..W52) so wide plans stay clean
+    if (
+      isWeeklyGanttHeader &&
+      !colHasSafeHeader &&
+      (nonEmptyCount === 0 || ganttMarkCount / nonEmptyCount >= 0.85)
+    ) {
+      droppedGanttColIndices.add(c);
     }
   }
 
@@ -385,7 +467,7 @@ function sanitizeMatrix(
 
   const keptColIndices: number[] = [];
   for (let c = 0; c < maxCols; c++) {
-    if (!strippedColIndices.has(c)) {
+    if (!strippedColIndices.has(c) && !droppedGanttColIndices.has(c)) {
       keptColIndices.push(c);
     }
   }
@@ -393,9 +475,18 @@ function sanitizeMatrix(
   if (keptColIndices.length === 0) return null;
 
   const cleanedRows: string[][] = [];
-  for (const row of textMatrix) {
+  const keptRowNumbers: number[] = [];
+  for (let r = 0; r < textMatrix.length; r++) {
+    const row = textMatrix[r];
     const rawFirstNonEmpty = row.find((cell) => cell.length > 0) || "";
-    const projected = keptColIndices.map((c) => row[c]);
+    const projected = keptColIndices.map((c) => {
+      // Redact isolated formatted-currency cells even in mixed/unusual columns
+      if (financialFlagMatrix?.[r]?.[c] && r > lastHeaderRow) {
+        report.redactedCellsCount++;
+        return "[COST REDACTED]";
+      }
+      return row[c];
+    });
     const projectedFirstNonEmpty = projected.find((cell) => cell.length > 0) || "";
 
     if (!rawFirstNonEmpty && !projectedFirstNonEmpty) continue;
@@ -405,6 +496,14 @@ function sanitizeMatrix(
       (projectedFirstNonEmpty && FINANCIAL_SUMMARY_ROW_PREFIX.test(projectedFirstNonEmpty))
     ) {
       report.droppedFinancialRows++;
+      continue;
+    }
+
+    if (
+      (rawFirstNonEmpty && CREDENTIAL_ROW_PREFIX.test(rawFirstNonEmpty)) ||
+      (projectedFirstNonEmpty && CREDENTIAL_ROW_PREFIX.test(projectedFirstNonEmpty))
+    ) {
+      report.redactedCellsCount++;
       continue;
     }
 
@@ -425,6 +524,7 @@ function sanitizeMatrix(
 
     if (scrubbedRow.some((c) => c.length > 0)) {
       cleanedRows.push(scrubbedRow);
+      keptRowNumbers.push(rawRowNumbers?.[r] ?? r + 1);
     }
   }
 
@@ -434,7 +534,228 @@ function sanitizeMatrix(
   return {
     name: sheetName,
     rows: cleanedRows,
+    rowNumbers: keptRowNumbers,
   };
+}
+
+function extractSheetMatrices(sheet: XLSX.WorkSheet): {
+  rawMatrix: unknown[][];
+  financialFlagMatrix: boolean[][];
+  rowNumbers: number[];
+} | null {
+  const ref = sheet["!ref"];
+  if (!ref) return null;
+
+  const range = XLSX.utils.decode_range(ref);
+  const rowCount = Math.min(range.e.r + 1, MAX_ROWS_PER_SHEET);
+  const colCount = Math.min(range.e.c + 1, MAX_COLS_PER_SHEET);
+  if (rowCount <= 0 || colCount <= 0) return null;
+
+  const hiddenRowSet = new Set<number>();
+  const rowMeta = sheet["!rows"];
+  if (Array.isArray(rowMeta)) {
+    for (let r = 0; r < rowCount; r++) {
+      if (rowMeta[r]?.hidden) {
+        hiddenRowSet.add(r);
+      }
+    }
+  }
+
+  // Build lookup of merged cells -> top-left anchor coordinates (for practical table merges)
+  const mergeAnchor = new Map<string, { r: number; c: number }>();
+  const merges = sheet["!merges"];
+  if (Array.isArray(merges)) {
+    for (const m of merges) {
+      const spanR = m.e.r - m.s.r + 1;
+      const spanC = m.e.c - m.s.c + 1;
+      if (spanR > 12 || spanC > 12) continue;
+      for (let mr = m.s.r; mr <= Math.min(m.e.r, rowCount - 1); mr++) {
+        for (let mc = m.s.c; mc <= Math.min(m.e.c, colCount - 1); mc++) {
+          if (mr === m.s.r && mc === m.s.c) continue;
+          mergeAnchor.set(`${mr}:${mc}`, { r: m.s.r, c: m.s.c });
+        }
+      }
+    }
+  }
+
+  const rawMatrix: unknown[][] = [];
+  const financialFlagMatrix: boolean[][] = [];
+  const rowNumbers: number[] = [];
+
+  for (let r = 0; r < rowCount; r++) {
+    if (hiddenRowSet.has(r)) continue;
+
+    const rawRow: unknown[] = [];
+    const flagRow: boolean[] = [];
+
+    for (let c = 0; c < colCount; c++) {
+      const addr = XLSX.utils.encode_cell({ r, c });
+      let cell = sheet[addr] as XLSX.CellObject | undefined;
+
+      if (
+        (!cell || cell.v === undefined || cell.v === "") &&
+        !(typeof cell?.l?.Target === "string" && /^https?:\/\//i.test(cell.l.Target.trim()))
+      ) {
+        const anchor = mergeAnchor.get(`${r}:${c}`);
+        if (anchor) {
+          const anchorAddr = XLSX.utils.encode_cell(anchor);
+          cell = sheet[anchorAddr] as XLSX.CellObject | undefined;
+        }
+      }
+
+      const hasHttpLink =
+        typeof cell?.l?.Target === "string" && /^https?:\/\//i.test(cell.l.Target.trim());
+
+      if (!cell || (cell.v === undefined && !hasHttpLink)) {
+        rawRow.push("");
+        flagRow.push(false);
+      } else {
+        rawRow.push(extractCellValueWithHyperlink(cell));
+        flagRow.push(isCellFinancialFormatted(cell));
+      }
+    }
+
+    rawMatrix.push(rawRow);
+    financialFlagMatrix.push(flagRow);
+    rowNumbers.push(r + 1);
+  }
+
+  return { rawMatrix, financialFlagMatrix, rowNumbers };
+}
+
+function decodeTextBuffer(bytes: Uint8Array): string {
+  if (bytes.length >= 3 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) {
+    return new TextDecoder("utf-8").decode(bytes.subarray(3));
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    return new TextDecoder("utf-16le").decode(bytes.subarray(2));
+  }
+  if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    return new TextDecoder("utf-16be").decode(bytes.subarray(2));
+  }
+
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return new TextDecoder("windows-1252").decode(bytes);
+  }
+}
+
+function detectDelimiterFromText(text: string, forcedDelimiter?: string): string {
+  if (forcedDelimiter) return forcedDelimiter;
+
+  // Inspect up to the first 10 non-empty lines outside quoted strings
+  let tabs = 0;
+  let semis = 0;
+  let commas = 0;
+  let inQuotes = false;
+  let linesSeen = 0;
+
+  for (let i = 0; i < text.length && linesSeen < 10; i++) {
+    const ch = text[i];
+    if (ch === '"') {
+      if (inQuotes && text[i + 1] === '"') {
+        i++;
+      } else {
+        inQuotes = !inQuotes;
+      }
+      continue;
+    }
+    if (!inQuotes) {
+      if (ch === "\n") {
+        linesSeen++;
+      } else if (ch === "\t") {
+        tabs++;
+      } else if (ch === ";") {
+        semis++;
+      } else if (ch === ",") {
+        commas++;
+      }
+    }
+  }
+
+  if (tabs > 0 && tabs >= semis && tabs >= commas) return "\t";
+  if (semis > 0 && semis >= commas) return ";";
+  return ",";
+}
+
+function parseDelimitedMatrix(
+  rawText: string,
+  forcedDelimiter?: string
+): { matrix: string[][]; rowNumbers: number[] } {
+  const normalized = rawText.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+  const delimiter = detectDelimiterFromText(normalized, forcedDelimiter);
+
+  const matrix: string[][] = [];
+  const rowNumbers: number[] = [];
+
+  let row: string[] = [];
+  let field = "";
+  let inQuotes = false;
+  let lineNumber = 1;
+  let rowStartLine = 1;
+  let atFieldStart = true;
+
+  const pushRowIfNonEmpty = () => {
+    row.push(field.trim());
+    if (row.some((cell) => cell.length > 0)) {
+      matrix.push(row);
+      rowNumbers.push(rowStartLine);
+    }
+    row = [];
+    field = "";
+    atFieldStart = true;
+  };
+
+  for (let i = 0; i < normalized.length; i++) {
+    const ch = normalized[i];
+
+    if (inQuotes) {
+      if (ch === '"') {
+        if (normalized[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else {
+          inQuotes = false;
+        }
+      } else {
+        if (ch === "\n") {
+          lineNumber++;
+        }
+        field += ch;
+      }
+      continue;
+    }
+
+    if (atFieldStart && ch === '"') {
+      inQuotes = true;
+      atFieldStart = false;
+      continue;
+    }
+
+    if (ch === delimiter) {
+      row.push(field.trim());
+      field = "";
+      atFieldStart = true;
+      continue;
+    }
+
+    if (ch === "\n") {
+      pushRowIfNonEmpty();
+      lineNumber++;
+      rowStartLine = lineNumber;
+      continue;
+    }
+
+    atFieldStart = false;
+    field += ch;
+  }
+
+  if (field.length > 0 || row.length > 0) {
+    pushRowIfNonEmpty();
+  }
+
+  return { matrix, rowNumbers };
 }
 
 export function sanitizeWorkbookBuffer(
@@ -442,7 +763,43 @@ export function sanitizeWorkbookBuffer(
   fileName: string
 ): SanitizedWorkbookPayload {
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
-  const workbook = XLSX.read(bytes, { type: "array", cellDates: true });
+
+  if (/\.(csv|tsv|txt)$/i.test(fileName)) {
+    const text = decodeTextBuffer(bytes);
+    const sheetName = fileName.replace(/\.[^.]+$/, "").trim() || "Sheet1";
+    const forcedDelimiter = /\.tsv$/i.test(fileName) ? "\t" : undefined;
+    return sanitizeDelimitedText(text, fileName, sheetName, forcedDelimiter);
+  }
+
+  const isNumbersFile = /\.numbers$/i.test(fileName);
+  if (isNumbersFile && bytes.length === 0) {
+    throw new Error(
+      "This Apple Numbers file is saved as a macOS package folder. Drag and drop it onto the page, or in Numbers go to File → Advanced → Change File Type → Single File (or Export To → Excel / CSV)."
+    );
+  }
+
+  let workbook: XLSX.WorkBook;
+  try {
+    workbook = XLSX.read(bytes, {
+      type: "array",
+      cellDates: true,
+      cellNF: true,
+      cellText: true,
+    });
+  } catch (err) {
+    if (isNumbersFile) {
+      const msg = err instanceof Error ? err.message : "";
+      if (/password/i.test(msg)) {
+        throw new Error(
+          "This Apple Numbers file is password-protected. Unlock it in Numbers or export it as .xlsx or .csv."
+        );
+      }
+      throw new Error(
+        "Could not read this Apple Numbers file. Try exporting from Numbers via File → Export To → Excel (.xlsx) or CSV."
+      );
+    }
+    throw err;
+  }
 
   const privacyReport: PrivacySanitizationReport = {
     strippedColumns: [],
@@ -452,15 +809,28 @@ export function sanitizeWorkbookBuffer(
   };
 
   const sheets: SanitizedSheet[] = [];
-  for (const sheetName of workbook.SheetNames) {
+  const sheetVisibility = workbook.Workbook?.Sheets || [];
+
+  for (let i = 0; i < workbook.SheetNames.length; i++) {
+    const sheetName = workbook.SheetNames[i];
+    const hiddenFlag = sheetVisibility[i]?.Hidden;
+    if (hiddenFlag === 1 || hiddenFlag === 2) {
+      continue;
+    }
+
     const sheet = workbook.Sheets[sheetName];
     if (!sheet) continue;
-    const matrix = XLSX.utils.sheet_to_json<unknown[]>(sheet, {
-      header: 1,
-      raw: true,
-      defval: "",
-    });
-    const sanitized = sanitizeMatrix(matrix, sheetName, privacyReport);
+
+    const extracted = extractSheetMatrices(sheet);
+    if (!extracted) continue;
+
+    const sanitized = sanitizeMatrix(
+      extracted.rawMatrix,
+      sheetName,
+      privacyReport,
+      extracted.financialFlagMatrix,
+      extracted.rowNumbers
+    );
     if (sanitized) {
       sheets.push(sanitized);
     }
@@ -473,50 +843,13 @@ export function sanitizeWorkbookBuffer(
   };
 }
 
-function splitDelimitedLine(line: string, delimiter: string): string[] {
-  const result: string[] = [];
-  let current = "";
-  let inQuotes = false;
-
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
-        current += '"';
-        i++;
-      } else {
-        inQuotes = !inQuotes;
-      }
-    } else if (ch === delimiter && !inQuotes) {
-      result.push(current.trim());
-      current = "";
-    } else {
-      current += ch;
-    }
-  }
-  result.push(current.trim());
-  return result;
-}
-
 export function sanitizeDelimitedText(
   rawText: string,
-  sourceName = "Pasted Media Plan"
+  sourceName = "Pasted Media Plan",
+  sheetName = "Pasted Table",
+  forcedDelimiter?: string
 ): SanitizedWorkbookPayload {
-  const lines = rawText
-    .replace(/\r\n/g, "\n")
-    .replace(/\r/g, "\n")
-    .split("\n")
-    .filter((l) => l.trim().length > 0);
-
-  const sample = lines.slice(0, 5).join("\n");
-  const delimiter = sample.includes("\t")
-    ? "\t"
-    : (sample.match(/;/g)?.length || 0) >= (sample.match(/,/g)?.length || 0) &&
-      sample.includes(";")
-    ? ";"
-    : ",";
-
-  const matrix = lines.map((line) => splitDelimitedLine(line, delimiter));
+  const { matrix, rowNumbers } = parseDelimitedMatrix(rawText, forcedDelimiter);
 
   const privacyReport: PrivacySanitizationReport = {
     strippedColumns: [],
@@ -525,7 +858,7 @@ export function sanitizeDelimitedText(
     sheetsIncluded: [],
   };
 
-  const sanitized = sanitizeMatrix(matrix, "Pasted Table", privacyReport);
+  const sanitized = sanitizeMatrix(matrix, sheetName, privacyReport, undefined, rowNumbers);
   return {
     fileName: sourceName,
     sheets: sanitized ? [sanitized] : [],
@@ -538,7 +871,12 @@ export function serializeSanitizedForAI(payload: SanitizedWorkbookPayload): stri
   for (const sheet of payload.sheets) {
     chunks.push(`\n=== SHEET: ${sheet.name} ===`);
     for (let i = 0; i < sheet.rows.length; i++) {
-      chunks.push(`Row ${i + 1}: ${sheet.rows[i].join(" | ")}`);
+      const rowNum = sheet.rowNumbers?.[i] ?? i + 1;
+      const prevRowNum = i > 0 ? sheet.rowNumbers?.[i - 1] ?? i : rowNum;
+      if (i > 0 && rowNum - prevRowNum > 1) {
+        chunks.push("---");
+      }
+      chunks.push(`R${rowNum}: ${sheet.rows[i].join(" | ")}`);
     }
   }
   return chunks.join("\n");

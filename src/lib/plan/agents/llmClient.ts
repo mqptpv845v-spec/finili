@@ -1,0 +1,485 @@
+export type LLMProvider = "gemini" | "deepseek" | "openai";
+export type ModelTier = "standard" | "lite";
+
+export interface JsonSchemaNode {
+  type: "OBJECT" | "ARRAY" | "STRING" | "NUMBER" | "INTEGER" | "BOOLEAN";
+  description?: string;
+  enum?: string[];
+  required?: string[];
+  properties?: Record<string, JsonSchemaNode>;
+  items?: JsonSchemaNode;
+}
+
+export interface StructuredLLMRequest {
+  systemPrompt: string;
+  userPrompt: string;
+  schema: JsonSchemaNode;
+  tier?: ModelTier;
+  temperature?: number;
+  timeoutMs?: number;
+}
+
+export interface StructuredLLMResult<T> {
+  data: T;
+  provider: LLMProvider;
+  model: string;
+}
+
+function getProviderKey(provider: LLMProvider): string {
+  if (provider === "gemini") return process.env.GEMINI_API_KEY?.trim() || "";
+  if (provider === "deepseek") return process.env.DEEPSEEK_API_KEY?.trim() || "";
+  return process.env.OPENAI_API_KEY?.trim() || "";
+}
+
+export function getConfiguredProviders(): LLMProvider[] {
+  const prefRaw = process.env.AI_PROVIDER?.trim().toLowerCase();
+  const all: LLMProvider[] = ["gemini", "deepseek", "openai"];
+
+  if (prefRaw === "gemini" || prefRaw === "deepseek" || prefRaw === "openai") {
+    const allowFallback = process.env.AI_ALLOW_FALLBACK?.trim().toLowerCase() === "true";
+    const preferred: LLMProvider = prefRaw;
+    const candidates: LLMProvider[] = allowFallback
+      ? [preferred, ...all.filter((p) => p !== preferred)]
+      : [preferred];
+    return candidates.filter((p) => getProviderKey(p).length > 0);
+  }
+
+  return all.filter((p) => getProviderKey(p).length > 0);
+}
+
+export function hasConfiguredAIProvider(): boolean {
+  return getConfiguredProviders().length > 0;
+}
+
+function stripJsonFences(raw: string): string {
+  let trimmed = raw.trim();
+  if (trimmed.startsWith("```")) {
+    trimmed = trimmed.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  }
+  return trimmed;
+}
+
+function formatSchemaOutline(node: JsonSchemaNode, depth = 0): string {
+  if (depth > 5) return node.type.toLowerCase();
+  if (node.type === "OBJECT" && node.properties) {
+    const req = new Set(node.required || []);
+    const fields = Object.entries(node.properties).map(([k, v]) => {
+      const opt = req.has(k) ? "" : "?";
+      return `${k}${opt}: ${formatSchemaOutline(v, depth + 1)}`;
+    });
+    return `{ ${fields.join(", ")} }`;
+  }
+  if (node.type === "ARRAY" && node.items) {
+    return `[${formatSchemaOutline(node.items, depth + 1)}]`;
+  }
+  if (node.enum && node.enum.length > 0) {
+    return node.enum.map((v) => `"${v}"`).join("|");
+  }
+  return node.type.toLowerCase();
+}
+
+type GeminiEndpointMode = "aistudio" | "vertex";
+
+const HEALTHY_TTL_MS = 5 * 60_000;
+const UNHEALTHY_5XX_TTL_MS = 2 * 60_000;
+const UNHEALTHY_404_TTL_MS = 10 * 60_000;
+
+let cachedHealthyGemini: {
+  endpointMode: GeminiEndpointMode;
+  model: string;
+  expiresAt: number;
+} | null = null;
+
+const unhealthyGeminiModels = new Map<string, number>();
+
+function isMarkedUnhealthy(endpointMode: GeminiEndpointMode, model: string): boolean {
+  const key = `${endpointMode}:${model}`;
+  const until = unhealthyGeminiModels.get(key);
+  if (!until) return false;
+  if (Date.now() >= until) {
+    unhealthyGeminiModels.delete(key);
+    return false;
+  }
+  return true;
+}
+
+function markUnhealthy(endpointMode: GeminiEndpointMode, model: string, status: number): void {
+  const ttl = status === 404 ? UNHEALTHY_404_TTL_MS : UNHEALTHY_5XX_TTL_MS;
+  unhealthyGeminiModels.set(`${endpointMode}:${model}`, Date.now() + ttl);
+  if (
+    cachedHealthyGemini &&
+    cachedHealthyGemini.endpointMode === endpointMode &&
+    cachedHealthyGemini.model === model
+  ) {
+    cachedHealthyGemini = null;
+  }
+}
+
+function getGeminiEndpoints(apiKey: string): GeminiEndpointMode[] {
+  const forced = process.env.GEMINI_API_MODE?.trim().toLowerCase();
+  if (forced === "vertex") return ["vertex"];
+  if (forced === "aistudio") return ["aistudio"];
+  if (apiKey.startsWith("AQ.")) {
+    return ["aistudio", "vertex"];
+  }
+  return ["aistudio"];
+}
+
+function getGeminiCandidateModels(
+  endpointMode: GeminiEndpointMode,
+  tier: ModelTier
+): string[] {
+  const envStd = process.env.GEMINI_MODEL?.trim() || "";
+  const envLite = process.env.GEMINI_MODEL_LITE?.trim() || "";
+
+  const cachedMatch =
+    cachedHealthyGemini &&
+    cachedHealthyGemini.endpointMode === endpointMode &&
+    Date.now() < cachedHealthyGemini.expiresAt
+      ? cachedHealthyGemini.model
+      : "";
+
+  const rawList =
+    endpointMode === "vertex"
+      ? tier === "lite"
+        ? [
+            cachedMatch,
+            envLite,
+            envStd,
+            "gemini-3.5-flash-lite",
+            "gemini-3.8-flash",
+            "gemini-3-flash-preview",
+          ]
+        : [
+            cachedMatch,
+            envStd,
+            "gemini-3.8-flash",
+            "gemini-3.5-flash-lite",
+            "gemini-3-flash-preview",
+          ]
+      : tier === "lite"
+      ? [
+          cachedMatch,
+          envLite,
+          "gemini-flash-lite-latest",
+          "gemini-3.5-flash-lite",
+          envStd,
+          "gemini-flash-latest",
+          "gemini-3.8-flash",
+          "gemini-3-flash-preview",
+        ]
+      : [
+          cachedMatch,
+          envStd,
+          "gemini-flash-latest",
+          "gemini-flash-lite-latest",
+          "gemini-3.8-flash",
+          "gemini-3.5-flash-lite",
+          "gemini-3-flash-preview",
+        ];
+
+  const deduped: string[] = [];
+  for (const item of rawList) {
+    if (item && !deduped.includes(item)) {
+      deduped.push(item);
+    }
+  }
+
+  const healthyOnly = deduped.filter((m) => !isMarkedUnhealthy(endpointMode, m));
+  return healthyOnly.length > 0 ? healthyOnly : deduped;
+}
+
+async function invokeGeminiRaw(params: {
+  endpointMode: GeminiEndpointMode;
+  apiKey: string;
+  model: string;
+  systemPrompt: string;
+  userPrompt: string;
+  schema: JsonSchemaNode;
+  temperature: number;
+  timeoutMs: number;
+}): Promise<{ text: string; status: number }> {
+  const endpoint =
+    params.endpointMode === "vertex"
+      ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(
+          params.model
+        )}:generateContent`
+      : `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+          params.model
+        )}:generateContent`;
+
+  const attemptTimeoutMs = Math.min(params.timeoutMs, 14_000);
+  const startedAt = Date.now();
+  console.info("[Finali AI] ->", params.endpointMode, params.model);
+
+  try {
+    const res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": params.apiKey,
+      },
+      signal: AbortSignal.timeout(attemptTimeoutMs),
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [{ text: params.systemPrompt }],
+        },
+        contents: [
+          {
+            role: "user",
+            parts: [{ text: params.userPrompt }],
+          },
+        ],
+        generationConfig: {
+          temperature: params.temperature,
+          responseMimeType: "application/json",
+          responseSchema: params.schema,
+        },
+      }),
+    });
+
+    const elapsedMs = Date.now() - startedAt;
+
+    if (!res.ok) {
+      let snippet = "";
+      try {
+        snippet = (await res.text()).replace(/\s+/g, " ").trim().slice(0, 200);
+      } catch {
+        snippet = "";
+      }
+      console.warn(
+        "[Finali AI] x",
+        params.endpointMode,
+        params.model,
+        res.status,
+        `(${elapsedMs}ms)`,
+        snippet
+      );
+      return { text: "", status: res.status };
+    }
+
+    const payload = (await res.json()) as {
+      candidates?: Array<{
+        content?: {
+          parts?: Array<{ text?: string }>;
+        };
+      }>;
+    };
+
+    const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+    console.info("[Finali AI] ok", params.endpointMode, params.model, `(${elapsedMs}ms)`);
+    return { text, status: res.status };
+  } catch (err) {
+    const elapsedMs = Date.now() - startedAt;
+    const msg = err instanceof Error ? err.message : "network_timeout";
+    console.warn(
+      "[Finali AI] x",
+      params.endpointMode,
+      params.model,
+      "504",
+      `(${elapsedMs}ms)`,
+      msg.slice(0, 120)
+    );
+    return { text: "", status: 504 };
+  }
+}
+
+async function invokeOpenAICompatRaw(params: {
+  baseUrl: string;
+  apiKey: string;
+  model: string;
+  systemPrompt: string;
+  userPrompt: string;
+  schema: JsonSchemaNode;
+  temperature: number;
+  timeoutMs: number;
+}): Promise<{ text: string; status: number }> {
+  const endpoint = `${params.baseUrl.replace(/\/$/, "")}/chat/completions`;
+  const outline = formatSchemaOutline(params.schema);
+  const fullSystemPrompt = `${params.systemPrompt}\n\nOutput strict JSON matching this schema:\n${outline}\nRespond with valid JSON only.`;
+
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${params.apiKey}`,
+    },
+    signal: AbortSignal.timeout(params.timeoutMs),
+    body: JSON.stringify({
+      model: params.model,
+      temperature: params.temperature,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: fullSystemPrompt },
+        { role: "user", content: params.userPrompt },
+      ],
+    }),
+  });
+
+  if (!res.ok) {
+    let snippet = "";
+    try {
+      snippet = (await res.text()).replace(/\s+/g, " ").trim().slice(0, 240);
+    } catch {
+      snippet = "";
+    }
+    console.warn("[Finali AI]", params.model, res.status, snippet);
+    return { text: "", status: res.status };
+  }
+
+  const payload = (await res.json()) as {
+    choices?: Array<{
+      message?: {
+        content?: string;
+      };
+    }>;
+  };
+
+  const text = payload?.choices?.[0]?.message?.content || "";
+  return { text, status: res.status };
+}
+
+async function callSingleProvider<T>(
+  provider: LLMProvider,
+  req: StructuredLLMRequest
+): Promise<StructuredLLMResult<T>> {
+  const apiKey = getProviderKey(provider);
+  const tier = req.tier || "standard";
+  const temperature = req.temperature ?? 0.1;
+  const timeoutMs = req.timeoutMs ?? 45_000;
+
+  let model = "";
+  let activeEndpointMode: GeminiEndpointMode | undefined;
+  const runOnce = async (userPrompt: string, overrideModel?: string): Promise<string> => {
+    if (provider === "gemini") {
+      const endpoints = activeEndpointMode
+        ? [activeEndpointMode]
+        : getGeminiEndpoints(apiKey);
+
+      const deadlineAt = Date.now() + Math.min(timeoutMs, 28_000);
+      let lastStatus = 0;
+      for (const endpointMode of endpoints) {
+        const candidates = overrideModel
+          ? [overrideModel]
+          : getGeminiCandidateModels(endpointMode, tier);
+
+        for (const candidateModel of candidates) {
+          if (Date.now() > deadlineAt) {
+            throw new Error(`gemini_deadline_exceeded_${lastStatus || 504}`);
+          }
+          model = candidateModel;
+          const res = await invokeGeminiRaw({
+            endpointMode,
+            apiKey,
+            model: candidateModel,
+            systemPrompt: req.systemPrompt,
+            userPrompt,
+            schema: req.schema,
+            temperature,
+            timeoutMs: Math.min(timeoutMs, Math.max(4_000, deadlineAt - Date.now())),
+          });
+
+          if (res.text) {
+            activeEndpointMode = endpointMode;
+            cachedHealthyGemini = {
+              endpointMode,
+              model: candidateModel,
+              expiresAt: Date.now() + HEALTHY_TTL_MS,
+            };
+            unhealthyGeminiModels.delete(`${endpointMode}:${candidateModel}`);
+            return res.text;
+          }
+
+          lastStatus = res.status;
+          // 404 or transient 5xx/429: mark unhealthy briefly and immediately try next model
+          if (
+            res.status === 404 ||
+            res.status === 429 ||
+            res.status === 500 ||
+            res.status === 502 ||
+            res.status === 503 ||
+            res.status === 504
+          ) {
+            markUnhealthy(endpointMode, candidateModel, res.status);
+            continue;
+          }
+          // 401/403: break to next endpoint if another exists
+          if (res.status === 401 || res.status === 403) {
+            break;
+          }
+          throw new Error(`gemini_${endpointMode}_http_${res.status || "empty"}`);
+        }
+      }
+
+      throw new Error(`gemini_http_${lastStatus || "empty"}`);
+    }
+
+    if (provider === "deepseek") {
+      model = process.env.DEEPSEEK_MODEL?.trim() || "deepseek-flash";
+      const baseUrl = process.env.DEEPSEEK_BASE_URL?.trim() || "https://api.deepseek.com";
+      const res = await invokeOpenAICompatRaw({
+        baseUrl,
+        apiKey,
+        model,
+        systemPrompt: req.systemPrompt,
+        userPrompt,
+        schema: req.schema,
+        temperature,
+        timeoutMs,
+      });
+      if (!res.text) {
+        throw new Error(`deepseek_http_${res.status || "empty"}`);
+      }
+      return res.text;
+    }
+
+    model = process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini";
+    const baseUrl = process.env.OPENAI_BASE_URL?.trim() || "https://api.openai.com/v1";
+    const res = await invokeOpenAICompatRaw({
+      baseUrl,
+      apiKey,
+      model,
+      systemPrompt: req.systemPrompt,
+      userPrompt,
+      schema: req.schema,
+      temperature,
+      timeoutMs,
+    });
+    if (!res.text) {
+      throw new Error(`openai_http_${res.status || "empty"}`);
+    }
+    return res.text;
+  };
+
+  const firstRaw = await runOnce(req.userPrompt);
+  try {
+    const parsed = JSON.parse(stripJsonFences(firstRaw)) as T;
+    return { data: parsed, provider, model };
+  } catch {
+    // One fast JSON repair retry on the same provider/model
+    const repairPrompt = `${req.userPrompt}\n\nIMPORTANT: Your previous response could not be parsed as valid JSON. Return ONLY valid JSON matching the schema, with properly escaped strings.`;
+    const repairedRaw = await runOnce(repairPrompt, model);
+    const parsed = JSON.parse(stripJsonFences(repairedRaw)) as T;
+    return { data: parsed, provider, model };
+  }
+}
+
+export async function callStructuredLLM<T>(
+  req: StructuredLLMRequest
+): Promise<StructuredLLMResult<T>> {
+  const providers = getConfiguredProviders();
+  if (providers.length === 0) {
+    throw new Error("missing_api_key");
+  }
+
+  const errors: string[] = [];
+  for (const provider of providers) {
+    try {
+      return await callSingleProvider<T>(provider, req);
+    } catch (err) {
+      errors.push(err instanceof Error ? err.message : `${provider}_failed`);
+    }
+  }
+
+  throw new Error(errors.join(" | ") || "all_ai_providers_failed");
+}

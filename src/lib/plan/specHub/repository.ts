@@ -56,7 +56,7 @@ export function isPlaceholderSpec(spec: MediaSpecRecord): boolean {
   return /\bplaceholder\b/i.test(`${spec.formatName} ${spec.safeZone} ${spec.notes || ""}`);
 }
 
-export function isMultiSurfacePackageSpec(spec?: MediaSpecRecord): boolean {
+export function isMultiSurfacePackageSpec(spec?: { width: number; height: number; categoryTag: string; formatName: string; notes?: string }): boolean {
   if (!spec) return false;
   return (
     spec.width === 0 &&

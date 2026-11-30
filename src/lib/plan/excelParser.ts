@@ -1,5 +1,6 @@
 import * as XLSX from "xlsx";
 import {
+  DeliveryNote,
   DimensionUnit,
   MediaFormatItem,
   MediaPlanDocument,
@@ -12,7 +13,6 @@ import {
 import {
   sanitizeDelimitedText,
   sanitizeWorkbookBuffer,
-  serializeSanitizedForAI,
 } from "@/lib/plan/privacySanitizer";
 import {
   classifyFormat,
@@ -20,6 +20,8 @@ import {
   inferDefaultSafeMarginMm,
   matchPublisherSpec,
 } from "@/lib/plan/specDatabase";
+import { isMultiSurfacePackageSpec } from "@/lib/plan/specHub/repository";
+import { expandGenericSoMeFormats } from "@/lib/plan/somePresets";
 
 type ColumnRole =
   | "dimensions"
@@ -116,6 +118,8 @@ const COLUMN_ALIASES: Record<ColumnRole, string[]> = {
     "network",
   ],
   channel: [
+    "typ av media",
+    "kanal / media",
     "kanal",
     "channel",
     "medietyp",
@@ -149,6 +153,7 @@ const COLUMN_ALIASES: Record<ColumnRole, string[]> = {
   deadline: [
     "deadline",
     "materialdag",
+    "materialdatum",
     "materialdeadline",
     "material deadline",
     "leverans",
@@ -192,6 +197,10 @@ const COLUMN_ALIASES: Record<ColumnRole, string[]> = {
     "file format",
   ],
   specsUrl: [
+    "materiallänk/materialinfo",
+    "materialinfo",
+    "materiallänk",
+    "materiallank",
     "url",
     "spec url",
     "specs url",
@@ -332,8 +341,16 @@ function inferUnit(
   }
 
   const ctx = contextHint.toLowerCase();
+  if (
+    /\b(dooh|digital|skärm|skarm|megaskärm|megaskarm|led-?skylt|bio|cinema|olv|webbtv|twitch|tv4play|radio|podcast|podd|acast)\b/.test(
+      ctx
+    )
+  ) {
+    return "px";
+  }
+
   const isDigitalCtx =
-    /\b(some|social|meta|instagram|facebook|tiktok|snapchat|linkedin|youtube|display|banner|programmatic|iab|dooh|digital|html5|mp4|mov|topscroll|midscroll|adnami|srgb|kb|mb|web)\b/.test(
+    /\b(some|social|meta|instagram|facebook|fb|ig|tiktok|snapchat|linkedin|youtube|display|banner|programmatic|iab|dooh|digital|html5|mp4|mov|topscroll|midscroll|adnami|srgb|kb|mb|web|skärm|skarm|megaskärm|megaskarm|bio|cinema|olv|webbtv|twitch|tv4play|radio|podcast|podd|acast)\b/.test(
       ctx
     );
   const isPrintCtx =
@@ -460,7 +477,48 @@ export function parseDimensionValue(
   return null;
 }
 
-export function parseDeadlineValue(raw: unknown): { label: string; iso?: string } {
+function inferSmartYear(monthIndex: number, day: number): number {
+  const now = new Date();
+  const baseYear = now.getFullYear();
+  const candidate = new Date(baseYear, monthIndex, day, 12, 0, 0);
+  const sixtyDaysMs = 60 * 24 * 60 * 60 * 1000;
+  if (candidate.getTime() < now.getTime() - sixtyDaysMs) {
+    return baseYear + 1;
+  }
+  return baseYear;
+}
+
+function isoWeekToMondayIso(weekNum: number, defaultYear?: number): string | undefined {
+  if (!Number.isInteger(weekNum) || weekNum < 1 || weekNum > 53) return undefined;
+  const now = new Date();
+  const sixtyDaysMs = 60 * 24 * 60 * 60 * 1000;
+
+  const mondayForYear = (year: number): Date => {
+    const jan4 = new Date(Date.UTC(year, 0, 4, 12, 0, 0));
+    const dayOfWeek = jan4.getUTCDay() || 7;
+    const week1Monday = new Date(jan4.getTime() - (dayOfWeek - 1) * 86400000);
+    return new Date(week1Monday.getTime() + (weekNum - 1) * 7 * 86400000);
+  };
+
+  let monday = mondayForYear(defaultYear ?? now.getUTCFullYear());
+  if (!defaultYear && monday.getTime() < now.getTime() - sixtyDaysMs) {
+    monday = mondayForYear(now.getUTCFullYear() + 1);
+  }
+
+  const y = monday.getUTCFullYear();
+  const m = String(monday.getUTCMonth() + 1).padStart(2, "0");
+  const d = String(monday.getUTCDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
+}
+
+export function parseDeadlineValue(
+  raw: unknown,
+  defaultYear?: number
+): {
+  label: string;
+  iso?: string;
+  precision: "day" | "week" | "tbd";
+} {
   if (raw instanceof Date && !isNaN(raw.getTime())) {
     const noonSafe = new Date(raw.getTime() + 12 * 60 * 60 * 1000);
     const y = noonSafe.getUTCFullYear();
@@ -469,6 +527,7 @@ export function parseDeadlineValue(raw: unknown): { label: string; iso?: string 
     return {
       label: `${d} ${MONTH_SHORT[m]}`,
       iso: `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+      precision: "day",
     };
   }
 
@@ -478,12 +537,13 @@ export function parseDeadlineValue(raw: unknown): { label: string; iso?: string 
       return {
         label: `${parsed.d} ${MONTH_SHORT[parsed.m - 1] || "Jan"}`,
         iso: `${parsed.y}-${String(parsed.m).padStart(2, "0")}-${String(parsed.d).padStart(2, "0")}`,
+        precision: "day",
       };
     }
   }
 
   const str = cleanCell(raw);
-  if (!str) return { label: "TBD" };
+  if (!str) return { label: "TBD", precision: "tbd" };
 
   if (/^\d{5}(?:\.\d+)?$/.test(str)) {
     const serial = Number(str);
@@ -493,6 +553,7 @@ export function parseDeadlineValue(raw: unknown): { label: string; iso?: string 
         return {
           label: `${parsed.d} ${MONTH_SHORT[parsed.m - 1] || "Jan"}`,
           iso: `${parsed.y}-${String(parsed.m).padStart(2, "0")}-${String(parsed.d).padStart(2, "0")}`,
+          precision: "day",
         };
       }
     }
@@ -507,6 +568,7 @@ export function parseDeadlineValue(raw: unknown): { label: string; iso?: string 
       return {
         label: `${d} ${MONTH_SHORT[m]}`,
         iso: `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+        precision: "day",
       };
     }
   }
@@ -515,12 +577,13 @@ export function parseDeadlineValue(raw: unknown): { label: string; iso?: string 
   if (euMatch) {
     const d = Number(euMatch[1]);
     const m = Number(euMatch[2]) - 1;
-    let y = euMatch[3] ? Number(euMatch[3]) : new Date().getFullYear();
+    let y = euMatch[3] ? Number(euMatch[3]) : defaultYear ?? inferSmartYear(m, d);
     if (y < 100) y += 2000;
     if (m >= 0 && m <= 11 && d >= 1 && d <= 31) {
       return {
         label: `${d} ${MONTH_SHORT[m]}`,
         iso: `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+        precision: "day",
       };
     }
   }
@@ -529,10 +592,11 @@ export function parseDeadlineValue(raw: unknown): { label: string; iso?: string 
   if (namedMatch && MONTH_INDEX[namedMatch[2]] !== undefined) {
     const d = Number(namedMatch[1]);
     const m = MONTH_INDEX[namedMatch[2]];
-    const y = namedMatch[3] ? Number(namedMatch[3]) : new Date().getFullYear();
+    const y = namedMatch[3] ? Number(namedMatch[3]) : defaultYear ?? inferSmartYear(m, d);
     return {
       label: `${d} ${MONTH_SHORT[m]}`,
       iso: `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+      precision: "day",
     };
   }
 
@@ -540,19 +604,25 @@ export function parseDeadlineValue(raw: unknown): { label: string; iso?: string 
   if (revNamedMatch && MONTH_INDEX[revNamedMatch[1]] !== undefined) {
     const m = MONTH_INDEX[revNamedMatch[1]];
     const d = Number(revNamedMatch[2]);
-    const y = revNamedMatch[3] ? Number(revNamedMatch[3]) : new Date().getFullYear();
+    const y = revNamedMatch[3] ? Number(revNamedMatch[3]) : defaultYear ?? inferSmartYear(m, d);
     return {
       label: `${d} ${MONTH_SHORT[m]}`,
       iso: `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`,
+      precision: "day",
     };
   }
 
   const weekMatch = str.match(/^(?:v\.?|w|week|vecka)\s*(\d{1,2})$/i);
   if (weekMatch) {
-    return { label: `W${weekMatch[1]}` };
+    const weekNum = Number(weekMatch[1]);
+    return {
+      label: `W${weekNum}`,
+      iso: isoWeekToMondayIso(weekNum, defaultYear),
+      precision: "week",
+    };
   }
 
-  return { label: str.slice(0, 24) };
+  return { label: str.slice(0, 24), precision: "tbd" };
 }
 
 function matchHeaderRole(headerText: string): ColumnRole | null {
@@ -565,13 +635,19 @@ function matchHeaderRole(headerText: string): ColumnRole | null {
     }
   }
 
+  let bestRole: ColumnRole | null = null;
+  let bestAliasLen = 0;
+
   for (const [role, aliases] of Object.entries(COLUMN_ALIASES) as Array<[ColumnRole, string[]]>) {
-    if (aliases.some((a) => a.length >= 3 && normHeader.includes(a))) {
-      return role;
+    for (const a of aliases) {
+      if (a.length >= 3 && normHeader.includes(a) && a.length > bestAliasLen) {
+        bestAliasLen = a.length;
+        bestRole = role;
+      }
     }
   }
 
-  return null;
+  return bestRole;
 }
 
 interface DetectedHeader {
@@ -784,9 +860,66 @@ function isIgnorableSheetName(name: string): boolean {
   );
 }
 
+function isInstructionOrFootnoteRow(cells: string[]): boolean {
+  const nonEmpty = cells.map((c) => c.trim()).filter((c) => c.length > 0);
+  if (nonEmpty.length === 0) return true;
+  if (nonEmpty.length > 1) return false;
+
+  const text = nonEmpty[0];
+  if (
+    /^(?:för\s+tryck|för\s+leverans|observera\b|obs[:!\s]|kom\s+ihåg|kampanjperiod\b|materialdeadline\s*:|materialdag\s*:|användarnamn\b|anvandarnamn\b|lösenord\b|losenord\b|password\b|username\b|inloggning\b|notera\b|vänligen\b|please\s+note\b|note\s*:)/i.test(
+      text
+    )
+  ) {
+    return true;
+  }
+  if (/^https?:\/\/\S+$/i.test(text)) {
+    return true;
+  }
+  if (text.length > 72 && text.split(/\s+/).length >= 8 && !parseDimensionValue(text)) {
+    return true;
+  }
+  return false;
+}
+
+function detectDominantYear(matrix: string[][], fileName?: string): number | undefined {
+  const yearCounts = new Map<number, number>();
+  for (const row of matrix) {
+    if (!Array.isArray(row)) continue;
+    for (const cell of row) {
+      if (!cell) continue;
+      const isoMatches = cell.match(/\b(202[4-9]|203[0-5])-\d{2}-\d{2}\b/g);
+      if (isoMatches) {
+        for (const m of isoMatches) {
+          const y = Number(m.slice(0, 4));
+          yearCounts.set(y, (yearCounts.get(y) || 0) + 1);
+        }
+      }
+      const euYearMatches = cell.match(/\b\d{1,2}[./-]\d{1,2}[./-](202[4-9]|203[0-5])\b/g);
+      if (euYearMatches) {
+        for (const m of euYearMatches) {
+          const y = Number(m.slice(-4));
+          yearCounts.set(y, (yearCounts.get(y) || 0) + 1);
+        }
+      }
+    }
+  }
+
+  if (yearCounts.size > 0) {
+    return Array.from(yearCounts.entries()).sort((a, b) => b[1] - a[1])[0][0];
+  }
+
+  if (fileName) {
+    const fileMatch = fileName.match(/\b(202[4-9]|203[0-5])\b/);
+    if (fileMatch) return Number(fileMatch[1]);
+  }
+  return undefined;
+}
+
 function parseSanitizedSheet(
   sheet: SanitizedSheet,
-  idStartIndex: number
+  idStartIndex: number,
+  fileName?: string
 ): {
   formats: MediaFormatItem[];
   rowsInspected: number;
@@ -810,6 +943,7 @@ function parseSanitizedSheet(
     };
   }
 
+  const dominantYear = detectDominantYear(matrix, fileName);
   const meta = extractMetadataFromMatrix(matrix, headerInfo.headerRowIndex);
   const { columnMap, headerRowIndex, widthUnitHint, heightUnitHint } = headerInfo;
 
@@ -834,6 +968,11 @@ function parseSanitizedSheet(
       continue;
     }
 
+    if (isInstructionOrFootnoteRow(cells)) {
+      lastPublisher = "";
+      continue;
+    }
+
     const subheader = looksLikeSectionSubheader(cells);
     if (subheader) {
       activeSectionHint = subheader;
@@ -848,7 +987,8 @@ function parseSanitizedSheet(
 
     const rawPublisher = getCol("publisher");
     const rawFormatName = getCol("formatName");
-    const rawChannel = getCol("channel") || activeSectionHint || sheet.name;
+    const rawChannelCol = getCol("channel");
+    const rawChannel = rawChannelCol || activeSectionHint || sheet.name;
     const rawDimensions = getCol("dimensions");
     const rawWidth = getCol("width");
     const rawHeight = getCol("height");
@@ -860,12 +1000,17 @@ function parseSanitizedSheet(
     const rawNotes = getCol("notes");
     const rawDeadline = getCol("deadline");
 
-    const publisher = rawPublisher || lastPublisher || "Media Partner";
+    if (!rawPublisher && !rawFormatName && !rawDimensions && !rawWidth && !rawDeadline) {
+      lastPublisher = "";
+      continue;
+    }
+
+    const publisherSeed = rawPublisher || lastPublisher || rawChannelCol || "";
     if (rawPublisher) {
       lastPublisher = rawPublisher;
     }
 
-    const contextHint = `${sheet.name} ${rawChannel} ${publisher} ${rawFormatName} ${rawFileType} ${rawNotes}`;
+    const contextHint = `${sheet.name} ${rawChannel} ${publisherSeed} ${rawFormatName} ${rawFileType} ${rawSpecsUrl} ${rawNotes}`;
 
     let parsedDims = rawDimensions
       ? parseDimensionValue(rawDimensions, rawUnit || widthUnitHint, contextHint)
@@ -902,16 +1047,14 @@ function parseSanitizedSheet(
 
     if (!parsedDims) {
       for (let colIdx = 0; colIdx < cells.length; colIdx++) {
-        if (
-          colIdx === columnMap.deadline ||
-          colIdx === columnMap.specsUrl ||
-          colIdx === columnMap.notes
-        ) {
+        if (colIdx === columnMap.deadline) {
           continue;
         }
         const cell = cells[colIdx];
         if (!cell) continue;
-        const candidate = parseDimensionValue(cell, rawUnit, contextHint);
+        const textWithoutUrls = cell.replace(/https?:\/\/\S+/gi, " ").trim();
+        if (!textWithoutUrls) continue;
+        const candidate = parseDimensionValue(textWithoutUrls, rawUnit, contextHint);
         if (candidate) {
           parsedDims = candidate;
           break;
@@ -920,11 +1063,11 @@ function parseSanitizedSheet(
     }
 
     const formatName =
-      rawFormatName || (parsedDims ? `${publisher} Placement` : cells.find(Boolean) || "");
+      rawFormatName || (parsedDims ? `${publisherSeed || "Media"} Placement` : cells.find(Boolean) || "");
     if (!formatName) continue;
 
     const { spec, anomaly } = matchPublisherSpec({
-      publisher,
+      publisher: publisherSeed,
       formatName,
       channelHint: rawChannel,
       width: parsedDims?.width,
@@ -936,9 +1079,11 @@ function parseSanitizedSheet(
       continue;
     }
 
+    const publisher = rawPublisher || lastPublisher || spec?.publisher || rawChannelCol || "Media Partner";
+
     const width = parsedDims?.width ?? spec?.width ?? 0;
     const height = parsedDims?.height ?? spec?.height ?? 0;
-    const unit: DimensionUnit =
+    const baseUnit: DimensionUnit =
       parsedDims?.unit ?? spec?.unit ?? inferUnit(rawUnit, 0, 0, contextHint);
 
     if (spec) {
@@ -952,52 +1097,92 @@ function parseSanitizedSheet(
           formatName,
           channelHint: rawChannel,
           fileType: rawFileType,
-          unit,
+          unit: baseUnit,
           width,
           height,
         });
 
+    const isAudio = classification.categoryTag === "Audio";
+    const isVideo = classification.categoryTag === "Video";
+    const isDooh = classification.categoryTag === "DOOH";
+
+    const unit: DimensionUnit = isAudio || isVideo || isDooh ? "px" : baseUnit;
+
     const bleedMm =
-      rawBleed !== ""
+      isAudio || isVideo || isDooh || unit === "px"
+        ? 0
+        : rawBleed !== ""
         ? inferDefaultBleedMm(unit, classification.sectionCategory, rawBleed)
         : spec
         ? spec.bleedMm
         : inferDefaultBleedMm(unit, classification.sectionCategory, `${rawSafeZone} ${rawNotes}`);
 
     const safeMarginMm =
-      spec?.safeMarginMm ??
-      inferDefaultSafeMarginMm(unit, classification.sectionCategory, `${rawSafeZone} ${rawNotes}`);
+      isAudio || isVideo || isDooh || unit === "px"
+        ? 0
+        : spec?.safeMarginMm ??
+          inferDefaultSafeMarginMm(unit, classification.sectionCategory, `${rawSafeZone} ${rawNotes}`);
 
-    const safeZone =
-      rawSafeZone ||
-      spec?.safeZone ||
-      (unit === "mm"
-        ? bleedMm > 0
-          ? `+${bleedMm} mm bleed / ${safeMarginMm} mm text margin`
-          : `Type area ${safeMarginMm} mm from trim · No bleed`
-        : "Full canvas");
+    const safeZone = isAudio
+      ? "Audio spot — no visual dimensions"
+      : rawSafeZone ||
+        spec?.safeZone ||
+        (isVideo
+          ? "Video deliverable — 16:9 safe area"
+          : unit === "mm"
+          ? bleedMm > 0
+            ? `+${bleedMm} mm bleed / ${safeMarginMm} mm text margin`
+            : `Type area ${safeMarginMm} mm from trim · No bleed`
+          : "Full canvas");
 
-    const fileType =
-      rawFileType ||
-      spec?.fileType ||
-      (unit === "mm" ? "PDF/X-4 (CMYK 300 dpi)" : "HTML5, JPG, PNG, MP4");
+    const fileType = isAudio
+      ? rawFileType || "MP3 / WAV (48 kHz)"
+      : rawFileType ||
+        spec?.fileType ||
+        (isVideo
+          ? "MP4 / MOV (H.264)"
+          : unit === "mm"
+          ? "PDF/X-4 (CMYK 300 dpi)"
+          : "HTML5, JPG, PNG, MP4");
 
-    const specsUrl =
-      rawSpecsUrl && /^https?:\/\//i.test(rawSpecsUrl)
-        ? rawSpecsUrl
-        : spec?.specsUrl || "";
+    const colorProfile = isAudio
+      ? undefined
+      : spec?.colorProfile ||
+        (isVideo ? "Rec.709 / sRGB" : unit === "mm" ? "CoatedFOGRA39.icc" : "sRGB");
 
-    const specsLabel =
-      rawSpecsUrl && /^https?:\/\//i.test(rawSpecsUrl)
-        ? rawSpecsUrl.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0] || "Publisher specs"
-        : spec?.specsLabel || "";
+    const urlMatch = rawSpecsUrl.match(/https?:\/\/[^\s<>")]+/i);
+    const extractedUrl = urlMatch ? urlMatch[0] : "";
+    const remainderSpecsInfo = rawSpecsUrl
+      .replace(/https?:\/\/[^\s<>")]+/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
 
-    const { label: deadline, iso: deadlineIso } = parseDeadlineValue(rawDeadline);
-    const { widthRatio, heightRatio, ratioLabel } = computeAspectRatio(width, height);
-    const dimensions = formatDimensionsLabel(width, height, unit);
+    const specsUrl = extractedUrl || spec?.specsUrl || "";
+    const specsLabel = extractedUrl
+      ? extractedUrl.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0] || "Publisher specs"
+      : spec?.specsLabel || "";
+
+    const effectiveNotes = rawNotes || remainderSpecsInfo || undefined;
+
+    const { label: deadline, iso: deadlineIso, precision: deadlinePrecision } =
+      parseDeadlineValue(rawDeadline, dominantYear);
+    const isPackage =
+      !isAudio && width === 0 && height === 0 && isMultiSurfacePackageSpec(spec);
+    const { widthRatio, heightRatio, ratioLabel } = isAudio
+      ? { widthRatio: 1, heightRatio: 1, ratioLabel: "Audio" }
+      : isPackage
+      ? { widthRatio: 1, heightRatio: 1, ratioLabel: "Package" }
+      : computeAspectRatio(width, height);
+    const dimensions = isAudio
+      ? "Audio deliverable"
+      : isPackage
+      ? "Multi-surface package"
+      : formatDimensionsLabel(width, height, unit);
 
     const parseWarning =
-      width <= 0 || height <= 0 ? "Dimensions not detected — click to enter" : undefined;
+      !isAudio && !isPackage && (width <= 0 || height <= 0)
+        ? "Dimensions not detected — click to enter"
+        : undefined;
     if (parseWarning) warningCount++;
 
     formats.push({
@@ -1017,12 +1202,13 @@ function parseSanitizedSheet(
       ratioLabel,
       deadline,
       deadlineIso,
+      deadlinePrecision,
       safeZone,
       fileType,
-      colorProfile: spec?.colorProfile || (unit === "mm" ? "CoatedFOGRA39.icc" : "sRGB"),
+      colorProfile,
       specsLabel,
       specsUrl,
-      notes: rawNotes || undefined,
+      notes: effectiveNotes,
       sourceSheet: sheet.name,
       sourceRow: r + 1,
       matchedSpecId: spec?.id,
@@ -1065,7 +1251,7 @@ function buildPlanFromSanitized(
 
   const runSheets = (list: SanitizedSheet[]) => {
     for (const sheet of list) {
-      const res = parseSanitizedSheet(sheet, allFormats.length);
+      const res = parseSanitizedSheet(sheet, allFormats.length, sanitized.fileName);
       totalRowsInspected += res.rowsInspected;
       if (!res.headerFound) allHeadersClear = false;
       if (res.formats.length > 0) {
@@ -1086,6 +1272,10 @@ function buildPlanFromSanitized(
     const fallbackSheets = sanitized.sheets.filter((s) => isIgnorableSheetName(s.name));
     runSheets(fallbackSheets);
   }
+
+  allFormats = expandGenericSoMeFormats(allFormats);
+  warningCount = allFormats.filter((f) => Boolean(f.parseWarning)).length;
+  enrichedCount = allFormats.filter((f) => Boolean(f.matchedSpecId)).length;
 
   const fallbackMeta = prettifySourceName(sanitized.fileName);
   const now = new Date().toISOString();
@@ -1109,6 +1299,7 @@ function buildPlanFromSanitized(
     warningCount,
     detectedColumns,
     parseMethod: "local",
+    confidence,
     privacyReport: sanitized.privacyReport,
   };
 
@@ -1116,6 +1307,7 @@ function buildPlanFromSanitized(
     plan: {
       id: `plan-${Date.now().toString(36)}`,
       version: 1,
+      schemaVersion: 2,
       clientName: detectedClient || fallbackMeta.clientName,
       campaignName: detectedCampaign || fallbackMeta.campaignName,
       createdAt: now,
@@ -1154,26 +1346,90 @@ export function parseMediaPlanTextLocal(
   return { plan, sanitized, confidence };
 }
 
-interface AIParseResponse {
-  available: boolean;
+export interface ParseProgressUpdate {
+  title?: string;
+  subtitle?: string;
+  progress?: number;
+}
+
+interface AIAnalyzeEvent {
+  type?: "progress" | "complete" | "fallback";
+  stage?: string;
+  title?: string;
+  subtitle?: string;
+  progress?: number;
+  available?: boolean;
   reason?: string;
+  provider?: string;
   model?: string;
   clientName?: string;
   campaignName?: string;
   formats?: MediaFormatItem[];
+  deliveryNotes?: DeliveryNote[];
+  agentTimingsMs?: Record<string, number>;
+  missingSpecsLogged?: number;
+}
+
+function buildAIDocumentFromResult(
+  sanitized: SanitizedWorkbookPayload,
+  localPlan: MediaPlanDocument,
+  data: AIAnalyzeEvent
+): MediaPlanDocument {
+  const formats = Array.isArray(data.formats) ? data.formats : [];
+  const warningCount = formats.filter((f) => Boolean(f.parseWarning)).length;
+  const enrichedCount = formats.filter((f) => Boolean(f.matchedSpecId)).length;
+  const engineLabel =
+    data.provider && data.model
+      ? `Multi-Agent (${data.provider} · ${data.model})`
+      : `Multi-Agent (${data.model || "gemini"})`;
+
+  return {
+    ...localPlan,
+    schemaVersion: 2,
+    clientName: data.clientName || localPlan.clientName,
+    campaignName: data.campaignName || localPlan.campaignName,
+    formats,
+    deliveryNotes:
+      Array.isArray(data.deliveryNotes) && data.deliveryNotes.length > 0
+        ? data.deliveryNotes
+        : localPlan.deliveryNotes,
+    parseReport: {
+      fileName: sanitized.fileName,
+      sheetsScanned: sanitized.sheets.map((s) => s.name),
+      sheetsUsed: sanitized.sheets.map((s) => s.name),
+      totalRowsInspected:
+        localPlan.parseReport?.totalRowsInspected ||
+        sanitized.sheets.reduce((sum, s) => sum + s.rows.length, 0),
+      parsedCount: formats.length,
+      enrichedCount,
+      warningCount,
+      detectedColumns: { engine: engineLabel },
+      parseMethod: "ai-multi-agent",
+      aiProvider: data.provider,
+      aiModel: data.model,
+      agentTimingsMs: data.agentTimingsMs,
+      missingSpecsLogged: data.missingSpecsLogged,
+      privacyReport: sanitized.privacyReport,
+    },
+  };
 }
 
 export async function runAISmartParseOnSanitized(
   sanitized: SanitizedWorkbookPayload,
-  localPlan: MediaPlanDocument
+  localPlan: MediaPlanDocument,
+  onProgress?: (update: ParseProgressUpdate) => void
 ): Promise<MediaPlanDocument> {
+  const controller = new AbortController();
+  const clientTimeout = setTimeout(() => controller.abort(), 55_000);
+
   try {
-    const res = await fetch("/api/plan/parse-ai", {
+    const res = await fetch("/api/plan/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
       body: JSON.stringify({
         fileName: sanitized.fileName,
-        sanitizedText: serializeSanitizedForAI(sanitized),
+        sanitized,
       }),
     });
 
@@ -1186,42 +1442,81 @@ export async function runAISmartParseOnSanitized(
       };
     }
 
-    const data = (await res.json()) as AIParseResponse;
-    if (!data.available || !Array.isArray(data.formats) || data.formats.length === 0) {
-      return {
-        ...localPlan,
-        parseReport: localPlan.parseReport
-          ? {
-              ...localPlan.parseReport,
-              aiFallbackReason: data.reason || "ai_unavailable",
-            }
-          : undefined,
-      };
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.includes("text/event-stream") || !res.body) {
+      const data = (await res.json()) as AIAnalyzeEvent;
+      if (!data.available || !Array.isArray(data.formats) || data.formats.length === 0) {
+        return {
+          ...localPlan,
+          parseReport: localPlan.parseReport
+            ? {
+                ...localPlan.parseReport,
+                aiFallbackReason: data.reason || "ai_unavailable",
+              }
+            : undefined,
+        };
+      }
+      return buildAIDocumentFromResult(sanitized, localPlan, data);
     }
 
-    const warningCount = data.formats.filter((f) => Boolean(f.parseWarning)).length;
-    const enrichedCount = data.formats.filter((f) => Boolean(f.matchedSpecId)).length;
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let finalEvent: AIAnalyzeEvent | null = null;
+    let fallbackReason: string | undefined;
+
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+
+      const chunks = buffer.split("\n\n");
+      buffer = chunks.pop() ?? "";
+
+      for (const chunk of chunks) {
+        const lines = chunk.split("\n");
+        for (const line of lines) {
+          if (!line.startsWith("data:")) continue;
+          const jsonStr = line.slice(5).trim();
+          if (!jsonStr) continue;
+          try {
+            const ev = JSON.parse(jsonStr) as AIAnalyzeEvent;
+            if (ev.type === "progress") {
+              onProgress?.({
+                title: ev.title,
+                subtitle: ev.subtitle,
+                progress: ev.progress,
+              });
+            } else if (ev.type === "complete") {
+              finalEvent = ev;
+            } else if (ev.type === "fallback") {
+              fallbackReason = ev.reason || "ai_fallback";
+            }
+          } catch {
+            // Ignore malformed SSE chunk
+          }
+        }
+      }
+    }
+
+    if (
+      finalEvent &&
+      finalEvent.available &&
+      Array.isArray(finalEvent.formats) &&
+      finalEvent.formats.length > 0
+    ) {
+      onProgress?.({ progress: 100 });
+      return buildAIDocumentFromResult(sanitized, localPlan, finalEvent);
+    }
 
     return {
       ...localPlan,
-      clientName: data.clientName || localPlan.clientName,
-      campaignName: data.campaignName || localPlan.campaignName,
-      formats: data.formats,
-      parseReport: {
-        fileName: sanitized.fileName,
-        sheetsScanned: sanitized.sheets.map((s) => s.name),
-        sheetsUsed: sanitized.sheets.map((s) => s.name),
-        totalRowsInspected:
-          localPlan.parseReport?.totalRowsInspected ||
-          sanitized.sheets.reduce((sum, s) => sum + s.rows.length, 0),
-        parsedCount: data.formats.length,
-        enrichedCount,
-        warningCount,
-        detectedColumns: { engine: `Hybrid AI (${data.model || "gemini"})` },
-        parseMethod: "ai-hybrid",
-        aiModel: data.model,
-        privacyReport: sanitized.privacyReport,
-      },
+      parseReport: localPlan.parseReport
+        ? {
+            ...localPlan.parseReport,
+            aiFallbackReason: fallbackReason || "ai_unavailable",
+          }
+        : undefined,
     };
   } catch (err) {
     return {
@@ -1233,6 +1528,8 @@ export async function runAISmartParseOnSanitized(
           }
         : undefined,
     };
+  } finally {
+    clearTimeout(clientTimeout);
   }
 }
 
@@ -1242,10 +1539,17 @@ export async function parseMediaPlanHybrid(input: {
   sourceName?: string;
   mode: "hybrid" | "local";
   forceAI?: boolean;
+  onProgress?: (update: ParseProgressUpdate) => void;
 }): Promise<{
   plan: MediaPlanDocument;
   sanitized: SanitizedWorkbookPayload;
 }> {
+  input.onProgress?.({
+    title: "Scrubbing prices & contacts locally...",
+    subtitle: "Zero-leak privacy shield active in your browser",
+    progress: 12,
+  });
+
   let localResult: {
     plan: MediaPlanDocument;
     sanitized: SanitizedWorkbookPayload;
@@ -1264,9 +1568,7 @@ export async function parseMediaPlanHybrid(input: {
   const shouldTryAI =
     input.mode === "hybrid" &&
     localResult.sanitized.sheets.length > 0 &&
-    (input.forceAI ||
-      localResult.confidence !== "high" ||
-      localResult.plan.formats.length === 0);
+    (input.forceAI !== false);
 
   if (!shouldTryAI) {
     return { plan: localResult.plan, sanitized: localResult.sanitized };
@@ -1274,8 +1576,31 @@ export async function parseMediaPlanHybrid(input: {
 
   const aiEnhancedPlan = await runAISmartParseOnSanitized(
     localResult.sanitized,
-    localResult.plan
+    localResult.plan,
+    input.onProgress
   );
+
+  const report = aiEnhancedPlan.parseReport;
+  if (report) {
+    const notices: string[] = [];
+    if (report.aiFallbackReason && !report.aiFallbackReason.includes("unavailable")) {
+      notices.push(
+        `The AI reader could not finish (${report.aiFallbackReason}), so this plan was built with the fast local reader.`
+      );
+    }
+    const skipped = report.sheetsScanned.filter((name) => !report.sheetsUsed.includes(name));
+    if (skipped.length > 0) {
+      notices.push(
+        `Skipped ${skipped.length} sheet${skipped.length === 1 ? "" : "s"} without media formats: ${skipped.join(", ")}.`
+      );
+    }
+    const aiSucceeded = report.parseMethod === "ai-multi-agent" || report.parseMethod === "ai-hybrid";
+    aiEnhancedPlan.parseReport = {
+      ...report,
+      confidence: aiSucceeded ? report.confidence || "high" : report.confidence || localResult.confidence,
+      notices: notices.length > 0 ? notices : undefined,
+    };
+  }
 
   return { plan: aiEnhancedPlan, sanitized: localResult.sanitized };
 }
