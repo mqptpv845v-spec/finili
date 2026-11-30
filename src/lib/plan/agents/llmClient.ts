@@ -92,6 +92,58 @@ let cachedHealthyGemini: {
 
 const unhealthyGeminiModels = new Map<string, number>();
 
+// When a model is overloaded (503) we remember the endpoint and answer from a
+// known-good model first for a while. Overload says nothing about the key or
+// the model name, so this is a routing hint, not a health verdict.
+const UNHEALTHY_OVERLOAD_TTL_MS = 30_000;
+const overloadedGeminiEndpoints = new Map<GeminiEndpointMode, number>();
+// Per model name: "this specific model is busy", independent of the endpoint
+// being otherwise reachable.
+const overloadedGeminiModels = new Map<string, number>();
+
+function markOverloaded(endpointMode: GeminiEndpointMode, model: string): void {
+  overloadedGeminiModels.set(model, Date.now() + UNHEALTHY_OVERLOAD_TTL_MS);
+  overloadedGeminiEndpoints.set(endpointMode, Date.now() + UNHEALTHY_OVERLOAD_TTL_MS);
+}
+
+function isModelOverloaded(model: string): boolean {
+  const until = overloadedGeminiModels.get(model);
+  if (!until) return false;
+  if (Date.now() >= until) {
+    overloadedGeminiModels.delete(model);
+    return false;
+  }
+  return true;
+}
+
+function isConfiguredModel(model: string): boolean {
+  return (
+    model === process.env.GEMINI_MODEL?.trim() ||
+    model === process.env.GEMINI_MODEL_LITE?.trim()
+  );
+}
+
+function isTransientStatus(status: number): boolean {
+  return status === 429 || status === 500 || status === 502 || status === 503 || status === 504;
+}
+
+function isOverloaded(endpointMode: GeminiEndpointMode): boolean {
+  const until = overloadedGeminiEndpoints.get(endpointMode);
+  if (!until) return false;
+  if (Date.now() >= until) {
+    overloadedGeminiEndpoints.delete(endpointMode);
+    return false;
+  }
+  return true;
+}
+
+function orderEndpoints(endpoints: GeminiEndpointMode[]): GeminiEndpointMode[] {
+  if (endpoints.length < 2) return endpoints;
+  const healthy = endpoints.filter((e) => !isOverloaded(e));
+  if (healthy.length === 0 || healthy.length === endpoints.length) return endpoints;
+  return [...healthy, ...endpoints.filter((e) => isOverloaded(e))];
+}
+
 function isMarkedUnhealthy(endpointMode: GeminiEndpointMode, model: string): boolean {
   const key = `${endpointMode}:${model}`;
   const until = unhealthyGeminiModels.get(key);
@@ -352,18 +404,34 @@ async function callSingleProvider<T>(
   let activeEndpointMode: GeminiEndpointMode | undefined;
   const runOnce = async (userPrompt: string, overrideModel?: string): Promise<string> => {
     if (provider === "gemini") {
-      const endpoints = activeEndpointMode
-        ? [activeEndpointMode]
-        : getGeminiEndpoints(apiKey);
+      const endpoints = orderEndpoints(
+        activeEndpointMode ? [activeEndpointMode] : getGeminiEndpoints(apiKey)
+      );
 
       const deadlineAt = Date.now() + Math.min(timeoutMs, 28_000);
       let lastStatus = 0;
+      let overloadedEndpoints = 0;
       for (const endpointMode of endpoints) {
         const candidates = overrideModel
           ? [overrideModel]
           : getGeminiCandidateModels(endpointMode, tier);
 
-        for (const candidateModel of candidates) {
+        const knownGood =
+          cachedHealthyGemini?.endpointMode === endpointMode ? cachedHealthyGemini.model : "";
+        const preferred = knownGood
+          ? [knownGood, ...candidates.filter((m) => m !== knownGood)]
+          : candidates;
+        // Models that recently answered 503 go last: they are the most likely
+        // to burn a 4-6 second round trip for nothing.
+        const ordered = [
+          ...preferred.filter((m) => !isModelOverloaded(m)),
+          ...preferred.filter((m) => isModelOverloaded(m)),
+        ];
+
+        if (ordered.length === 0) continue;
+        let endpointOverloaded = false;
+        let sawTransient = false;
+        for (const candidateModel of ordered) {
           if (Date.now() > deadlineAt) {
             throw new Error(`gemini_deadline_exceeded_${lastStatus || 504}`);
           }
@@ -387,10 +455,28 @@ async function callSingleProvider<T>(
               expiresAt: Date.now() + HEALTHY_TTL_MS,
             };
             unhealthyGeminiModels.delete(`${endpointMode}:${candidateModel}`);
+            // A success here means the service is fine, even if the last
+            // attempt merely said "busy, try later".
+            overloadedGeminiEndpoints.delete(endpointMode);
+            overloadedGeminiModels.delete(candidateModel);
             return res.text;
           }
 
+          // Remember it before deciding what to do with it: if a retry
+          // finally succeeds, the cooldown above is cleared again.
+          if (res.status === 429 || res.status === 503) {
+            markOverloaded(endpointMode, candidateModel);
+          }
+
           lastStatus = res.status;
+          if (isTransientStatus(res.status)) sawTransient = true;
+          // A 503 on a specific model means that model is overloaded, not
+          // that the key or endpoint is wrong. Skip the rest of this model's
+          // list only when nothing on this endpoint has been reachable.
+          if (!cachedHealthyGemini && !isConfiguredModel(candidateModel)) {
+            endpointOverloaded = true;
+            break;
+          }
           // 404 or transient 5xx/429: mark unhealthy briefly and immediately try next model
           if (
             res.status === 404 ||
@@ -409,8 +495,16 @@ async function callSingleProvider<T>(
           }
           throw new Error(`gemini_${endpointMode}_http_${res.status || "empty"}`);
         }
+
+        if (endpointOverloaded && sawTransient) {
+          overloadedEndpoints++;
+          continue;
+        }
       }
 
+      if (overloadedEndpoints > 0 || isTransientStatus(lastStatus)) {
+        throw new Error(`gemini_unavailable_${lastStatus || 503}`);
+      }
       throw new Error(`gemini_http_${lastStatus || "empty"}`);
     }
 

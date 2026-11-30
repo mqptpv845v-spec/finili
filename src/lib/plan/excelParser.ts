@@ -1350,6 +1350,12 @@ export interface ParseProgressUpdate {
   title?: string;
   subtitle?: string;
   progress?: number;
+  /**
+   * Fired as soon as the local parse has produced something usable. The
+   * caller can render it right away and let the AI result replace it later,
+   * instead of leaving the user on a spinner for half a minute.
+   */
+  partialPlan?: MediaPlanDocument;
 }
 
 interface AIAnalyzeEvent {
@@ -1505,6 +1511,9 @@ export async function runAISmartParseOnSanitized(
       return buildAIDocumentFromResult(sanitized, localPlan, finalEvent);
     }
 
+    // The local result is already on screen; don't take it away again.
+    onProgress?.({ progress: 100 });
+
     return {
       ...localPlan,
       parseReport: localPlan.parseReport
@@ -1568,6 +1577,17 @@ export async function parseMediaPlanHybrid(input: {
 
   if (!shouldTryAI) {
     return { plan: localResult.plan, sanitized: localResult.sanitized };
+  }
+
+  // The local parse already found formats. Hand them over now so the
+  // workspace can open while the agents are still reading.
+  if (localResult.plan.formats.length > 0) {
+    input.onProgress?.({
+      title: "Opening your plan",
+      subtitle: `${localResult.plan.formats.length} formats found, checking sizes`,
+      progress: 34,
+      partialPlan: localResult.plan,
+    });
   }
 
   const aiEnhancedPlan = await runAISmartParseOnSanitized(

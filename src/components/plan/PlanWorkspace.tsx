@@ -85,6 +85,9 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
   const [loaderProgress, setLoaderProgress] = useState<number | undefined>(undefined);
   const [isReviewing, setIsReviewing] = useState<boolean>(false);
   const [showImportFeedback, setShowImportFeedback] = useState<boolean>(false);
+  // Set while the agents are still reading publisher specs for a plan that is
+  // already on screen, so the workspace can open before the AI is finished.
+  const [refiningFormats, setRefiningFormats] = useState<string | null>(null);
 
   // Meta editing
   const [isEditingMeta, setIsEditingMeta] = useState(false);
@@ -328,12 +331,25 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     setViewState("workspace");
   };
 
+  // Show a plan that is already parsed but will be replaced by the AI result,
+  // without resetting the tab, the scroll position or anything the user did.
+  const showProvisionalPlan = (partial: MediaPlanDocument) => {
+    setPlan(partial);
+    setHasLoadedPlan(true);
+    setShowImportFeedback(false);
+    setIsReviewing(false);
+    setViewState("workspace");
+    setRefiningFormats(`${partial.formats.length} formats found`);
+  };
+
   const handleFileSelected = async (file: File) => {
     clearFormatQueryParam();
     setParseError(null);
     setLoaderProgress(8);
     setViewState("loading");
     setSelectedFormatId(null);
+    setRefiningFormats(null);
+    let provisionalShown = false;
 
     try {
       const { plan: nextPlan } = await parseMediaPlanHybrid({
@@ -341,10 +357,15 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
         mode: "hybrid",
         onProgress: (update) => {
           if (typeof update.progress === "number") setLoaderProgress(update.progress);
+          if (update.partialPlan && !provisionalShown) {
+            provisionalShown = true;
+            showProvisionalPlan(update.partialPlan);
+          }
         },
       });
 
       if (nextPlan.formats.length === 0) {
+        setRefiningFormats(null);
         setViewState("dropzone");
         setParseError(
           `We couldn't find any media formats in "${file.name}". Make sure the file includes format names, publishers, or dimensions.`
@@ -352,8 +373,25 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
         return;
       }
 
-      applyNewLoadedPlan(nextPlan);
+      setRefiningFormats(null);
+      if (provisionalShown) {
+        // Keep the tab the user is looking at; only swap the data.
+        setPlan((prev) => ({ ...nextPlan, id: prev.id, version: prev.version }));
+        setHasUnsavedChanges(false);
+        setViewState("workspace");
+      } else {
+        applyNewLoadedPlan(nextPlan);
+      }
     } catch (err) {
+      setRefiningFormats(null);
+      if (provisionalShown) {
+        // Local formats are already on screen and usable; say so instead of
+        // dumping the user back to the dropzone.
+        setParseError(
+          "Couldn't check publisher specs this time. Your plan is loaded and editable, so you can keep working."
+        );
+        return;
+      }
       setViewState("dropzone");
       setParseError(err instanceof Error ? err.message : "Failed to read spreadsheet file.");
     }
@@ -915,6 +953,20 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 )}
               </div>
             </div>
+
+            {/* The plan is on screen, the agents are still checking specs */}
+            {refiningFormats && viewState === "workspace" && (
+              <div
+                role="status"
+                className="flex flex-wrap items-center gap-2.5 bg-[#F7F7F7] border border-black/[0.08] px-4 py-2.5"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-[#191A1C] animate-pulse" />
+                <p className="text-[12px] text-[#191A1C]/75">
+                  <span className="font-semibold text-[#191A1C]">{refiningFormats}</span> from your
+                  file. Still checking sizes against publisher specs — you can start reading now.
+                </p>
+              </div>
+            )}
 
             {/* Someone else saved this plan while it was open here */}
             {conflict && viewState === "workspace" && (

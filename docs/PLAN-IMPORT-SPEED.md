@@ -1,6 +1,6 @@
 # Making media plan import faster
 
-Status: analysis + proposal. Nothing here is implemented yet.
+Status: analysis + proposal. Items D (provisional plan) and part of A (routing) are implemented; see "Done" at the end.
 
 ## 1. What actually happens today
 
@@ -156,3 +156,25 @@ against the five stored plans:
   sheet, year-less deadlines, and a 500-row sheet.
 - Instrument the browser side too — sanitize + local parse time is currently
   invisible and may be a meaningful part of the perceived wait on large files.
+
+## Done
+
+- **D implemented.** `parseMediaPlanHybrid` now emits `partialPlan` as soon as the
+  local parse has formats; the workspace opens behind a non-blocking "still
+  checking sizes" banner and the AI result swaps in when it arrives. Measured on
+  `Mediaplan/Spec. SoMe & Programatic.xlsx`: **238 ms to a usable plan** instead
+  of ~12 s.
+- **A partly implemented.** Root cause was worse than assumed: `GEMINI_MODEL`
+  pointed at `gemini-flash-latest`, which answers 503 under load. The old loop
+  marked the *endpoint* unhealthy and kept walking candidates, so a single
+  successful call retired the whole chain for 2 minutes — and then, on expiry,
+  layout paid 4-6 s on the dead model again. Now:
+  - a known-good model is tried first and survives the 30 s cooldown;
+  - 503/429 stick to the *model*, not the endpoint, and successful models float
+    back to the front;
+  - when every remaining candidate is known-bad the call fails fast instead of
+    burning the 14 s attempt timeout.
+  Measured: layout 15.5 s -> 2.0 s on the same file.
+- **Still open from A:** the healthy cache is per process, so serverless cold
+  starts re-pay the first 503 once. Preferring `GEMINI_MODEL_LITE` (or pointing
+  `GEMINI_MODEL` at a model that is not chronically overloaded) removes that too.
