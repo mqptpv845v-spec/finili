@@ -205,6 +205,12 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     };
   }, [sharedPlanId]);
 
+  // Remember what this browser calls itself, so saves can be attributed.
+  useEffect(() => {
+    setEditorName(readEditorName());
+    setClockTick((n) => n + 1);
+  }, []);
+
   // Auto-save unsaved local draft on /plan
   useEffect(() => {
     if (typeof window === "undefined") return;
