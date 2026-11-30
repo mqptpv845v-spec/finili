@@ -11,26 +11,17 @@ import {
   Search,
 } from "lucide-react";
 import { MediaFormatItem, MediaPlanDocument } from "@/types/mediaPlan";
+import {
+  CATEGORY_SECTIONS,
+  getSectionStyle,
+  getTagBadgeStyle,
+} from "@/lib/plan/categoryStyles";
 
 interface PlanSpreadsheetViewProps {
   plan: MediaPlanDocument;
   formats: MediaFormatItem[];
   onSelectFormat: (formatId: string) => void;
 }
-
-const CATEGORY_STYLES: Record<string, { dot: string; hoverBg: string }> = {
-  "Social Media (SoMe)": { dot: "bg-[#7C705A]", hoverBg: "hover:bg-[#FFFFA8]/60" },
-  "Digital Display & High-Impact": {
-    dot: "bg-[#520037]",
-    hoverBg: "hover:bg-[#FFADEB]/35",
-  },
-  "Out of Home (OOH & DOOH)": { dot: "bg-[#173537]", hoverBg: "hover:bg-[#84CCEF]/30" },
-  "Newsprint & Magazines (Print)": {
-    dot: "bg-[#191A1C]",
-    hoverBg: "hover:bg-[#F5F5F5]",
-  },
-  "Other Formats": { dot: "bg-black/60", hoverBg: "hover:bg-black/5" },
-};
 
 type SortField = "deadline" | "formatName" | "publisher" | "category" | "dimensions";
 
@@ -75,8 +66,8 @@ export function PlanSpreadsheetView({
           valA = a.publisher;
           valB = b.publisher;
         } else if (sortField === "category") {
-          valA = a.sectionCategory;
-          valB = b.sectionCategory;
+          valA = `${a.sectionCategory}|${a.categoryTag}`;
+          valB = `${b.sectionCategory}|${b.categoryTag}`;
         } else if (sortField === "dimensions") {
           valA = a.dimensions;
           valB = b.dimensions;
@@ -239,67 +230,32 @@ export function PlanSpreadsheetView({
               All ({formats.length})
             </button>
 
-            <button
-              type="button"
-              onClick={() => setSelectedCategory("Social Media (SoMe)")}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-xs transition-colors cursor-pointer ${
-                selectedCategory === "Social Media (SoMe)"
-                  ? "bg-[#7C705A] text-[#FFFFA8]"
-                  : "bg-black/5 text-black hover:bg-black/10"
-              }`}
-            >
-              SoMe ({categoryCounts["Social Media (SoMe)"] || 0})
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedCategory("Digital Display & High-Impact")}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-xs transition-colors cursor-pointer ${
-                selectedCategory === "Digital Display & High-Impact"
-                  ? "bg-[#520037] text-[#FFADEB]"
-                  : "bg-black/5 text-black hover:bg-black/10"
-              }`}
-            >
-              Digital Display ({categoryCounts["Digital Display & High-Impact"] || 0})
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedCategory("Out of Home (OOH & DOOH)")}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-xs transition-colors cursor-pointer ${
-                selectedCategory === "Out of Home (OOH & DOOH)"
-                  ? "bg-[#173537] text-[#84CCEF]"
-                  : "bg-black/5 text-black hover:bg-black/10"
-              }`}
-            >
-              OOH ({categoryCounts["Out of Home (OOH & DOOH)"] || 0})
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setSelectedCategory("Newsprint & Magazines (Print)")}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-xs transition-colors cursor-pointer ${
-                selectedCategory === "Newsprint & Magazines (Print)"
-                  ? "bg-black text-white"
-                  : "bg-black/5 text-black hover:bg-black/10"
-              }`}
-            >
-              Print ({categoryCounts["Newsprint & Magazines (Print)"] || 0})
-            </button>
-
-            {(categoryCounts["Other Formats"] || 0) > 0 && (
-              <button
-                type="button"
-                onClick={() => setSelectedCategory("Other Formats")}
-                className={`px-2.5 py-1 text-[11px] font-bold rounded-xs transition-colors cursor-pointer ${
-                  selectedCategory === "Other Formats"
-                    ? "bg-black text-white"
-                    : "bg-black/5 text-black hover:bg-black/10"
-                }`}
-              >
-                Other ({categoryCounts["Other Formats"] || 0})
-              </button>
-            )}
+            {CATEGORY_SECTIONS.map((sec) => {
+              const count = categoryCounts[sec.category] || 0;
+              if (count === 0) return null;
+              const isSelected = selectedCategory === sec.category;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => setSelectedCategory(sec.category)}
+                  className={`px-2.5 py-1 text-[11px] font-bold rounded-xs transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                    isSelected
+                      ? sec.activePill
+                      : "bg-black/5 text-black hover:bg-black/10"
+                  }`}
+                >
+                  <span
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      isSelected ? "bg-current" : sec.dot
+                    }`}
+                  />
+                  <span>
+                    {sec.shortLabel} ({count})
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
           <div className="relative w-full sm:w-56">
@@ -373,29 +329,32 @@ export function PlanSpreadsheetView({
 
           <tbody className="divide-y divide-black/[0.05] text-[12px] font-normal text-black">
             {filteredFormats.map((f, idx) => {
-              const catStyle = CATEGORY_STYLES[f.sectionCategory] || {
-                dot: "bg-black",
-                hoverBg: "hover:bg-black/5",
-              };
+              const sectionStyle = getSectionStyle(f.sectionCategory);
+              const tagStyle = getTagBadgeStyle(f.categoryTag);
               const hasValidUrl = /^https?:\/\//i.test(f.specsUrl || "");
 
               return (
                 <tr
                   key={f.id}
                   onClick={() => onSelectFormat(f.id)}
-                  className={`${catStyle.hoverBg} transition-colors cursor-pointer group`}
+                  className={`${sectionStyle.hoverRow} transition-colors cursor-pointer group`}
                 >
-                  <td className="py-2.5 px-3 text-center text-[10px] text-black select-none">
+                  <td
+                    className={`py-2.5 px-3 text-center text-[10px] text-black select-none border-l-4 ${tagStyle.leftBorder}`}
+                  >
                     {idx + 1}
                   </td>
 
-                  <td className="py-2.5 px-3 font-semibold text-black group-hover:underline flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full ${catStyle.dot} shrink-0`} />
-                    <span className="truncate">{f.formatName}</span>
+                  <td className="py-2.5 px-3 font-semibold text-black group-hover:underline">
+                    <span className="truncate block">{f.formatName}</span>
                   </td>
 
-                  <td className="py-2.5 px-3 text-[11px] font-normal text-black">
-                    {f.categoryTag}
+                  <td className="py-2.5 px-3">
+                    <span
+                      className={`inline-block px-2 py-0.5 text-[10.5px] font-bold rounded-[2px] whitespace-nowrap ${tagStyle.badgeClass}`}
+                    >
+                      {f.categoryTag}
+                    </span>
                   </td>
 
                   <td className="py-2.5 px-3 font-normal text-black">{f.publisher}</td>
@@ -429,6 +388,7 @@ export function PlanSpreadsheetView({
                     {f.deadline}
                   </td>
 
+
                   <td className="py-2.5 px-3 text-right">
                     {hasValidUrl ? (
                       <a
@@ -452,7 +412,7 @@ export function PlanSpreadsheetView({
 
             {filteredFormats.length === 0 && (
               <tr>
-                <td colSpan={9} className="py-8 text-center text-black text-[12px]">
+                <td colSpan={10} className="py-8 text-center text-black text-[12px]">
                   {searchQuery.trim()
                     ? `No formats matched your search “${searchQuery}”`
                     : "No formats in this category"}
@@ -467,7 +427,6 @@ export function PlanSpreadsheetView({
         <span>
           Showing {filteredFormats.length} of {formats.length} formats
         </span>
-        <span className="font-semibold text-black">Finali Plan Spec Engine</span>
       </div>
     </div>
   );

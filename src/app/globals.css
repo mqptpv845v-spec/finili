@@ -1,5 +1,9 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400..700;1,400..700&display=swap');
 @import "tailwindcss";
+
+@theme {
+  --font-mono: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
 
 @layer base {
   :root {
@@ -150,4 +154,84 @@
 .halftone-img {
   mix-blend-mode: multiply;
   filter: contrast(1.2) grayscale(0.2);
+}
+
+/* ==========================================================================
+   4. PLAN SUMMARY — PRINT / SAVE AS PDF
+   Only the [data-print="plan-summary"] block is printed. Everything else
+   (header, toolbar, tabs, footer, drawers) is hidden.
+   ========================================================================== */
+.print-only {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Collapse every top-level block, then promote the summary subtree to
+     the document flow. Avoids the blank pages `visibility: hidden` leaves. */
+  body * {
+    display: none !important;
+  }
+
+  /* Re-show every ancestor of the summary, then the summary itself */
+  body *:has([data-print="plan-summary"]),
+  [data-print="plan-summary"],
+  [data-print="plan-summary"] * {
+    display: revert !important;
+  }
+
+  [data-print="plan-summary"] {
+    display: block !important;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  .no-print,
+  .no-print * {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  [id^="summary-"] {
+    break-before: auto;
+  }
+
+  [id^="summary-"] > div:first-child {
+    display: none;
+  }
+
+  .summary-table thead {
+    display: table-header-group;
+  }
+
+  .summary-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Sticky bars and overflow containers must not clip the print flow */
+  .sticky {
+    position: static !important;
+  }
 }

@@ -1,117 +1,106 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import {
+  AlertTriangle,
   Calendar as CalendarIcon,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Edit2,
+  Layers,
+  LayoutGrid,
+  Link2,
+  Plus,
+  Printer,
   Ruler,
-  ShieldCheck,
-  Sparkles,
   Table as TableIcon,
   Upload,
-  X,
 } from "lucide-react";
 import { CropFrame } from "@/components/CropFrame";
 import {
+  GroupedFormatEntry,
   MediaFormatItem,
   MediaPlanDocument,
-  SanitizedWorkbookPayload,
+  PlanEditInfo,
+  groupIdenticalFormats,
+  normalizePlanDocument,
 } from "@/types/mediaPlan";
-import {
-  parseMediaPlanHybrid,
-  runAISmartParseOnSanitized,
-} from "@/lib/plan/excelParser";
-import {
-  SAMPLE_CAMPAIGN_PLAN,
-  downloadSampleExcelFile,
-} from "@/lib/plan/sampleCampaign";
+import { CATEGORY_SECTIONS } from "@/lib/plan/categoryStyles";
+import { parseMediaPlanHybrid } from "@/lib/plan/excelParser";
+import { SAMPLE_CAMPAIGN_PLAN } from "@/lib/plan/sampleCampaign";
 import { DropzoneView } from "@/components/plan/DropzoneView";
 import { PreflightLoader } from "@/components/plan/PreflightLoader";
-import { PlanSidebar } from "@/components/plan/PlanSidebar";
 import { FormatCardItem } from "@/components/plan/FormatCardItem";
+import { FormatDetailDrawer } from "@/components/plan/FormatDetailDrawer";
 import { SpatialScaleView } from "@/components/plan/SpatialScaleView";
-import { FormatDetailView } from "@/components/plan/FormatDetailView";
 import { PlanCalendarView } from "@/components/plan/PlanCalendarView";
 import { PlanSpreadsheetView } from "@/components/plan/PlanSpreadsheetView";
+import { PlanSummaryView } from "@/components/plan/PlanSummaryView";
+import { PlanReview } from "@/components/plan/PlanReview";
+import { ImportFeedback } from "@/components/plan/ImportFeedback";
+import {
+  formatNeedsAttention,
+  keepFormatAsCustom,
+  resolveFormatToStandard,
+} from "@/lib/plan/formatHelpers";
 
-const SECTION_DEFINITIONS = [
-  {
-    number: "01",
-    id: "some",
-    title: "Social Media (SoMe)",
-    category: "Social Media (SoMe)",
-    description: "Meta, TikTok, Snapchat & LinkedIn stories, feed and video formats",
-    sectionBg: "bg-[#7C705A]",
-    titleColor: "text-[#FFFFA8]",
-    descColor: "text-[#FFFFA8]/80",
-  },
-  {
-    number: "02",
-    id: "display",
-    title: "Digital Banners",
-    category: "Digital Display & High-Impact",
-    description: "Programmatic, desktop panorama and mobile high-impact formats",
-    sectionBg: "bg-[#520037]",
-    titleColor: "text-[#FFADEB]",
-    descColor: "text-[#FFADEB]/80",
-  },
-  {
-    number: "03",
-    id: "ooh",
-    title: "Out of Home (OOH)",
-    category: "Out of Home (OOH & DOOH)",
-    description: "Classic printed outdoor placements and digital OOH screens",
-    sectionBg: "bg-[#173537]",
-    titleColor: "text-[#84CCEF]",
-    descColor: "text-[#84CCEF]/80",
-  },
-  {
-    number: "04",
-    id: "print",
-    title: "Printed Media",
-    category: "Newsprint & Magazines (Print)",
-    description: "Newspaper tabloid, half page and coated magazine specs",
-    sectionBg: "bg-[#191A1C]",
-    titleColor: "text-white",
-    descColor: "text-white/70",
-  },
-  {
-    number: "05",
-    id: "other",
-    title: "Other Formats",
-    category: "Other Formats",
-    description: "Custom placements and uncategorized deliverables",
-    sectionBg: "bg-[#2C2D30]",
-    titleColor: "text-white",
-    descColor: "text-white/70",
-  },
-] as const;
+const DRAFT_STORAGE_KEY = "finali:draft:v2";
+const editKeyStorageKey = (id: string) => `finali:editKey:${id}`;
 
-export function PlanWorkspace() {
-  const [plan, setPlan] = useState<MediaPlanDocument>(SAMPLE_CAMPAIGN_PLAN);
-  const [hasLoadedPlan, setHasLoadedPlan] = useState(false);
-  const [viewState, setViewState] = useState<"dropzone" | "loading" | "workspace">("dropzone");
-  const [parseMode, setParseMode] = useState<"hybrid" | "local">("hybrid");
-  const [activeTab, setActiveTab] = useState<"formats" | "scale" | "calendar" | "table">(
-    "formats"
+interface PlanWorkspaceProps {
+  initialPlan?: MediaPlanDocument;
+  sharedPlanId?: string;
+}
+
+export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps) {
+  const [plan, setPlan] = useState<MediaPlanDocument>(() =>
+    normalizePlanDocument(initialPlan || SAMPLE_CAMPAIGN_PLAN)
   );
+  const [hasLoadedPlan, setHasLoadedPlan] = useState<boolean>(Boolean(initialPlan));
+  const [viewState, setViewState] = useState<"dropzone" | "loading" | "workspace">(
+    initialPlan ? "workspace" : "dropzone"
+  );
+  const [activeTab, setActiveTab] = useState<
+    "cards" | "scale" | "calendar" | "list" | "summary"
+  >("cards");
   const [selectedFormatId, setSelectedFormatId] = useState<string | null>(null);
   const [editingNewId, setEditingNewId] = useState<string | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
-  const [showParseReport, setShowParseReport] = useState(true);
-  const [lastSanitized, setLastSanitized] = useState<SanitizedWorkbookPayload | null>(null);
-  const [isRunningAI, setIsRunningAI] = useState(false);
-  const [loaderTitle, setLoaderTitle] = useState(
-    "Scrubbing budgets locally & parsing media plan..."
-  );
-  const sampleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [loaderProgress, setLoaderProgress] = useState<number | undefined>(undefined);
+  const [deliveryNotesOpen, setDeliveryNotesOpen] = useState(true);
 
-  const clearSampleTimer = () => {
-    if (sampleTimerRef.current) {
-      clearTimeout(sampleTimerRef.current);
-      sampleTimerRef.current = null;
-    }
-  };
+  // Filters & Grouping
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [groupIdentical, setGroupIdentical] = useState<boolean>(false);
+  const [isReviewing, setIsReviewing] = useState<boolean>(false);
+  const [showImportFeedback, setShowImportFeedback] = useState<boolean>(false);
+
+  // Meta editing
+  const [isEditingMeta, setIsEditingMeta] = useState(false);
+  const [draftClient, setDraftClient] = useState(plan.clientName);
+  const [draftCampaign, setDraftCampaign] = useState(plan.campaignName);
+
+  // Sharing & Persistence
+  const [shareId, setShareId] = useState<string | null>(sharedPlanId || null);
+  const [editToken, setEditToken] = useState<string | null>(null);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState(false);
+  const [isSavingShare, setIsSavingShare] = useState(false);
+  const [shareStorageMode, setShareStorageMode] = useState<"vercel-blob" | "local-fs" | null>(null);
+  const [shareError, setShareError] = useState<string | null>(null);
+  const [copiedPublicLink, setCopiedPublicLink] = useState(false);
+
+  // Saved local draft preview
+  const [savedDraftMeta, setSavedDraftMeta] = useState<{
+    clientName: string;
+    campaignName: string;
+    count: number;
+  } | null>(null);
+
+  const canEdit = !sharedPlanId || Boolean(editToken);
 
   const clearFormatQueryParam = () => {
     if (typeof window === "undefined") return;
@@ -122,14 +111,55 @@ export function PlanWorkspace() {
     }
   };
 
+  // Initial URL & localStorage hydration
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("demo") === "1" || params.get("campaign") === "bevero-bf2026") {
-      setPlan(SAMPLE_CAMPAIGN_PLAN);
-      setHasLoadedPlan(true);
-      setViewState("workspace");
+    const url = new URL(window.location.href);
+    const params = url.searchParams;
+
+    if (sharedPlanId) {
+      const keyParam = params.get("key");
+      if (keyParam) {
+        try {
+          window.localStorage.setItem(editKeyStorageKey(sharedPlanId), keyParam);
+        } catch {
+          // Ignore storage quota errors
+        }
+        setEditToken(keyParam);
+        params.delete("key");
+        window.history.replaceState({}, "", url.pathname + (url.search ? url.search : ""));
+      } else {
+        try {
+          const storedKey = window.localStorage.getItem(editKeyStorageKey(sharedPlanId));
+          if (storedKey) setEditToken(storedKey);
+        } catch {
+          // Ignore storage read errors
+        }
+      }
+    } else {
+      if (params.get("demo") === "1") {
+        setPlan(SAMPLE_CAMPAIGN_PLAN);
+        setHasLoadedPlan(true);
+        setViewState("workspace");
+      } else {
+        try {
+          const rawDraft = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+          if (rawDraft) {
+            const parsedDraft = JSON.parse(rawDraft) as MediaPlanDocument;
+            if (parsedDraft && Array.isArray(parsedDraft.formats) && parsedDraft.formats.length > 0) {
+              setSavedDraftMeta({
+                clientName: parsedDraft.clientName,
+                campaignName: parsedDraft.campaignName,
+                count: parsedDraft.formats.length,
+              });
+            }
+          }
+        } catch {
+          // Ignore invalid draft
+        }
+      }
     }
+
     const fmtParam = params.get("format");
     if (fmtParam) {
       setSelectedFormatId(fmtParam);
@@ -142,159 +172,131 @@ export function PlanWorkspace() {
     window.addEventListener("popstate", handlePopState);
     return () => {
       window.removeEventListener("popstate", handlePopState);
-      clearSampleTimer();
     };
-  }, []);
+  }, [sharedPlanId]);
 
-  const handleSelectFormat = (id: string | null) => {
-    setEditingNewId(null);
-    if (id !== null) {
-      setSelectedFormatId(id);
-      if (typeof window !== "undefined") {
-        const url = new URL(window.location.href);
-        url.searchParams.set("format", id);
-        window.history.pushState({ formatId: id }, "", url.toString());
-        window.scrollTo({ top: 0, behavior: "smooth" });
+  // Auto-save unsaved local draft on /plan
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (sharedPlanId || !hasLoadedPlan || plan.formats.length === 0) return;
+    try {
+      window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(plan));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [plan, hasLoadedPlan, sharedPlanId]);
+
+  const handleResumeDraft = () => {
+    if (typeof window === "undefined") return;
+    try {
+      const rawDraft = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (!rawDraft) return;
+      const parsedDraft = JSON.parse(rawDraft) as MediaPlanDocument;
+      if (parsedDraft && Array.isArray(parsedDraft.formats) && parsedDraft.formats.length > 0) {
+        setPlan(normalizePlanDocument(parsedDraft));
+        setHasLoadedPlan(true);
+        setViewState("workspace");
       }
-    } else {
-      const prevId = selectedFormatId;
-      setSelectedFormatId(null);
-      if (typeof window !== "undefined") {
-        const url = new URL(window.location.href);
-        url.searchParams.delete("format");
-        window.history.pushState({}, "", url.pathname + (url.search ? url.search : ""));
-        if (prevId) {
-          setTimeout(() => {
-            const el = document.getElementById(prevId);
-            if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
-          }, 80);
-        }
-      }
+    } catch {
+      // Ignore corrupt draft
     }
   };
 
-  const scrollToCategory = (categoryId: string) => {
-    handleSelectFormat(null);
-    setActiveTab("formats");
-    setTimeout(() => {
-      const el = document.getElementById(categoryId);
-      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
+  const handleSelectFormat = useCallback(
+    (id: string | null) => {
+      setEditingNewId(null);
+      if (id !== null) {
+        setSelectedFormatId(id);
+        if (typeof window !== "undefined") {
+          const url = new URL(window.location.href);
+          url.searchParams.set("format", id);
+          window.history.pushState({ formatId: id }, "", url.toString());
+        }
+      } else {
+        setSelectedFormatId(null);
+        if (typeof window !== "undefined") {
+          const url = new URL(window.location.href);
+          url.searchParams.delete("format");
+          window.history.pushState({}, "", url.pathname + (url.search ? url.search : ""));
+        }
+      }
+    },
+    []
+  );
+
+  const applyNewLoadedPlan = (nextPlan: MediaPlanDocument) => {
+    if (sharedPlanId) {
+      setPlan((prev) => ({
+        ...nextPlan,
+        id: sharedPlanId,
+        version: prev.version,
+      }));
+      setHasUnsavedChanges(true);
+    } else {
+      setPlan(nextPlan);
+      setShareId(null);
+      setEditToken(null);
+      setHasUnsavedChanges(false);
+    }
+    setHasLoadedPlan(true);
+    setActiveTab("cards");
+    setCategoryFilter("all");
+    setShowImportFeedback(true);
+    setIsReviewing(false);
+    setViewState("workspace");
   };
 
   const handleFileSelected = async (file: File) => {
-    clearSampleTimer();
     clearFormatQueryParam();
     setParseError(null);
-    setLoaderTitle(`Scrubbing & parsing ${file.name}...`);
+    setLoaderProgress(8);
     setViewState("loading");
     setSelectedFormatId(null);
 
     try {
-      const { plan: nextPlan, sanitized } = await parseMediaPlanHybrid({
+      const { plan: nextPlan } = await parseMediaPlanHybrid({
         file,
-        mode: parseMode,
+        mode: "hybrid",
+        onProgress: (update) => {
+          if (typeof update.progress === "number") setLoaderProgress(update.progress);
+        },
       });
 
       if (nextPlan.formats.length === 0) {
         setViewState("dropzone");
         setParseError(
-          `Could not detect any media formats in "${file.name}". Try enabling Hybrid Smart Parse (with GEMINI_API_KEY) or download our sample .xlsx to check expected structure.`
+          `We couldn't find any media formats in "${file.name}". Make sure the file includes format names, publishers, or dimensions.`
         );
         return;
       }
 
-      setPlan(nextPlan);
-      setLastSanitized(sanitized);
-      setHasLoadedPlan(true);
-      setShowParseReport(true);
-      setActiveTab("formats");
-      setViewState("workspace");
+      applyNewLoadedPlan(nextPlan);
     } catch (err) {
       setViewState("dropzone");
-      setParseError(
-        err instanceof Error ? err.message : "Failed to parse spreadsheet file."
-      );
+      setParseError(err instanceof Error ? err.message : "Failed to read spreadsheet file.");
     }
   };
 
-  const handleTextSubmitted = async (text: string) => {
-    clearSampleTimer();
-    clearFormatQueryParam();
-    setParseError(null);
-    setLoaderTitle("Scrubbing & parsing pasted table...");
-    setViewState("loading");
-    setSelectedFormatId(null);
-
-    try {
-      const { plan: nextPlan, sanitized } = await parseMediaPlanHybrid({
-        text,
-        sourceName: "Pasted Media Plan",
-        mode: parseMode,
-      });
-
-      if (nextPlan.formats.length === 0) {
-        setViewState("dropzone");
-        setParseError(
-          "Could not detect media formats from the pasted rows. Make sure there is a format/dimensions column."
-        );
-        return;
-      }
-
-      setPlan(nextPlan);
-      setLastSanitized(sanitized);
-      setHasLoadedPlan(true);
-      setShowParseReport(true);
-      setActiveTab("formats");
-      setViewState("workspace");
-    } catch (err) {
-      setViewState("dropzone");
-      setParseError(
-        err instanceof Error ? err.message : "Failed to parse pasted media plan."
-      );
-    }
+  const mutatePlan = (updater: (prev: MediaPlanDocument) => MediaPlanDocument) => {
+    setPlan((prev) => updater(prev));
+    if (shareId) setHasUnsavedChanges(true);
   };
 
-  const handleLoadSample = () => {
-    clearSampleTimer();
-    clearFormatQueryParam();
-    setParseError(null);
-    setLastSanitized(null);
-    setLoaderTitle("Loading sample campaign: Bevero Black Friday 2026...");
-    setViewState("loading");
-    sampleTimerRef.current = setTimeout(() => {
-      sampleTimerRef.current = null;
-      setPlan(SAMPLE_CAMPAIGN_PLAN);
-      setHasLoadedPlan(true);
-      setShowParseReport(false);
-      setActiveTab("formats");
-      setSelectedFormatId(null);
-      setViewState("workspace");
-    }, 900);
-  };
-
-  const handleRunManualAISmartParse = async () => {
-    if (!lastSanitized || isRunningAI) return;
-    setIsRunningAI(true);
-    try {
-      const enhanced = await runAISmartParseOnSanitized(lastSanitized, plan);
-      setPlan(enhanced);
-    } finally {
-      setIsRunningAI(false);
-    }
-  };
-
-  const handleUpdatePlanMeta = (clientName: string, campaignName: string) => {
-    setPlan((prev) => ({
+  const handleSaveMeta = (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (!canEdit) return;
+    mutatePlan((prev) => ({
       ...prev,
-      clientName: clientName.trim() || prev.clientName,
-      campaignName: campaignName.trim() || prev.campaignName,
+      clientName: draftClient.trim() || prev.clientName,
+      campaignName: draftCampaign.trim() || prev.campaignName,
       updatedAt: new Date().toISOString(),
     }));
+    setIsEditingMeta(false);
   };
 
   const handleUpdateFormat = (updated: MediaFormatItem) => {
-    setPlan((prev) => ({
+    if (!canEdit) return;
+    mutatePlan((prev) => ({
       ...prev,
       updatedAt: new Date().toISOString(),
       formats: prev.formats.map((f) => (f.id === updated.id ? updated : f)),
@@ -302,7 +304,8 @@ export function PlanWorkspace() {
   };
 
   const handleDeleteFormat = (id: string) => {
-    setPlan((prev) => ({
+    if (!canEdit) return;
+    mutatePlan((prev) => ({
       ...prev,
       updatedAt: new Date().toISOString(),
       formats: prev.formats.filter((f) => f.id !== id),
@@ -310,11 +313,31 @@ export function PlanWorkspace() {
     handleSelectFormat(null);
   };
 
+  const handleReplaceWithFormats = (id: string, replacements: MediaFormatItem[]) => {
+    if (!canEdit || replacements.length === 0) return;
+    mutatePlan((prev) => {
+      const idx = prev.formats.findIndex((f) => f.id === id);
+      if (idx === -1) return prev;
+      const nextFormats = [
+        ...prev.formats.slice(0, idx),
+        ...replacements,
+        ...prev.formats.slice(idx + 1),
+      ];
+      return {
+        ...prev,
+        updatedAt: new Date().toISOString(),
+        formats: nextFormats,
+      };
+    });
+    handleSelectFormat(replacements[0].id);
+  };
+
   const handleAddFormat = () => {
+    if (!canEdit) return;
     const newId = `custom-${Date.now().toString(36)}`;
     const newFormat: MediaFormatItem = {
       id: newId,
-      publisher: "Custom Publisher",
+      publisher: "Publisher",
       formatName: "New Format",
       categoryTag: "Print",
       sectionCategory: "Newsprint & Magazines (Print)",
@@ -328,6 +351,7 @@ export function PlanWorkspace() {
       heightRatio: 1.41,
       ratioLabel: "1:1.41",
       deadline: "TBD",
+      deadlinePrecision: "tbd",
       safeZone: "+3 mm bleed / 10 mm text margin",
       fileType: "PDF/X-4 (CMYK 300 dpi)",
       colorProfile: "CoatedFOGRA39.icc",
@@ -335,380 +359,717 @@ export function PlanWorkspace() {
       specsUrl: "",
     };
 
-    setPlan((prev) => ({
+    mutatePlan((prev) => ({
       ...prev,
       updatedAt: new Date().toISOString(),
       formats: [...prev.formats, newFormat],
     }));
     setEditingNewId(newId);
-    setSelectedFormatId(newId);
+    handleSelectFormat(newId);
   };
 
-  const earliestDeadlineIso = useMemo(() => {
-    const sorted = plan.formats
-      .map((f) => f.deadlineIso)
-      .filter((d): d is string => Boolean(d && /^\d{4}-\d{2}-\d{2}$/.test(d)))
-      .sort();
-    return sorted[0];
-  }, [plan.formats]);
+  const handleCreateOrOpenShare = async () => {
+    setShareError(null);
+    setIsShareModalOpen(true);
 
-  const selectedFormat = plan.formats.find((f) => f.id === selectedFormatId) || null;
+    if (shareId) {
+      if (hasUnsavedChanges && editToken) {
+        await handleSaveLatestChanges();
+      }
+      return;
+    }
 
-  const visibleSections = useMemo(
+    setIsSavingShare(true);
+    try {
+      const res = await fetch("/api/plans", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan }),
+      });
+
+      const data = (await res.json()) as {
+        id?: string;
+        editToken?: string;
+        storageMode?: "vercel-blob" | "local-fs";
+        plan?: MediaPlanDocument;
+        error?: string;
+      };
+
+      if (!res.ok || !data.id || !data.editToken || !data.plan) {
+        setShareError(data.error || "Could not create share link.");
+        return;
+      }
+
+      try {
+        window.localStorage.setItem(editKeyStorageKey(data.id), data.editToken);
+      } catch {
+        // Ignore storage errors
+      }
+
+      setShareId(data.id);
+      setEditToken(data.editToken);
+      setShareStorageMode(data.storageMode || null);
+      setPlan(data.plan);
+      setHasUnsavedChanges(false);
+    } catch {
+      setShareError("Network error while creating share link.");
+    } finally {
+      setIsSavingShare(false);
+    }
+  };
+
+  const handleSaveLatestChanges = async () => {
+    if (!shareId || !editToken) return;
+    setShareError(null);
+    setIsSavingShare(true);
+    try {
+      const res = await fetch(`/api/plans/${shareId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          "x-plan-edit-token": editToken,
+        },
+        body: JSON.stringify({
+          clientName: plan.clientName,
+          campaignName: plan.campaignName,
+          sourceFileName: plan.sourceFileName,
+          parseReport: plan.parseReport,
+          formats: plan.formats,
+          deliveryNotes: plan.deliveryNotes,
+        }),
+      });
+
+      const data = (await res.json()) as {
+        plan?: MediaPlanDocument;
+        edits?: PlanEditInfo[];
+        error?: string;
+        conflict?: boolean;
+      };
+
+      if (!res.ok || !data.plan) {
+        setShareError(data.error || "Failed to save updates.");
+        return;
+      }
+
+      setPlan(data.plan);
+      setHasUnsavedChanges(false);
+    } catch {
+      setShareError("Network error while saving updates.");
+    } finally {
+      setIsSavingShare(false);
+    }
+  };
+
+  const handleCopyPublicLink = () => {
+    if (typeof window === "undefined") return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("key");
+    navigator.clipboard?.writeText?.(url.toString());
+    setCopiedPublicLink(true);
+    setTimeout(() => setCopiedPublicLink(false), 1800);
+  };
+
+  const attentionCount = useMemo(
     () =>
-      SECTION_DEFINITIONS.map((sec) => ({
-        ...sec,
-        formats: plan.formats.filter((f) => f.sectionCategory === sec.category),
-      })).filter((sec) => sec.formats.length > 0),
+      plan.formats.filter(
+        (f) => Boolean(f.parseWarning) || Boolean(f.anomaly && !f.anomaly.resolved)
+      ).length,
     [plan.formats]
   );
 
-  const privacy = plan.parseReport?.privacyReport;
-  const strippedCount = privacy?.strippedColumns.length || 0;
-  const redactedCount = privacy?.redactedCellsCount || 0;
-  const droppedRowsCount = privacy?.droppedFinancialRows || 0;
+  const groupedEntries = useMemo<GroupedFormatEntry[]>(() => {
+    if (groupIdentical) {
+      return groupIdenticalFormats(plan.formats);
+    }
+    return plan.formats.map((f) => ({
+      master: f,
+      items: [f],
+      earliestDeadlineIso: f.deadlineIso,
+      earliestDeadline: f.deadline,
+    }));
+  }, [plan.formats, groupIdentical]);
+
+  const visibleSections = useMemo(() => {
+    return CATEGORY_SECTIONS.filter(
+      (sec) => categoryFilter === "all" || sec.id === categoryFilter
+    )
+      .map((sec) => {
+        const entries = groupedEntries.filter(
+          (entry) => entry.master.sectionCategory === sec.category
+        );
+        return { ...sec, entries };
+      })
+      .filter((sec) => sec.entries.length > 0);
+  }, [groupedEntries, categoryFilter]);
+
+  const selectedEntry = useMemo(() => {
+    if (!selectedFormatId) return null;
+    const direct = groupedEntries.find(
+      (e) => e.master.id === selectedFormatId || e.items.some((i) => i.id === selectedFormatId)
+    );
+    if (direct) return direct;
+    const raw = plan.formats.find((f) => f.id === selectedFormatId);
+    if (!raw) return null;
+    return {
+      master: raw,
+      items: [raw],
+      earliestDeadlineIso: raw.deadlineIso,
+      earliestDeadline: raw.deadline,
+    };
+  }, [selectedFormatId, groupedEntries, plan.formats]);
+
+  const selectedFormat = useMemo(() => {
+    if (!selectedFormatId) return null;
+    return plan.formats.find((f) => f.id === selectedFormatId) || null;
+  }, [plan.formats, selectedFormatId]);
 
   return (
-    <div className="w-full min-h-screen bg-white text-black font-sans flex flex-col justify-between selection:bg-[#FFADEB] selection:text-[#520037]">
-      {/* 1. Header */}
-      <div className="w-full px-5 sm:px-[30px] pt-5">
+    <div className="w-full min-h-screen bg-white text-[#191A1C] font-sans flex flex-col justify-between selection:bg-[#FFFE7D] selection:text-[#191A1C]">
+      {/* 1. Minimal Header */}
+      <div className="w-full px-5 sm:px-8 pt-5">
         <CropFrame className="w-full" hideBottom={true}>
-          <header className="w-full flex items-center justify-between px-0 py-3 sm:py-4 bg-white">
-            <Link
-              href="/plan"
-              onClick={() => {
-                if (hasLoadedPlan) {
-                  setSelectedFormatId(null);
-                  setViewState("workspace");
-                }
-              }}
-              className="flex items-center gap-2 hover:opacity-80 transition-opacity text-black"
-            >
-              <span className="text-[28px] sm:text-[30px] font-bold text-black tracking-tight leading-none">
-                Finali Plan
-              </span>
-            </Link>
-
-            <nav className="flex items-center gap-4 text-[11px] font-semibold text-black">
-              <Link href="/" className="hover:underline transition-opacity hidden sm:inline">
-                Home
+          <header className="w-full flex items-center justify-between py-3 sm:py-4 bg-white gap-4">
+            <div className="flex items-center gap-3">
+              <Link
+                href="/"
+                className="flex items-center gap-2 hover:opacity-80 transition-opacity"
+              >
+                <Image
+                  src="/logotype.svg"
+                  alt="Finali"
+                  width={84}
+                  height={30}
+                  priority
+                  className="h-5 sm:h-6 w-auto"
+                />
               </Link>
-              <span className="px-2.5 py-1 bg-[#FFFFA8] text-[#7C705A] font-bold hidden sm:inline">
-                Step 1 · Plan
+              <span className="text-[11px] font-semibold px-2 py-0.5 bg-[#84CCEF]/35 text-[#173537]">
+                Plan
               </span>
-              {viewState === "workspace" && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setParseError(null);
-                    setViewState("dropzone");
-                  }}
-                  className="btn-morph flex items-center gap-1.5 px-3.5 py-1.5 text-[11px] font-bold text-black border border-black/[0.15] hover:border-black cursor-pointer"
+            </div>
+
+            <div className="flex items-center gap-3">
+              {sharedPlanId && !canEdit ? (
+                <Link
+                  href="/plan"
+                  className="btn-morph px-4 py-2 bg-[#191A1C] text-white text-[12px] font-semibold hover:bg-black"
                 >
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>Upload spreadsheet</span>
-                </button>
-              )}
-            </nav>
-          </header>
-        </CropFrame>
-      </div>
-
-      {/* 2. Main Stage */}
-      <main className="w-full px-5 sm:px-[30px] pt-3 pb-6 flex-1 flex flex-col">
-        {viewState === "dropzone" && (
-          <DropzoneView
-            parseMode={parseMode}
-            onChangeParseMode={setParseMode}
-            onFileSelected={handleFileSelected}
-            onTextSubmitted={handleTextSubmitted}
-            onLoadSample={handleLoadSample}
-            onDownloadSampleExcel={downloadSampleExcelFile}
-            errorMessage={parseError}
-            hasExistingPlan={hasLoadedPlan}
-            onCancelToWorkspace={() => {
-              clearSampleTimer();
-              setViewState("workspace");
-            }}
-          />
-        )}
-
-        {viewState === "loading" && (
-          <div className="w-full py-16 flex items-center justify-center">
-            <PreflightLoader title={loaderTitle} />
-          </div>
-        )}
-
-        {viewState === "workspace" && (
-          <div className="w-full flex flex-col lg:flex-row items-start gap-8">
-            <PlanSidebar
-              clientName={plan.clientName}
-              campaignName={plan.campaignName}
-              formats={plan.formats}
-              selectedFormatId={selectedFormatId}
-              onSelectTab={setActiveTab}
-              onSelectFormat={handleSelectFormat}
-              onSelectCategory={scrollToCategory}
-              onAddFormat={handleAddFormat}
-              onUpdatePlanMeta={handleUpdatePlanMeta}
-              onResetPlan={() => {
-                setParseError(null);
-                setViewState("dropzone");
-              }}
-            />
-
-            <div className="flex-1 w-full flex flex-col gap-6 min-w-0">
-              {/* Privacy & Parse Report Banner */}
-              {plan.parseReport && showParseReport && selectedFormat === null && (
-                <div className="w-full bg-[#173537] text-[#84CCEF] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px]">
-                  <div className="flex items-start gap-2.5">
-                    <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5 text-[#84CCEF]" />
-                    <div className="flex flex-col gap-0.5">
-                      <span className="font-bold text-white">
-                        Parsed {plan.parseReport.parsedCount} formats from{" "}
-                        {plan.parseReport.sheetsUsed.length || 1} sheet(s) · Engine:{" "}
-                        {plan.parseReport.parseMethod === "ai-hybrid"
-                          ? `Hybrid AI (${plan.parseReport.aiModel || "gemini"})`
-                          : "Local Parser"}
-                      </span>
-                      <span className="text-[#84CCEF]/90">
-                        Privacy scrubber active: {strippedCount} commercial/cost column(s)
-                        {strippedCount > 0
-                          ? ` (${privacy?.strippedColumns.slice(0, 4).join(", ")}${
-                              strippedCount > 4 ? ", …" : ""
-                            })`
-                          : ""}
-                        , {redactedCount} cell match(es), and {droppedRowsCount} financial summary
-                        row(s) stripped locally.
-                      </span>
-                      {plan.parseReport.aiFallbackReason === "missing_api_key" ? (
-                        <span className="text-[#FFFFA8]">
-                          Tip: Set GEMINI_API_KEY in .env.local to enable Hybrid AI Smart Parse on
-                          unstructured agency spreadsheets.
-                        </span>
-                      ) : plan.parseReport.aiFallbackReason ? (
-                        <span className="text-[#FFFFA8]">
-                          AI Smart Parse fallback ({plan.parseReport.aiFallbackReason}) — showing
-                          local parser results.
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    {lastSanitized && plan.parseReport.parseMethod !== "ai-hybrid" && (
-                      <button
-                        type="button"
-                        onClick={handleRunManualAISmartParse}
-                        disabled={isRunningAI}
-                        className="px-3 py-1.5 bg-[#84CCEF] text-[#173537] font-bold flex items-center gap-1.5 cursor-pointer hover:bg-white disabled:opacity-50"
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        <span>{isRunningAI ? "Running AI…" : "Run AI Smart Parse"}</span>
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => setShowParseReport(false)}
-                      className="p-1 text-[#84CCEF]/70 hover:text-white cursor-pointer"
-                      aria-label="Dismiss parse report"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Primary View Switcher Top Bar */}
-              {selectedFormat === null && (
-                <div className="w-full flex flex-wrap items-center justify-between gap-3 pb-1">
-                  <div className="inline-flex flex-wrap p-0.5 bg-black/[0.04] rounded-xs">
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("formats")}
-                      className={`px-3 py-1.5 text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer rounded-xs ${
-                        activeTab === "formats"
-                          ? "bg-white text-black shadow-xs"
-                          : "text-black/60 hover:text-black"
-                      }`}
-                    >
-                      <span>All formats ({plan.formats.length})</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("scale")}
-                      className={`px-3 py-1.5 text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer rounded-xs ${
-                        activeTab === "scale"
-                          ? "bg-white text-black shadow-xs"
-                          : "text-black/60 hover:text-black"
-                      }`}
-                    >
-                      <Ruler className="w-3.5 h-3.5" />
-                      <span>Scale view</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("calendar")}
-                      className={`px-3 py-1.5 text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer rounded-xs ${
-                        activeTab === "calendar"
-                          ? "bg-white text-black shadow-xs"
-                          : "text-black/60 hover:text-black"
-                      }`}
-                    >
-                      <CalendarIcon className="w-3.5 h-3.5" />
-                      <span>Calendar</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setActiveTab("table")}
-                      className={`px-3 py-1.5 text-[11px] font-bold transition-all flex items-center gap-1.5 cursor-pointer rounded-xs ${
-                        activeTab === "table"
-                          ? "bg-white text-black shadow-xs"
-                          : "text-black/60 hover:text-black"
-                      }`}
-                    >
-                      <TableIcon className="w-3.5 h-3.5" />
-                      <span>Spreadsheet</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Active View */}
-              {selectedFormat !== null ? (
-                <FormatDetailView
-                  key={selectedFormat.id}
-                  format={selectedFormat}
-                  initialEditing={editingNewId === selectedFormat.id}
-                  onBack={() => handleSelectFormat(null)}
-                  onUpdateFormat={handleUpdateFormat}
-                  onDeleteFormat={handleDeleteFormat}
-                />
-              ) : activeTab === "scale" ? (
-                <SpatialScaleView
-                  formats={plan.formats}
-                  onSelectFormat={handleSelectFormat}
-                />
-              ) : activeTab === "calendar" ? (
-                <PlanCalendarView
-                  key={plan.id}
-                  formats={plan.formats}
-                  onSelectFormat={handleSelectFormat}
-                />
-              ) : activeTab === "table" ? (
-                <PlanSpreadsheetView
-                  plan={plan}
-                  formats={plan.formats}
-                  onSelectFormat={handleSelectFormat}
-                />
-              ) : visibleSections.length === 0 ? (
-                <div className="w-full bg-[#FAFAFA] border border-black/10 p-10 flex flex-col items-center justify-center text-center gap-3">
-                  <h3 className="text-[18px] font-bold text-black">No formats in this plan</h3>
-                  <p className="text-[12px] text-black/65 max-w-md">
-                    Add a custom format card manually or upload a new media spreadsheet.
-                  </p>
-                  <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
-                    <button
-                      type="button"
-                      onClick={handleAddFormat}
-                      className="btn-morph bg-black text-white px-4 py-2 text-[11px] font-bold cursor-pointer"
-                    >
-                      Add format
-                    </button>
+                  Create your own plan →
+                </Link>
+              ) : (
+                <>
+                  {viewState === "workspace" && (
                     <button
                       type="button"
                       onClick={() => {
                         setParseError(null);
                         setViewState("dropzone");
                       }}
-                      className="btn-morph bg-white text-black border border-black/20 px-4 py-2 text-[11px] font-bold cursor-pointer hover:border-black"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[12px] font-semibold text-[#191A1C] border border-black/15 hover:border-black cursor-pointer"
                     >
-                      Upload spreadsheet
+                      <Upload className="w-3.5 h-3.5" />
+                      <span>{sharedPlanId ? "Update Excel" : "New upload"}</span>
                     </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="w-full flex flex-col gap-8">
-                  {visibleSections.map((sec) => (
-                    <div
-                      key={sec.id}
-                      id={sec.id}
-                      className={`w-full flex flex-col gap-6 p-5 sm:p-7 md:p-8 ${sec.sectionBg} scroll-mt-6`}
-                    >
-                      <div className="flex flex-col gap-1 pb-1">
-                        <div className="flex items-baseline justify-between gap-4">
-                          <h2
-                            className={`text-[30px] sm:text-[38px] font-bold ${sec.titleColor} tracking-tight leading-none`}
-                          >
-                            {sec.title}
-                          </h2>
-                          <span className={`text-[11px] font-bold ${sec.descColor} shrink-0`}>
-                            {sec.formats.length} formats
-                          </span>
-                        </div>
-                        <p className={`text-[12px] font-medium ${sec.descColor}`}>
-                          {sec.description}
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5 sm:gap-4 items-stretch">
-                        {sec.formats.map((format) => (
-                          <FormatCardItem
-                            key={format.id}
-                            format={format}
-                            isEarliestDeadline={
-                              Boolean(earliestDeadlineIso) &&
-                              format.deadlineIso === earliestDeadlineIso
-                            }
-                            onSelect={handleSelectFormat}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
+                  )}
+                </>
               )}
             </div>
+          </header>
+        </CropFrame>
+      </div>
+
+      {/* 2. Main Stage */}
+      <main className="w-full px-5 sm:px-8 pt-3 pb-10 flex-1 flex flex-col max-w-[1440px] mx-auto">
+        {viewState === "dropzone" && (
+          <DropzoneView
+            onFileSelected={handleFileSelected}
+            errorMessage={parseError}
+            hasExistingPlan={hasLoadedPlan}
+            onCancelToWorkspace={() => setViewState("workspace")}
+            savedDraftMeta={savedDraftMeta}
+            onResumeDraft={handleResumeDraft}
+          />
+        )}
+
+        {viewState === "loading" && (
+          <div className="w-full flex-1 flex items-center justify-center py-16">
+            <PreflightLoader title="Preparing your plan" progress={loaderProgress} />
+          </div>
+        )}
+
+        {viewState === "workspace" && (
+          <div className="w-full flex flex-col gap-5 pt-2">
+            {/* Sticky Single Workspace Top Bar */}
+            <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-black/[0.08] py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              {/* Left: Client & Campaign Lockup */}
+              <div className="min-w-0 flex items-center gap-3">
+                {isEditingMeta && canEdit ? (
+                  <form onSubmit={handleSaveMeta} className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="text"
+                      value={draftClient}
+                      onChange={(e) => setDraftClient(e.target.value)}
+                      placeholder="Client"
+                      autoFocus
+                      className="px-2.5 py-1 text-[13px] font-bold bg-[#F7F7F7] border border-black/25 focus:border-black focus:outline-none w-36"
+                    />
+                    <input
+                      type="text"
+                      value={draftCampaign}
+                      onChange={(e) => setDraftCampaign(e.target.value)}
+                      placeholder="Campaign"
+                      className="px-2.5 py-1 text-[13px] font-medium bg-[#F7F7F7] border border-black/25 focus:border-black focus:outline-none w-48"
+                    />
+                    <button
+                      type="submit"
+                      className="px-3 py-1 bg-[#191A1C] text-white text-[11px] font-bold cursor-pointer"
+                    >
+                      Save
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingMeta(false)}
+                      className="px-2 py-1 text-[11px] font-semibold text-black/60 hover:text-black cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </form>
+                ) : (
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <h1 className="text-[20px] sm:text-[22px] font-bold text-[#191A1C] tracking-tight leading-none truncate">
+                          {plan.clientName}
+                        </h1>
+                        {canEdit && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDraftClient(plan.clientName);
+                              setDraftCampaign(plan.campaignName);
+                              setIsEditingMeta(true);
+                            }}
+                            className="p-1 text-black/40 hover:text-black cursor-pointer"
+                            title="Rename client & campaign"
+                            aria-label="Rename client and campaign"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2 mt-1 text-[12px] text-[#191A1C]/65">
+                        <span className="truncate">{plan.campaignName}</span>
+                        <span>·</span>
+                        <span className="text-[11px] shrink-0">
+                          {plan.formats.length} formats
+                        </span>
+                        {shareId && (
+                          <span
+                            className="text-[10px] font-bold px-1.5 py-0.5 bg-[#F7F7F7] border border-black/10 text-[#191A1C] shrink-0"
+                            title="Saved version of this shared plan"
+                          >
+                            v{plan.version}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Center: View Mode Switcher */}
+              <div className="inline-flex flex-wrap max-w-full p-0.5 bg-[#F7F7F7] border border-black/[0.06] self-start lg:self-auto">
+                {(
+                  [
+                    { id: "cards", label: "Cards", icon: LayoutGrid },
+                    { id: "scale", label: "Scale", icon: Ruler },
+                    { id: "calendar", label: "Calendar", icon: CalendarIcon },
+                    { id: "list", label: "List", icon: TableIcon },
+                    { id: "summary", label: "Summary", icon: Printer },
+                  ] as const
+                ).map((tab) => {
+                  const Icon = tab.icon;
+                  const active = activeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setActiveTab(tab.id)}
+                      className={`px-2.5 sm:px-3.5 py-1.5 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-all ${
+                        active
+                          ? "bg-white text-[#191A1C] shadow-xs"
+                          : "text-[#191A1C]/60 hover:text-[#191A1C]"
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                      <span>{tab.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Right: Primary Actions (Download .idml + Share link) */}
+              <div className="flex flex-wrap items-center gap-2">
+                {activeTab !== "summary" && (
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("summary")}
+                    className="btn-morph px-4 py-2 bg-white border border-black/20 hover:border-black text-[#191A1C] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    title="One-page overview to print or save as PDF"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    <span>Plan summary</span>
+                  </button>
+                )}
+
+                {canEdit ? (
+                  <button
+                    type="button"
+                    onClick={handleCreateOrOpenShare}
+                    className="btn-morph px-5 py-2 bg-[#191A1C] text-white text-[12px] font-semibold hover:bg-black inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Link2 className="w-3.5 h-3.5" />
+                    <span>
+                      {shareId
+                        ? hasUnsavedChanges
+                          ? "Save & share"
+                          : "Share link"
+                        : "Share link"}
+                    </span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleCopyPublicLink}
+                    className="btn-morph px-5 py-2 bg-[#191A1C] text-white text-[12px] font-semibold hover:bg-black inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    {copiedPublicLink ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-[#84CCEF]" />
+                        <span>Link copied</span>
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="w-3.5 h-3.5" />
+                        <span>Copy link</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+
+
+            {/* Import feedback (shown once, right after a spreadsheet is read) */}
+            {showImportFeedback && viewState === "workspace" && !isReviewing && (
+              <ImportFeedback
+                plan={plan}
+                onReview={() => {
+                  setActiveTab("cards");
+                  setShowImportFeedback(false);
+                  setIsReviewing(true);
+                }}
+                onDismiss={() => setShowImportFeedback(false)}
+              />
+            )}
+
+            {/* Quiet Contextual Status Row (only shown when checks are needed) */}
+            {attentionCount > 0 && !isReviewing && (
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab("cards");
+                    setShowImportFeedback(false);
+                    setIsReviewing(true);
+                  }}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 text-[12px] font-semibold border cursor-pointer transition-colors bg-[#FFFFA8]/70 text-[#191A1C] border-[#7C705A]/30 hover:bg-[#FFFFA8]"
+                >
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  <span>
+                    {attentionCount} format{attentionCount === 1 ? "" : "s"} need a quick check
+                  </span>
+                  <span className="underline ml-1">Review</span>
+                </button>
+              </div>
+            )}
+
+            {/* Active Workspace View */}
+            {activeTab === "summary" ? (
+              <div data-print="plan-summary">
+                <PlanSummaryView
+                  plan={plan}
+                  isSharedView={Boolean(sharedPlanId)}
+                  onOpenFormat={(id) => {
+                    setActiveTab("cards");
+                    handleSelectFormat(id);
+                  }}
+                />
+              </div>
+            ) : activeTab === "scale" ? (
+              <SpatialScaleView formats={plan.formats} onSelectFormat={handleSelectFormat} />
+            ) : activeTab === "calendar" ? (
+              <PlanCalendarView
+                key={plan.id}
+                plan={plan}
+                formats={plan.formats}
+                onSelectFormat={handleSelectFormat}
+              />
+            ) : activeTab === "list" ? (
+              <PlanSpreadsheetView
+                plan={plan}
+                formats={plan.formats}
+                onSelectFormat={handleSelectFormat}
+              />
+            ) : isReviewing ? (
+              <PlanReview
+                plan={plan}
+                entries={groupedEntries}
+                canEdit={canEdit}
+                onOpenFormat={(id) => handleSelectFormat(id)}
+                onSnapToStandard={(fmt) => handleUpdateFormat(resolveFormatToStandard(fmt))}
+                onKeepCustom={(fmt) => handleUpdateFormat(keepFormatAsCustom(fmt))}
+                onSnapAllToStandard={() => {
+                  const ids = new Set(
+                    plan.formats.filter((f) => f.anomaly && formatNeedsAttention(f)).map((f) => f.id)
+                  );
+                  mutatePlan((prev) => ({
+                    ...prev,
+                    updatedAt: new Date().toISOString(),
+                    formats: prev.formats.map((f) =>
+                      ids.has(f.id) ? resolveFormatToStandard(f) : f
+                    ),
+                  }));
+                }}
+                onKeepAllCustom={() => {
+                  mutatePlan((prev) => ({
+                    ...prev,
+                    updatedAt: new Date().toISOString(),
+                    formats: prev.formats.map((f) => keepFormatAsCustom(f)),
+                  }));
+                }}
+                onBackToCards={() => setIsReviewing(false)}
+              />
+            ) : (
+              <div className="flex flex-col gap-6">
+                {/* Lightweight Cards Filter Row */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setCategoryFilter("all")}
+                      className={`px-3 py-1.5 text-[11.5px] font-semibold cursor-pointer transition-colors ${
+                        categoryFilter === "all"
+                          ? "bg-[#191A1C] text-white"
+                          : "bg-[#F7F7F7] text-[#191A1C]/75 hover:text-[#191A1C]"
+                      }`}
+                    >
+                      All ({groupedEntries.length})
+                    </button>
+
+                    {CATEGORY_SECTIONS.map((sec) => {
+                      const count = groupedEntries.filter(
+                        (e) => e.master.sectionCategory === sec.category
+                      ).length;
+                      if (count === 0) return null;
+                      const active = categoryFilter === sec.id;
+                      return (
+                        <button
+                          key={sec.id}
+                          type="button"
+                          onClick={() => setCategoryFilter(sec.id)}
+                          className={`px-3 py-1.5 text-[11.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                            active
+                              ? sec.activePill
+                              : "bg-[#F7F7F7] text-[#191A1C]/75 hover:text-[#191A1C]"
+                          }`}
+                        >
+                          <span
+                            className={`w-2 h-2 rounded-full ${active ? "bg-current" : sec.dot}`}
+                          />
+                          <span>
+                            {sec.shortLabel} ({count})
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setGroupIdentical((v) => !v)}
+                      className={`px-3 py-1.5 text-[11.5px] font-semibold inline-flex items-center gap-1.5 border cursor-pointer transition-colors ${
+                        groupIdentical
+                          ? "bg-[#173537] text-[#84CCEF] border-[#173537]"
+                          : "bg-white text-[#191A1C]/80 border-black/15 hover:border-black"
+                      }`}
+                      title="Collapse placements that share the same size and publisher"
+                    >
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>Group identical</span>
+                    </button>
+
+                    {canEdit && (
+                      <button
+                        type="button"
+                        onClick={handleAddFormat}
+                        className="px-3 py-1.5 text-[11.5px] font-semibold bg-white border border-black/15 hover:border-black text-[#191A1C] inline-flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Add format</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Editorial Channel Sections */}
+                {visibleSections.length === 0 ? (
+                  <div className="w-full bg-[#F7F7F7] border border-black/10 p-12 flex flex-col items-center justify-center text-center gap-3">
+                    <h3 className="text-[18px] font-bold text-[#191A1C]">No matching formats</h3>
+                    <p className="text-[13px] text-[#191A1C]/65 max-w-md">
+                      Add a custom format or upload a new media spreadsheet.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-7">
+                    {visibleSections.map((sec) => (
+                      <section
+                        key={sec.id}
+                        id={sec.id}
+                        className="w-full bg-[#F7F7F7] border border-black/[0.06] overflow-hidden"
+                      >
+                        <div className={`w-full h-1.5 ${sec.stripe}`} />
+                        <div className="p-5 sm:p-6 flex flex-col gap-5">
+                          <div className="flex items-baseline justify-between gap-4">
+                            <h2 className="text-[20px] sm:text-[24px] font-bold text-[#191A1C] tracking-tight leading-none">
+                              {sec.title}
+                            </h2>
+                            <span className="text-[11px] font-semibold text-[#191A1C]/55">
+                              {sec.entries.length} {sec.entries.length === 1 ? "format" : "formats"}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-stretch">
+                            {sec.entries.map((entry) => (
+                              <FormatCardItem
+                                key={entry.master.id}
+                                format={entry.master}
+                                groupCount={entry.items.length}
+                                onSelect={handleSelectFormat}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      </section>
+                    ))}
+                  </div>
+                )}
+
+                {/* Collapsible Delivery Notes & Instructions (extracted from sheet footnotes) */}
+                {plan.deliveryNotes && plan.deliveryNotes.length > 0 && (
+                  <section
+                    id="delivery-notes-section"
+                    className="w-full bg-[#F7F7F7] border border-black/[0.08]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setDeliveryNotesOpen((v) => !v)}
+                      className="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-black/[0.02]"
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <h2 className="text-[15px] font-bold text-[#191A1C]">
+                          Delivery Notes &amp; Instructions
+                        </h2>
+                        <span className="text-[11px] font-semibold px-2 py-0.5 bg-white border border-black/10 text-[#191A1C]/70">
+                          {plan.deliveryNotes.length}
+                        </span>
+                      </div>
+                      {deliveryNotesOpen ? (
+                        <ChevronUp className="w-4 h-4 text-black/50" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4 text-black/50" />
+                      )}
+                    </button>
+
+                    {deliveryNotesOpen && (
+                      <div className="px-5 sm:px-6 pb-5 pt-1 grid grid-cols-1 md:grid-cols-2 gap-3 border-t border-black/[0.06]">
+                        {plan.deliveryNotes.map((note) => (
+                          <div
+                            key={note.id}
+                            className="bg-white border border-black/[0.08] p-4 flex flex-col gap-1.5"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <h3 className="text-[13px] font-bold text-[#191A1C]">
+                                {note.title}
+                              </h3>
+                              {note.appliesTo && (
+                                <span className="text-[10px] px-1.5 py-0.5 bg-[#F7F7F7] text-[#191A1C]/70">
+                                  {note.appliesTo}
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[12.5px] text-[#191A1C]/75 leading-relaxed">
+                              {note.body}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                )}
+              </div>
+            )}
           </div>
         )}
       </main>
 
-      {/* 3. Footer */}
-      <div className="w-full px-5 sm:px-[30px] pb-5">
+      {/* 3. Calm Footer (with viral loop on shared links) */}
+      <div className="w-full px-5 sm:px-8 pb-5">
         <CropFrame className="w-full" hideTop={true}>
-          <footer
-            id="footer"
-            className="w-full bg-[#7C705A] text-[#FFFFA8] px-6 sm:px-10 py-6 flex flex-col sm:flex-row items-center justify-between gap-6 text-[11px] font-semibold"
-          >
-            <div className="flex items-center gap-3">
-              <span className="font-bold text-[11px]">Finali Plan</span>
-              <span>(by Aronsson Group AB)</span>
-              <span>·</span>
-              <span>Stockholm, Sweden</span>
-            </div>
+          <footer className="w-full bg-[#F7F7F7] text-[#191A1C]/75 px-5 sm:px-8 py-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-[12px]">
+            {sharedPlanId ? (
+              <Link
+                href="/plan"
+                className="font-semibold text-[#191A1C] hover:underline underline-offset-4"
+              >
+                Made with Finali Plan — turn messy Excel media plans into visual cards &amp; blank
+                InDesign templates for free →
+              </Link>
+            ) : (
+              <span>
+                <strong className="font-bold text-[#191A1C]">Finali Plan</strong>
+              </span>
+            )}
 
-            <div className="flex items-center gap-6 text-[#FFFFA8] text-[11px]">
-              <Link href="/" className="hover:underline">
+            <div className="flex items-center gap-5 text-[11.5px] font-medium">
+              <Link href="/" className="hover:text-[#191A1C] hover:underline">
                 Home
               </Link>
-              <button
-                type="button"
-                onClick={handleLoadSample}
-                className="hover:underline cursor-pointer"
-              >
-                Sample Campaign
-              </button>
-              <a href="mailto:hello@finali.ai" className="hover:underline">
+              <Link href="/products/check" className="hover:text-[#191A1C] hover:underline">
+                Finali Check
+              </Link>
+              <a href="mailto:hello@finali.ai" className="hover:text-[#191A1C] hover:underline">
                 Contact
               </a>
             </div>
           </footer>
         </CropFrame>
       </div>
+
+      {/* Drawers & Modals */}
+      <FormatDetailDrawer
+        key={selectedFormat?.id || "closed"}
+        format={selectedFormat}
+        groupedItems={selectedEntry && selectedEntry.items.length > 1 ? selectedEntry.items : undefined}
+        canEdit={canEdit}
+        initialEditing={Boolean(selectedFormat && editingNewId === selectedFormat.id)}
+        onClose={() => handleSelectFormat(null)}
+        onUpdateFormat={handleUpdateFormat}
+        onDeleteFormat={handleDeleteFormat}
+      />
+
+
     </div>
   );
 }

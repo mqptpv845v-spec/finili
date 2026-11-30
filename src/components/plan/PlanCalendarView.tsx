@@ -1,29 +1,16 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from "lucide-react";
-import { MediaFormatItem } from "@/types/mediaPlan";
+import { Calendar as CalendarIcon, CalendarPlus, ChevronLeft, ChevronRight } from "lucide-react";
+import { MediaFormatItem, MediaPlanDocument } from "@/types/mediaPlan";
+import { downloadPlanIcs } from "@/lib/plan/calendarExport";
+import { CATEGORY_SECTIONS, getSectionStyle } from "@/lib/plan/categoryStyles";
 
 interface PlanCalendarViewProps {
+  plan?: MediaPlanDocument;
   formats: MediaFormatItem[];
   onSelectFormat: (formatId: string) => void;
 }
-
-const CATEGORY_EVENT_COLORS: Record<string, { bar: string; dot: string; label: string }> = {
-  "Social Media (SoMe)": { bar: "bg-[#D9A800]", dot: "bg-[#D9A800]", label: "Social Media" },
-  "Digital Display & High-Impact": {
-    bar: "bg-[#520037]",
-    dot: "bg-[#520037]",
-    label: "Digital Banners",
-  },
-  "Out of Home (OOH & DOOH)": { bar: "bg-[#173537]", dot: "bg-[#173537]", label: "Out of Home" },
-  "Newsprint & Magazines (Print)": {
-    bar: "bg-[#7C705A]",
-    dot: "bg-[#7C705A]",
-    label: "Printed Media",
-  },
-  "Other Formats": { bar: "bg-black/60", dot: "bg-black/60", label: "Other" },
-};
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTH_NAMES = [
@@ -56,7 +43,7 @@ function getIsoWeekNumber(date: Date): number {
   return Math.ceil(((tmp.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
 }
 
-export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewProps) {
+export function PlanCalendarView({ plan, formats, onSelectFormat }: PlanCalendarViewProps) {
   const sortedIsos = useMemo(() => {
     return formats
       .map((f) => f.deadlineIso)
@@ -201,16 +188,38 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
         </div>
 
         <div className="flex flex-wrap items-center gap-4 text-[11px] font-normal text-black">
-          {Object.entries(CATEGORY_EVENT_COLORS).map(([catKey, val]) => {
-            const hasItems = formats.some((f) => f.sectionCategory === catKey);
+          {CATEGORY_SECTIONS.map((sec) => {
+            const hasItems = formats.some((f) => f.sectionCategory === sec.category);
             if (!hasItems) return null;
             return (
-              <div key={catKey} className="flex items-center gap-1.5">
-                <span className={`w-2.5 h-2.5 rounded-full ${val.dot}`} />
-                <span>{val.label}</span>
+              <div key={sec.id} className="flex items-center gap-1.5">
+                <span className={`w-2.5 h-2.5 rounded-full ${sec.dot}`} />
+                <span>{sec.calendarLabel}</span>
               </div>
             );
           })}
+
+          {sortedIsos.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const doc: MediaPlanDocument = plan || {
+                  id: "plan",
+                  version: 1,
+                  clientName: "Campaign",
+                  campaignName: "Deadlines",
+                  createdAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString(),
+                  formats,
+                };
+                downloadPlanIcs(doc);
+              }}
+              className="btn-morph px-3 py-1.5 bg-[#191A1C] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <CalendarPlus className="w-3.5 h-3.5" />
+              <span>Export .ics</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -268,10 +277,7 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
 
                     <div className="flex flex-col gap-1 flex-1 justify-start overflow-hidden pt-1">
                       {dayFormats.map((f) => {
-                        const theme = CATEGORY_EVENT_COLORS[f.sectionCategory] || {
-                          bar: "bg-black",
-                          dot: "bg-black",
-                        };
+                        const theme = getSectionStyle(f.sectionCategory);
                         return (
                           <button
                             key={f.id}
@@ -280,8 +286,9 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
                             className="w-full text-left px-1.5 py-1 rounded-[3px] hover:bg-black/[0.05] transition-colors flex items-center gap-1.5 group cursor-pointer"
                             title={`${f.formatName} · ${f.publisher} (${f.dimensions})`}
                           >
-                            <span className={`w-[3px] h-3.5 rounded-full ${theme.bar} shrink-0`} />
+                            <span className={`w-[3px] h-3.5 rounded-full ${theme.calendarBar} shrink-0`} />
                             <span className="text-[11px] font-normal text-black truncate leading-tight group-hover:underline">
+                              {f.deadlinePrecision === "week" ? `[${f.deadline}] ` : ""}
                               {f.formatName}
                             </span>
                           </button>

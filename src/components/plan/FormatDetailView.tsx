@@ -1358,7 +1358,7 @@ export function FormatDetailView({
           </div>
 
           {hasDims && (
-            <span className="text-[11px] font-mono text-black/60">
+            <span className="text-[11px] text-black/60">
               {format.unit === "mm"
                 ? `${format.bleedMm} mm bleed · ${format.safeMarginMm ?? 5} mm margin`
                 : "Digital canvas (0 mm bleed)"}
@@ -1368,7 +1368,7 @@ export function FormatDetailView({
 
         {!hasDims ? (
           <div className="w-full flex-1 flex flex-col items-center justify-center py-12 gap-3 text-center">
-            <div className="w-24 h-24 border-2 border-dashed border-black/25 flex items-center justify-center text-[24px] font-mono font-bold text-black/40">
+            <div className="w-24 h-24 border-2 border-dashed border-black/25 flex items-center justify-center text-[24px] font-bold text-black/40">
               ?
             </div>
             <p className="text-[13px] font-semibold text-black">

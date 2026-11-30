@@ -1,48 +1,58 @@
 "use client";
 
 import React from "react";
-import { AlertTriangle, ExternalLink } from "lucide-react";
+import { AlertTriangle, Film, Volume2 } from "lucide-react";
 import { MediaFormatItem } from "@/types/mediaPlan";
-
-export type FormatData = MediaFormatItem;
+import { getSectionStyle, getTagBadgeStyle } from "@/lib/plan/categoryStyles";
 
 interface FormatCardItemProps {
   format: MediaFormatItem;
-  isEarliestDeadline?: boolean;
+  groupCount?: number;
   onSelect?: (id: string) => void;
+  /** Opens the detail drawer on the InDesign template details. */
 }
 
-const SECTION_STRIPES: Record<string, string> = {
-  "Social Media (SoMe)": "bg-[#FFFFA8]",
-  "Digital Display & High-Impact": "bg-[#FFADEB]",
-  "Out of Home (OOH & DOOH)": "bg-[#84CCEF]",
-  "Newsprint & Magazines (Print)": "bg-[#F5F5F5] border-b border-black/10",
-  "Other Formats": "bg-black/10",
-};
-
-const SECTION_TINTS: Record<string, string> = {
-  "Social Media (SoMe)": "bg-[#FFFFA8]/45 border-[#7C705A]/45",
-  "Digital Display & High-Impact": "bg-[#FFADEB]/25 border-[#520037]/40",
-  "Out of Home (OOH & DOOH)": "bg-[#84CCEF]/30 border-[#173537]/45",
-  "Newsprint & Magazines (Print)": "bg-black/[0.04] border-black/40",
-  "Other Formats": "bg-black/[0.04] border-black/30",
-};
-
 function CardSpatialPreview({ format }: { format: MediaFormatItem }) {
-  const hasDims = format.width > 0 && format.height > 0;
-  if (!hasDims) {
+  if (format.categoryTag === "Audio") {
     return (
-      <div className="w-full h-24 bg-[#FAFAFA] border border-black/[0.06] flex flex-col items-center justify-center gap-1 text-black/50">
-        <div className="w-10 h-10 border border-dashed border-black/35 flex items-center justify-center text-[11px] font-mono font-bold">
-          ?
+      <div className="w-full h-24 bg-[#A7F3CF]/25 border border-[#149B63]/30 flex flex-col items-center justify-center gap-1.5 text-[#0E3B2A]">
+        <div className="w-10 h-10 bg-white border border-[#149B63]/35 flex items-center justify-center">
+          <Volume2 className="w-4 h-4" />
         </div>
-        <span className="text-[9.5px] font-medium">Enter dimensions</span>
+        <span className="text-[10px] font-semibold text-[#0E3B2A]">
+          {format.durationSec ? `Audio · ${format.durationSec}s` : "Audio deliverable"}
+        </span>
       </div>
     );
   }
 
-  const maxBoxW = 148;
-  const maxBoxH = 74;
+  const hasDims = format.width > 0 && format.height > 0;
+  if (!hasDims) {
+    if (format.categoryTag === "Video") {
+      return (
+        <div className="w-full h-24 bg-[#FFC8B4]/25 border border-[#C94420]/30 flex flex-col items-center justify-center gap-1.5 text-[#5C1C0C]">
+          <div className="w-10 h-10 bg-white border border-[#C94420]/35 flex items-center justify-center">
+            <Film className="w-4 h-4" />
+          </div>
+          <span className="text-[10px] font-semibold text-[#5C1C0C]">
+            {format.durationSec ? `Video · ${format.durationSec}s` : "Video · size missing"}
+          </span>
+        </div>
+      );
+    }
+
+    return (
+      <div className="w-full h-24 bg-[#F7F7F7] border border-black/[0.06] flex flex-col items-center justify-center gap-1 text-black/45">
+        <div className="w-9 h-9 border border-dashed border-black/30 flex items-center justify-center text-[11px] font-bold">
+          ?
+        </div>
+        <span className="text-[10px] font-medium">Size missing</span>
+      </div>
+    );
+  }
+
+  const maxBoxW = 152;
+  const maxBoxH = 72;
   const ratio = format.width / format.height;
 
   let drawW = maxBoxW;
@@ -52,18 +62,17 @@ function CardSpatialPreview({ format }: { format: MediaFormatItem }) {
     drawW = drawH * ratio;
   }
 
-  // Clamp ultra-skinny banners so they remain clearly legible inside the card preview
   drawW = Math.max(18, Math.round(drawW));
   drawH = Math.max(14, Math.round(drawH));
 
-  const tintClass = SECTION_TINTS[format.sectionCategory] || "bg-black/[0.04] border-black/40";
+  const tintClass = getSectionStyle(format.sectionCategory).cardTint;
   const hasBleed = format.unit === "mm" && format.bleedMm > 0;
 
   return (
-    <div className="w-full h-24 bg-[#FAFAFA] border border-black/[0.06] relative flex items-center justify-center p-2 overflow-hidden">
+    <div className="w-full h-24 bg-[#F7F7F7] border border-black/[0.05] relative flex items-center justify-center p-2 overflow-hidden">
       <div
         className={`relative flex items-center justify-center transition-transform duration-300 group-hover:scale-[1.03] ${
-          hasBleed ? "p-[3px] border border-dashed border-[#520037]/45 bg-[#FFADEB]/20" : ""
+          hasBleed ? "p-[3px] border border-dashed border-[#520037]/45 bg-[#FFADEB]/15" : ""
         }`}
         style={{
           width: `${drawW + (hasBleed ? 6 : 0)}px`,
@@ -73,132 +82,89 @@ function CardSpatialPreview({ format }: { format: MediaFormatItem }) {
         <div
           className={`w-full h-full border ${tintClass} flex items-center justify-center bg-white relative overflow-hidden`}
         >
-          <span className="text-[9px] font-mono font-bold text-black/80 px-1 truncate">
+          <span className="text-[9px] font-bold text-[#191A1C]/80 px-1 truncate">
             {format.ratioLabel}
           </span>
         </div>
       </div>
-
-      {hasBleed && (
-        <span className="absolute bottom-1.5 right-2 text-[9px] font-mono font-semibold text-[#520037]/80">
-          +{format.bleedMm}mm bleed
-        </span>
-      )}
     </div>
   );
 }
 
 export function FormatCardItem({
   format,
-  isEarliestDeadline = false,
+  groupCount = 1,
   onSelect,
 }: FormatCardItemProps) {
-  const stripeColor = SECTION_STRIPES[format.sectionCategory] || "bg-[#F5F5F5]";
-  const hasValidUrl = /^https?:\/\//i.test(format.specsUrl || "");
-
+  const tagStyle = getTagBadgeStyle(format.categoryTag);
+  const needsAttention =
+    Boolean(format.parseWarning) || Boolean(format.anomaly && !format.anomaly.resolved);
   return (
     <div
       id={format.id}
       onClick={() => onSelect?.(format.id)}
-      className="w-full bg-white text-black flex flex-col justify-between cursor-pointer group transition-all hover:shadow-md relative overflow-hidden scroll-mt-24"
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect?.(format.id);
+        }
+      }}
+      className="w-full bg-white border border-black/[0.09] hover:border-black/35 text-[#191A1C] flex flex-col justify-between cursor-pointer group transition-all hover:shadow-sm relative overflow-hidden scroll-mt-24 text-left"
     >
-      {/* 6px Top Category Stripe */}
-      <div className={`w-full h-1.5 ${stripeColor} shrink-0`} />
-
-      <div className="p-4 sm:p-5 flex flex-col justify-between gap-3.5 flex-1">
-        {/* 1. Header Row */}
-        <div className="flex items-center justify-between gap-2 text-[10px] font-bold text-black tracking-normal">
-          <span className="truncate">{format.publisher}</span>
-          <span className="shrink-0">{format.categoryTag}</span>
-        </div>
-
-        {/* 2. Format Title */}
-        <h3 className="text-black font-bold text-[17px] sm:text-[18px] tracking-tight leading-tight">
-          {format.formatName}
-        </h3>
-
-        {/* 3. Proportional Spatial Preview Stage */}
+      <div className="p-4 flex flex-col justify-between gap-3.5 flex-1">
+        {/* 1. Proportional Visual Preview */}
         <CardSpatialPreview format={format} />
 
-        {/* 4. Structured Field Stack */}
-        <div className="flex flex-col gap-2.5 text-black">
-          <div className="flex flex-col gap-0.5">
-            <span className="font-bold text-black text-[10px]">Dimensions</span>
-            <span className="text-black font-normal text-[13px] leading-snug">
-              {format.dimensions} ({format.ratioLabel})
-            </span>
-          </div>
-
-          {format.parseWarning && (
-            <div className="p-2 bg-amber-100 text-amber-950 flex items-center gap-1.5 text-[10px] font-semibold rounded-xs">
-              <AlertTriangle className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">{format.parseWarning}</span>
-            </div>
-          )}
-
-          {format.anomaly && !format.anomaly.resolved && (
-            <div
-              onClick={(e) => {
-                e.stopPropagation();
-                onSelect?.(format.id);
-              }}
-              className="p-2 bg-[#FFFFA8]/70 text-black flex items-center justify-between gap-2 text-[10px] rounded-xs hover:bg-[#FFFFA8] transition-colors"
-              title="Click to inspect and verify dimension anomaly"
-            >
-              <span className="font-semibold text-black truncate">{format.anomaly.message}</span>
-              <span className="font-bold text-[#7C705A] underline shrink-0">Verify</span>
-            </div>
-          )}
-
-          {hasValidUrl && (
-            <div className="flex flex-col gap-0.5">
-              <span className="font-bold text-black text-[10px]">Specs</span>
-              <a
-                href={format.specsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
-                className="text-[#0066CC] hover:text-[#004499] underline text-[13px] font-normal truncate flex items-center gap-1"
+        {/* 2. Format Title & Publisher + Category Badge */}
+        <div className="flex flex-col gap-1 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-[#191A1C] font-bold text-[15px] tracking-tight leading-snug group-hover:underline underline-offset-2 truncate">
+              {format.formatName}
+            </h3>
+            {groupCount > 1 && (
+              <span
+                className="text-[10px] font-bold px-1.5 py-0.5 bg-[#F7F7F7] border border-black/15 text-[#191A1C] shrink-0"
+                title={`${groupCount} placements share this exact format`}
               >
-                <span className="truncate">{format.specsLabel || "Publisher specs"}</span>
-                <ExternalLink className="w-3.5 h-3.5 text-[#0066CC] inline shrink-0" />
-              </a>
-            </div>
-          )}
-
-          <div className="flex flex-col gap-0.5">
-            <span className="font-bold text-black text-[10px]">Safe zone</span>
-            <span className="text-black text-[13px] leading-snug font-normal">
-              {format.safeZone}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-0.5">
-            <span className="font-bold text-black text-[10px]">File type</span>
-            <span className="text-black text-[13px] font-normal leading-snug">
-              {format.fileType}
-            </span>
-          </div>
-
-          <div className="flex flex-col gap-0.5">
-            <span className="font-bold text-black text-[10px]">Delivery</span>
-            <div className="flex items-center gap-2">
-              <span className="text-black text-[13px] font-normal leading-snug">
-                {format.deadline}
+                ×{groupCount}
               </span>
-              {isEarliestDeadline && (
-                <span className="text-[9.5px] font-bold px-1.5 py-0.5 bg-[#7C705A] text-[#FFFFA8] tracking-tight">
-                  1st deliverable
-                </span>
-              )}
-            </div>
+            )}
+          </div>
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <p className="text-[12px] text-[#191A1C]/65 truncate">{format.publisher}</p>
+            <span
+              className={`px-1.5 py-0.5 text-[10px] font-bold rounded-[2px] shrink-0 ${tagStyle.badgeClass}`}
+            >
+              {format.categoryTag}
+            </span>
           </div>
         </div>
 
-        {/* 5. Footer Action */}
-        <div className="pt-2 flex items-center justify-end">
-          <span className="text-[10.5px] font-bold text-black group-hover:underline transition-colors">
-            View details →
+        {/* 3. Dimensions (mono) + Subtle Check Indicator */}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[12px] font-medium text-[#191A1C] truncate">
+            {format.dimensions}
+            {format.unit === "mm" && format.bleedMm > 0 ? ` · +${format.bleedMm}mm` : ""}
+          </span>
+
+          {needsAttention && (
+            <span
+              className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#FFFFA8] text-[#7C705A] text-[10px] font-bold shrink-0"
+              title={format.parseWarning || format.anomaly?.message}
+            >
+              <AlertTriangle className="w-3 h-3" />
+              <span>Check</span>
+            </span>
+          )}
+        </div>
+
+        {/* 4. Bottom Row: Material Deadline */}
+        <div className="pt-2.5 border-t border-black/[0.06] flex items-center justify-between gap-2">
+          <span className="text-[11px] text-[#191A1C]/75 truncate min-w-0">{format.deadline}</span>
+          <span className="text-[11px] font-semibold text-[#191A1C]/45 group-hover:text-[#191A1C] transition-colors shrink-0">
+            Specs →
           </span>
         </div>
       </div>
