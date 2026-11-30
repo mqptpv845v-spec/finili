@@ -53,6 +53,7 @@ const editKeyStorageKey = (id: string) => `finali:editKey:${id}`;
 interface PlanWorkspaceProps {
   initialPlan?: MediaPlanDocument;
   sharedPlanId?: string;
+  initialEdits?: PlanEditInfo[];
 }
 
 export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps) {
