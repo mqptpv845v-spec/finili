@@ -43,14 +43,9 @@ export function FormatThumbnail({
   }
 
   const ratio = size.w / size.h;
-  let drawW = boxWidth;
-  let drawH = drawW / ratio;
-  if (drawH > boxHeight) {
-    drawH = boxHeight;
-    drawW = drawH * ratio;
-  }
-  drawW = Math.max(10, Math.round(drawW));
-  drawH = Math.max(8, Math.round(drawH));
+  const fitW = Math.min(boxWidth, boxHeight * ratio);
+  const drawW = Math.max(2, Math.round(fitW));
+  const drawH = Math.max(2, Math.round(fitW / ratio));
 
   return (
     <div

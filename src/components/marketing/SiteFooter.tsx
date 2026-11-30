@@ -47,7 +47,7 @@ export function SiteFooter() {
               href="/#roadmap"
               className="hover:text-[#FFFE7D] hover:underline transition-all"
             >
-              Full 5-Step Roadmap
+              The five tools
             </Link>
           </div>
         </div>
@@ -80,19 +80,19 @@ export function SiteFooter() {
               href="/products/plan"
               className="hover:text-[#FFFE7D] hover:underline transition-all"
             >
-              Private budget removal
+              Prices stay on your computer
             </Link>
             <Link
               href="/products/check"
               className="hover:text-[#FFFE7D] hover:underline transition-all"
             >
-              Instant PDF checks
+              Check a PDF before you send
             </Link>
             <Link
               href="/#roadmap"
               className="hover:text-[#FFFE7D] hover:underline transition-all"
             >
-              Built for European publishers
+              From the plan to the printer
             </Link>
           </div>
         </div>

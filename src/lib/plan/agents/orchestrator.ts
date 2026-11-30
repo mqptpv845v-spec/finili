@@ -38,8 +38,8 @@ export async function runMultiAgentPlanAnalysis(params: {
   // Agent 1: Layout & Structure
   onProgress?.({
     stage: "layout",
-    title: "Mapping spreadsheet layout...",
-    subtitle: "Detecting sub-tables, platforms & delivery notes",
+    title: "Reading the spreadsheet",
+    subtitle: "Finding tables and delivery notes",
     progress: 22,
   });
   const tLayout = Date.now();
@@ -54,8 +54,8 @@ export async function runMultiAgentPlanAnalysis(params: {
   // Agent 2: Parallel Format Extraction
   onProgress?.({
     stage: "extract",
-    title: "Extracting formats & specifications...",
-    subtitle: `Reading ${tableCount || 1} ${tableCount === 1 ? "table" : "tables"} in parallel`,
+    title: "Reading the formats",
+    subtitle: `${tableCount || 1} ${tableCount === 1 ? "table" : "tables"}`,
     progress: 52,
   });
   const tExtract = Date.now();
@@ -75,8 +75,8 @@ export async function runMultiAgentPlanAnalysis(params: {
   // Agent 3: Spec Hub RAG Matching
   onProgress?.({
     stage: "match",
-    title: "Matching Finali Spec Hub...",
-    subtitle: `Verifying ${expandedDeliverables.length} placements against spec catalog`,
+    title: "Checking publisher sizes",
+    subtitle: `${expandedDeliverables.length} ${expandedDeliverables.length === 1 ? "format" : "formats"}`,
     progress: 80,
   });
   const tMatch = Date.now();
@@ -92,8 +92,8 @@ export async function runMultiAgentPlanAnalysis(params: {
   // Agent 4: Deterministic QA Guard
   onProgress?.({
     stage: "qa",
-    title: "Running final spec check...",
-    subtitle: "Normalizing units, bleed & deadlines",
+    title: "Checking units and deadlines",
+    subtitle: "Bleed, size and delivery date",
     progress: 94,
   });
   const tQa = Date.now();

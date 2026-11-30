@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   ArrowUpRight,
   Check,
-  CheckCircle2,
   Copy,
   Printer,
   Upload,
@@ -495,24 +494,11 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
         </section>
       )}
 
-      {plan.parseReport?.privacyReport && (
-        <div className="flex items-start gap-2.5 bg-[#F7F7F7] border border-black/[0.08] px-4 py-3 print-avoid-break">
-          <CheckCircle2 className="w-4 h-4 text-[#149B63] shrink-0 mt-0.5" />
-          <p className="text-[11.5px] text-[#191A1C]/75 leading-relaxed">
-            <strong className="font-bold text-[#191A1C]">Prices stayed private.</strong>{" "}
-            {plan.parseReport.privacyReport.strippedColumns.length > 0 ? (
-              <>
-                {plan.parseReport.privacyReport.strippedColumns.length} commercial column
-                {plan.parseReport.privacyReport.strippedColumns.length === 1 ? "" : "s"} (
-                {plan.parseReport.privacyReport.strippedColumns.slice(0, 5).join(", ")}
-                {plan.parseReport.privacyReport.strippedColumns.length > 5 ? ", …" : ""}) were
-                removed in your browser before anything left this device.
-              </>
-            ) : (
-              <>No commercial columns were found in this sheet.</>
-            )}
-          </p>
-        </div>
+      {(plan.parseReport?.privacyReport?.strippedColumns.length ?? 0) > 0 && (
+        <p className="text-[12px] text-[#191A1C]/75 leading-relaxed print-avoid-break">
+          <strong className="font-semibold text-[#191A1C]">Prices stayed in the browser.</strong>{" "}
+          Removed: {plan.parseReport?.privacyReport?.strippedColumns.join(", ")}.
+        </p>
       )}
 
       <p className="text-[10.5px] text-[#191A1C]/45 no-print">

@@ -33,7 +33,9 @@ import {
   STANDARD_SOME_PRESETS,
   buildSoMeFormatVariantsFromTemplate,
 } from "@/lib/plan/somePresets";
+import { showsAspectRatio } from "@/lib/plan/formatHelpers";
 import { IdmlTemplatePanel } from "@/components/plan/IdmlTemplatePanel";
+import { FormatContextMockup } from "@/components/plan/FormatContextMockup";
 
 interface FormatDetailDrawerProps {
   format: MediaFormatItem | null;
@@ -159,16 +161,18 @@ export function FormatDetailDrawer({
   const hasValidUrl = /^https?:\/\//i.test(format.specsUrl || "");
   const canDownloadIdml = isIdmlEligible(format);
   const canDownloadSvg = format.unit === "px" && hasDims;
+  const needsSizeDecision = Boolean(canEdit && format.anomaly && !format.anomaly.resolved);
+  const outlineButton =
+    "btn-morph px-4 py-2.5 bg-white border border-black/15 hover:border-black text-[#191A1C] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer";
+  const primaryButton =
+    "btn-morph px-5 py-2.5 bg-[#191A1C] text-white text-[12px] font-semibold inline-flex items-center gap-2 hover:bg-black cursor-pointer";
 
   const isVertical916 = format.ratioLabel === "9:16";
   const isSocial = format.sectionCategory === "Social Media (SoMe)";
-  const isPrint = format.sectionCategory === "Newsprint & Magazines (Print)";
   const isOOH = format.sectionCategory === "Out of Home (OOH & DOOH)";
   const isDisplay = format.sectionCategory === "Digital Display & High-Impact";
   const isVideo = format.sectionCategory === "Video" || format.categoryTag === "Video";
   const isAudio = format.sectionCategory === "Audio" || format.categoryTag === "Audio";
-  const isPanorama =
-    format.formatName.toLowerCase().includes("panorama") || format.widthRatio > 3;
 
   const handleCopyDimensions = () => {
     navigator.clipboard?.writeText?.(
@@ -255,41 +259,35 @@ export function FormatDetailDrawer({
   const getArtboardDimensions = () => {
     const maxH = 290;
     const maxW = 460;
-    const ratio = (format.widthRatio || 1) / (format.heightRatio || 1);
-
-    let h = Math.min(maxH, Math.round(maxW / ratio));
-    let w = Math.round(h * ratio);
-
-    if (w > maxW) {
-      w = maxW;
-      h = Math.round(w / ratio);
-    }
-    if (h > maxH) {
-      h = maxH;
-      w = Math.round(h * ratio);
-    }
-    w = Math.max(150, w);
-    h = Math.max(96, h);
-
-    return { widthPx: w, heightPx: h };
+    const ratio = hasDims ? format.width / format.height : 1;
+    const w = Math.min(maxW, maxH * ratio);
+    return { widthPx: Math.max(2, Math.round(w)), heightPx: Math.max(2, Math.round(w / ratio)) };
   };
 
   const { widthPx, heightPx } = getArtboardDimensions();
+  const artboardPad = Math.max(2, Math.min(12, Math.round(Math.min(widthPx, heightPx) * 0.08)));
+  const showArtboardLabel = widthPx >= 110 && heightPx >= 64;
   const pubLower = format.publisher.toLowerCase();
-  const nameLower = format.formatName.toLowerCase();
 
   const renderSocialSafeZones = () => {
     if (!isVertical916) {
       return (
-        <div className="w-full h-full bg-[#FFFFA8]/35 p-3 flex flex-col justify-between">
-          <div className="w-full h-full bg-white border border-dashed border-[#7C705A]/50 flex flex-col items-center justify-center text-center p-3">
-            <span className="text-[24px] font-bold text-[#191A1C] leading-none">
-              {format.ratioLabel}
-            </span>
-            <span className="text-[12px] font-semibold text-[#191A1C] mt-1.5">
-              {format.dimensions}
-            </span>
-            <span className="text-[10.5px] text-[#7C705A] mt-1">{format.safeZone}</span>
+        <div
+          className="w-full h-full bg-[#FFFFA8]/35 flex flex-col justify-between"
+          style={{ padding: artboardPad }}
+        >
+          <div className="w-full h-full bg-white border border-dashed border-[#7C705A]/50 flex flex-col items-center justify-center text-center overflow-hidden">
+            {showArtboardLabel && (
+              <>
+                <span className="text-[24px] font-bold text-[#191A1C] leading-none">
+                  {format.ratioLabel}
+                </span>
+                <span className="text-[12px] font-semibold text-[#191A1C] mt-1.5">
+                  {format.dimensions}
+                </span>
+                <span className="text-[10.5px] text-[#7C705A] mt-1 px-3">{format.safeZone}</span>
+              </>
+            )}
           </div>
         </div>
       );
@@ -343,210 +341,13 @@ export function FormatDetailDrawer({
     );
   };
 
-  const renderContextIllustration = () => {
-    if (isPrint) {
-      const isMagazine =
-        nameLower.includes("magazine") ||
-        nameLower.includes("magasin") ||
-        nameLower.includes("weekend") ||
-        nameLower.includes("a4") ||
-        format.bleedMm > 0;
-      const isHalfPageH =
-        (nameLower.includes("half") || nameLower.includes("halv")) &&
-        format.width > format.height;
-
-      if (isMagazine) {
-        return (
-          <svg viewBox="0 0 320 380" className="w-full max-w-[260px] h-auto drop-shadow-sm">
-            <rect x="20" y="16" width="280" height="348" fill="#FFFFFF" stroke="#191A1C" strokeWidth="1.4" />
-            <rect x="20" y="16" width="12" height="348" fill="#F0F0F0" stroke="#191A1C" strokeWidth="0.6" />
-            <rect x="38" y="28" width="250" height="324" fill="#FFFFA8" stroke="#191A1C" strokeWidth="1.4" />
-            <rect x="48" y="38" width="230" height="304" fill="#FFFFFF" stroke="#191A1C" strokeWidth="0.8" strokeDasharray="4 3" />
-            <text x="163" y="185" fill="#191A1C" fontSize="11" fontWeight="bold" textAnchor="middle">
-              MAGAZINE PAGE
-            </text>
-            <text x="163" y="203" fill="#191A1C" fontSize="10" textAnchor="middle">
-              {format.dimensions}
-            </text>
-          </svg>
-        );
-      }
-
-      return (
-        <svg viewBox="0 0 320 400" className="w-full max-w-[260px] h-auto drop-shadow-sm">
-          <rect x="10" y="10" width="300" height="380" fill="#F8F8F7" stroke="#191A1C" strokeWidth="1.2" />
-          <rect x="24" y="24" width="272" height="24" fill="#191A1C" />
-          <text x="160" y="40" fill="#FFFFFF" fontSize="10" fontWeight="bold" textAnchor="middle" letterSpacing="3">
-            NEWSPAPER
-          </text>
-          {isHalfPageH ? (
-            <>
-              <rect x="24" y="60" width="140" height="8" fill="#191A1C" rx="1" />
-              <rect x="24" y="76" width="120" height="80" fill="#EAEAEA" />
-              {[...Array(7)].map((_, i) => (
-                <line key={i} x1="156" y1={80 + i * 11} x2="296" y2={80 + i * 11} stroke="#191A1C" strokeWidth="0.6" opacity="0.35" />
-              ))}
-              <rect x="24" y="176" width="272" height="198" fill="#FFFFA8" stroke="#191A1C" strokeWidth="1.5" />
-              <rect x="32" y="184" width="256" height="182" fill="#FFFFFF" stroke="#191A1C" strokeWidth="0.7" strokeDasharray="4 3" />
-              <text x="160" y="280" fill="#191A1C" fontSize="11" fontWeight="bold" textAnchor="middle">
-                {format.dimensions}
-              </text>
-            </>
-          ) : (
-            <>
-              <rect x="24" y="60" width="272" height="314" fill="#FFFFA8" stroke="#191A1C" strokeWidth="1.5" />
-              <rect x="32" y="68" width="256" height="298" fill="#FFFFFF" stroke="#191A1C" strokeWidth="0.7" strokeDasharray="4 3" />
-              <text x="160" y="220" fill="#191A1C" fontSize="12" fontWeight="bold" textAnchor="middle">
-                {format.dimensions}
-              </text>
-            </>
-          )}
-        </svg>
-      );
-    }
-
-    if (isDisplay) {
-      const isMobileDisplay = nameLower.includes("mobile") || format.dimensions.startsWith("320");
-      if (isMobileDisplay) {
-        return (
-          <svg viewBox="0 0 240 380" className="w-full max-w-[220px] h-auto drop-shadow-sm">
-            <rect x="10" y="6" width="220" height="368" rx="20" fill="#191A1C" />
-            <rect x="15" y="11" width="210" height="358" rx="16" fill="#FFFFFF" />
-            <rect x="28" y="34" width="60" height="10" fill="#191A1C" />
-            <rect x="28" y="54" width="184" height="6" fill="#191A1C" opacity="0.25" />
-            <rect x="28" y="76" width="184" height="120" fill="#FFADEB" stroke="#520037" strokeWidth="1.5" />
-            <rect x="34" y="82" width="172" height="108" fill="#FFFFFF" stroke="#520037" strokeWidth="0.7" strokeDasharray="4 3" />
-            <text x="120" y="140" fill="#520037" fontSize="10" fontWeight="bold" textAnchor="middle">
-              {format.dimensions}
-            </text>
-            {[...Array(7)].map((_, i) => (
-              <line key={i} x1="28" y1={216 + i * 16} x2="212" y2={216 + i * 16} stroke="#191A1C" strokeWidth="0.7" opacity="0.25" />
-            ))}
-          </svg>
-        );
-      }
-      return (
-        <svg viewBox="0 0 420 260" className="w-full max-w-[380px] h-auto drop-shadow-sm">
-          <rect x="4" y="4" width="412" height="252" rx="6" fill="#FFFFFF" stroke="#191A1C" strokeWidth="1.2" />
-          <rect x="4" y="4" width="412" height="22" rx="6" fill="#EAEAEA" />
-          {isPanorama ? (
-            <>
-              <rect x="20" y="40" width="380" height="68" fill="#FFADEB" stroke="#520037" strokeWidth="1.5" />
-              <rect x="25" y="45" width="370" height="58" fill="#FFFFFF" stroke="#520037" strokeWidth="0.7" strokeDasharray="4 3" />
-              <text x="210" y="78" fill="#520037" fontSize="10" fontWeight="bold" textAnchor="middle">
-                {format.dimensions}
-              </text>
-              <rect x="20" y="122" width="175" height="110" fill="#EAEAEA" />
-              {[...Array(6)].map((_, i) => (
-                <line key={i} x1="210" y1={130 + i * 16} x2="400" y2={130 + i * 16} stroke="#191A1C" strokeWidth="0.7" opacity="0.25" />
-              ))}
-            </>
-          ) : (
-            <>
-              <rect x="20" y="40" width="235" height="130" fill="#EAEAEA" />
-              <rect x="270" y="40" width="130" height="150" fill="#FFADEB" stroke="#520037" strokeWidth="1.5" />
-              <rect x="275" y="45" width="120" height="140" fill="#FFFFFF" stroke="#520037" strokeWidth="0.7" strokeDasharray="4 3" />
-              <text x="335" y="119" fill="#520037" fontSize="9.5" fontWeight="bold" textAnchor="middle">
-                {format.dimensions}
-              </text>
-            </>
-          )}
-        </svg>
-      );
-    }
-
-    if (isVideo) {
-      return (
-        <svg viewBox="0 0 420 260" className="w-full max-w-[360px] h-auto drop-shadow-sm">
-          <rect x="16" y="18" width="388" height="224" rx="8" fill="#191A1C" />
-          <rect x="28" y="30" width="364" height="176" fill="#FFC8B4" stroke="#C94420" strokeWidth="1.2" />
-          <rect x="44" y="44" width="332" height="148" fill="#FFFFFF" stroke="#C94420" strokeWidth="0.9" strokeDasharray="4 3" />
-          <polygon points="198,96 198,132 230,114" fill="#C94420" opacity="0.2" />
-          <text x="210" y="152" fill="#5C1C0C" fontSize="10.5" fontWeight="bold" textAnchor="middle">
-            {format.dimensions} ({format.ratioLabel})
-          </text>
-          <rect x="28" y="218" width="364" height="6" rx="3" fill="#FFFFFF" opacity="0.25" />
-          <rect x="28" y="218" width="136" height="6" rx="3" fill="#E0532C" />
-        </svg>
-      );
-    }
-
-    if (isSocial) {
-      return (
-        <svg viewBox="0 0 220 360" className="w-full max-w-[200px] h-auto drop-shadow-sm">
-          <rect x="10" y="6" width="200" height="348" rx="22" fill="#191A1C" />
-          <rect x="15" y="11" width="190" height="338" rx="18" fill={isVertical916 ? "#FFFFA8" : "#FFFFFF"} />
-          <rect
-            x="24"
-            y={isVertical916 ? "68" : "56"}
-            width="172"
-            height={isVertical916 ? "180" : "180"}
-            fill="#FFFFFF"
-            stroke="#7C705A"
-            strokeWidth="1.2"
-            strokeDasharray="4 3"
-          />
-          <text x="110" y="160" fill="#191A1C" fontSize="10.5" fontWeight="bold" textAnchor="middle">
-            {format.dimensions}
-          </text>
-        </svg>
-      );
-    }
-
-    if (isOOH && (format.categoryTag === "DOOH" || format.unit === "px")) {
-      return (
-        <svg viewBox="0 0 360 280" className="w-full max-w-[320px] h-auto drop-shadow-sm">
-          <rect x="0" y="230" width="360" height="50" fill="#E4E7E9" />
-          <rect x="125" y="24" width="110" height="196" rx="4" fill="#191A1C" />
-          <rect x="132" y="34" width="96" height="170" fill="#84CCEF" stroke="#173537" strokeWidth="1" />
-          <rect x="136" y="38" width="88" height="162" fill="#FFFFFF" stroke="#173537" strokeWidth="0.6" strokeDasharray="4 3" />
-          <text x="180" y="122" fill="#173537" fontSize="9" fontWeight="bold" textAnchor="middle">
-            {format.dimensions}
-          </text>
-          <rect x="168" y="220" width="24" height="18" fill="#191A1C" />
-        </svg>
-      );
-    }
-
-    if (isOOH && (format.width >= 3000 || nameLower.includes("stortavla") || nameLower.includes("billboard") || nameLower.includes("48-sheet"))) {
-      return (
-        <svg viewBox="0 0 420 260" className="w-full max-w-[360px] h-auto drop-shadow-sm">
-          <rect x="0" y="210" width="420" height="50" fill="#E4E7E9" />
-          <rect x="90" y="165" width="16" height="55" fill="#191A1C" />
-          <rect x="314" y="165" width="16" height="55" fill="#191A1C" />
-          <rect x="36" y="28" width="348" height="145" fill="#191A1C" />
-          <rect x="44" y="36" width="332" height="129" fill="#84CCEF" />
-          <rect x="52" y="44" width="316" height="113" fill="#FFFFFF" stroke="#173537" strokeWidth="0.8" strokeDasharray="4 3" />
-          <text x="210" y="105" fill="#173537" fontSize="11" fontWeight="bold" textAnchor="middle">
-            {format.dimensions}
-          </text>
-        </svg>
-      );
-    }
-
-    // Default OOH Bus Shelter
-    return (
-      <svg viewBox="0 0 420 280" className="w-full max-w-[360px] h-auto drop-shadow-sm">
-        <rect x="0" y="232" width="420" height="48" fill="#E4E7E9" />
-        <polygon points="40,56 380,36 390,48 50,68" fill="#191A1C" />
-        <rect x="58" y="68" width="200" height="164" fill="#FFFFFF" stroke="#191A1C" strokeWidth="1" />
-        <rect x="275" y="54" width="110" height="184" rx="3" fill="#191A1C" />
-        <rect x="281" y="62" width="98" height="160" fill="#84CCEF" />
-        <rect x="285" y="66" width="90" height="152" fill="#FFFFFF" stroke="#173537" strokeWidth="0.7" strokeDasharray="4 3" />
-        <text x="330" y="145" fill="#173537" fontSize="8.5" fontWeight="bold" textAnchor="middle">
-          {format.dimensions}
-        </text>
-      </svg>
-    );
-  };
-
   return (
     <div
       className="fixed inset-0 z-50 bg-black/35 flex justify-end"
       onClick={onClose}
     >
       <aside
-        className="w-full max-w-2xl h-full bg-white text-[#191A1C] shadow-2xl border-l border-black/10 flex flex-col overflow-hidden"
+        className="w-full max-w-2xl h-full bg-white text-[#191A1C] border-l border-black/10 flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -584,13 +385,23 @@ export function FormatDetailDrawer({
 
         {/* Drawer Scroll Body */}
         <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
-          {/* Action Row */}
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {needsSizeDecision && format.anomaly && (
+              <>
+                <button type="button" onClick={handleSnapToStandard} className={primaryButton}>
+                  <span>Use {format.anomaly.standardDimensions}</span>
+                </button>
+                <button type="button" onClick={handleKeepCustom} className={outlineButton}>
+                  <span>Keep plan size</span>
+                </button>
+              </>
+            )}
+
             {canDownloadIdml && (
               <button
                 type="button"
                 onClick={() => downloadFormatIdml(format, { clientName, campaignName })}
-                className="btn-morph px-5 py-2.5 bg-[#191A1C] text-white text-[12px] font-semibold inline-flex items-center gap-2 hover:bg-black cursor-pointer"
+                className={needsSizeDecision ? outlineButton : primaryButton}
               >
                 <FileDown className="w-4 h-4" />
                 <span>Download .idml</span>
@@ -601,18 +412,14 @@ export function FormatDetailDrawer({
               <button
                 type="button"
                 onClick={() => downloadDigitalSvgArtboard(format)}
-                className="btn-morph px-5 py-2.5 bg-[#191A1C] text-white text-[12px] font-semibold inline-flex items-center gap-2 hover:bg-black cursor-pointer"
+                className={needsSizeDecision || canDownloadIdml ? outlineButton : primaryButton}
               >
                 <FileDown className="w-4 h-4" />
                 <span>Download SVG artboard</span>
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={handleCopyDimensions}
-              className="btn-morph px-4 py-2.5 bg-white border border-black/15 hover:border-black text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-            >
+            <button type="button" onClick={handleCopyDimensions} className={outlineButton}>
               {copiedDims ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-emerald-700" />
@@ -645,36 +452,13 @@ export function FormatDetailDrawer({
             )}
           </div>
 
-          {/* Anomaly Alert */}
           {format.anomaly && !format.anomaly.resolved && (
-            <div className="p-3.5 bg-[#FFFFA8]/70 border border-[#7C705A]/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[12px]">
-              <div>
-                <strong className="block font-bold text-[#191A1C]">
-                  {format.anomaly.message}
-                </strong>
-                <span className="text-[#191A1C]/80">
-                  Plan specifies {format.dimensions}. Publisher standard is{" "}
-                  {format.anomaly.standardDimensions}.
-                </span>
-              </div>
-              {canEdit && (
-                <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleSnapToStandard}
-                    className="btn-morph px-3 py-1.5 bg-[#191A1C] text-white text-[11px] font-bold cursor-pointer"
-                  >
-                    Use {format.anomaly.standardDimensions}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleKeepCustom}
-                    className="px-2.5 py-1.5 bg-white border border-black/15 text-[11px] font-semibold cursor-pointer"
-                  >
-                    Keep
-                  </button>
-                </div>
-              )}
+            <div className="p-4 bg-[#FFFFA8]/70 border border-[#7C705A]/30 text-[12px]">
+              <strong className="block font-bold text-[#191A1C]">{format.anomaly.message}</strong>
+              <span className="text-[#191A1C]/80">
+                Plan specifies {format.dimensions}. Publisher standard is{" "}
+                {format.anomaly.standardDimensions}.
+              </span>
             </div>
           )}
 
@@ -1022,7 +806,7 @@ export function FormatDetailDrawer({
               </div>
             ) : canvasMode === "context" ? (
               <div className="py-2 flex items-center justify-center">
-                {renderContextIllustration()}
+                <FormatContextMockup format={format} />
               </div>
             ) : (
               <div className="py-3 flex items-center justify-center overflow-x-auto">
@@ -1045,58 +829,75 @@ export function FormatDetailDrawer({
                       {isSocial ? (
                         renderSocialSafeZones()
                       ) : isDisplay ? (
-                        <div className="w-full h-full bg-[#FFADEB]/20 p-3">
-                          <div className="w-full h-full bg-white border border-dashed border-[#520037]/45 flex flex-col items-center justify-center text-center p-3">
-                            <span className="text-[20px] font-bold text-[#191A1C]">
-                              {format.ratioLabel}
-                            </span>
-                            <span className="text-[11.5px] text-[#191A1C] mt-1">
-                              {format.dimensions}
-                            </span>
+                        <div className="w-full h-full bg-[#FFADEB]/20" style={{ padding: artboardPad }}>
+                          <div className="w-full h-full bg-white border border-dashed border-[#520037]/45 flex flex-col items-center justify-center text-center overflow-hidden">
+                            {showArtboardLabel && (
+                              <>
+                                <span className="text-[20px] font-bold text-[#191A1C]">
+                                  {format.ratioLabel}
+                                </span>
+                                <span className="text-[11.5px] text-[#191A1C] mt-1">
+                                  {format.dimensions}
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
                       ) : isVideo ? (
-                        <div className="w-full h-full bg-[#FFC8B4]/25 p-3">
-                          <div className="w-full h-full bg-white border border-dashed border-[#C94420]/45 flex flex-col items-center justify-center text-center p-3">
-                            <span className="text-[20px] font-bold text-[#5C1C0C]">
-                              {format.ratioLabel}
-                            </span>
-                            <span className="text-[11.5px] text-[#191A1C] mt-1">
-                              {format.dimensions}
-                            </span>
+                        <div className="w-full h-full bg-[#FFC8B4]/25" style={{ padding: artboardPad }}>
+                          <div className="w-full h-full bg-white border border-dashed border-[#C94420]/45 flex flex-col items-center justify-center text-center overflow-hidden">
+                            {showArtboardLabel && (
+                              <>
+                                <span className="text-[20px] font-bold text-[#5C1C0C]">
+                                  {format.ratioLabel}
+                                </span>
+                                <span className="text-[11.5px] text-[#191A1C] mt-1">
+                                  {format.dimensions}
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
                       ) : (
                         <div
-                          className={`w-full h-full p-3 ${
-                            isOOH ? "bg-[#84CCEF]/20" : "bg-black/[0.03]"
-                          }`}
+                          className={`w-full h-full ${isOOH ? "bg-[#84CCEF]/20" : "bg-black/[0.03]"}`}
+                          style={{ padding: artboardPad }}
                         >
                           <div
-                            className={`w-full h-full bg-white border border-dashed flex flex-col items-center justify-between p-2.5 text-center ${
-                              isOOH ? "border-[#173537]/50" : "border-black/40"
-                            }`}
+                            className={`w-full h-full bg-white border border-dashed flex flex-col items-center justify-between text-center overflow-hidden ${
+                              showArtboardLabel ? "p-2.5" : ""
+                            } ${isOOH ? "border-[#173537]/50" : "border-black/40"}`}
                           >
-                            <span className="text-[9.5px] text-[#191A1C]/65">
-                              {format.safeMarginMm
-                                ? `${format.safeMarginMm} mm safe margin`
-                                : "Visible area"}
-                            </span>
-                            <div>
-                              <span className="text-[20px] font-bold text-[#191A1C] block leading-none">
-                                {format.ratioLabel}
-                              </span>
-                              <span className="text-[11.5px] text-[#191A1C] block mt-1.5">
-                                {format.dimensions}
-                              </span>
-                            </div>
-                            <span className="text-[9.5px] text-[#191A1C]/65">
-                              {format.unit === "mm"
-                                ? format.bleedMm > 0
-                                  ? `+${format.bleedMm} mm bleed`
-                                  : "No bleed"
-                                : "Full canvas"}
-                            </span>
+                            {showArtboardLabel && (
+                              <>
+                                <span className="text-[9.5px] text-[#191A1C]/65">
+                                  {format.safeMarginMm
+                                    ? `${format.safeMarginMm} mm safe margin`
+                                    : "Visible area"}
+                                </span>
+                                <div>
+                                  <span
+                                    className={`font-bold text-[#191A1C] block leading-tight ${
+                                      showsAspectRatio(format) ? "text-[20px]" : "text-[15px]"
+                                    }`}
+                                  >
+                                    {showsAspectRatio(format) ? format.ratioLabel : format.dimensions}
+                                  </span>
+                                  {showsAspectRatio(format) && (
+                                    <span className="text-[11.5px] text-[#191A1C] block mt-1.5">
+                                      {format.dimensions}
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="text-[9.5px] text-[#191A1C]/65">
+                                  {format.unit === "mm"
+                                    ? format.bleedMm > 0
+                                      ? `+${format.bleedMm} mm bleed`
+                                      : "No bleed"
+                                    : "Full canvas"}
+                                </span>
+                              </>
+                            )}
                           </div>
                         </div>
                       )}
@@ -1144,7 +945,8 @@ export function FormatDetailDrawer({
               <div>
                 <span className="text-[11px] text-[#191A1C]/55 block">Dimensions</span>
                 <span className="font-medium">
-                  {format.dimensions} ({format.ratioLabel})
+                  {format.dimensions}
+                  {showsAspectRatio(format) ? ` (${format.ratioLabel})` : ""}
                 </span>
               </div>
               <div>

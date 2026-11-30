@@ -6,7 +6,6 @@ export interface RoadmapModule {
   name: string;
   quarter: string;
   badge: string;
-  tierTag: string;
   status: "active" | "upcoming";
   href: string | null;
   accent: "cyan" | "magenta" | "muted";
@@ -20,7 +19,6 @@ export const FINALI_MODULES: RoadmapModule[] = [
     name: "Finali Plan",
     quarter: "Q1 2027",
     badge: "Coming Q1 2027",
-    tierTag: "Free to use",
     status: "active",
     href: "/products/plan",
     accent: "cyan",
@@ -33,7 +31,6 @@ export const FINALI_MODULES: RoadmapModule[] = [
     name: "Finali Check",
     quarter: "Q2 2027",
     badge: "Coming Q2 2027",
-    tierTag: "PDF check",
     status: "active",
     href: "/products/check",
     accent: "magenta",
@@ -46,7 +43,6 @@ export const FINALI_MODULES: RoadmapModule[] = [
     name: "Finali Approve",
     quarter: "Q3 2027",
     badge: "Q3 2027",
-    tierTag: "Client sign-off",
     status: "upcoming",
     href: null,
     accent: "muted",
@@ -59,7 +55,6 @@ export const FINALI_MODULES: RoadmapModule[] = [
     name: "Finali Route",
     quarter: "Q4 2027",
     badge: "Q4 2027",
-    tierTag: "Delivery",
     status: "upcoming",
     href: null,
     accent: "muted",
@@ -72,7 +67,6 @@ export const FINALI_MODULES: RoadmapModule[] = [
     name: "Finali Automate",
     quarter: "Future",
     badge: "Future",
-    tierTag: "Layout help",
     status: "upcoming",
     href: null,
     accent: "muted",

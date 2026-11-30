@@ -631,7 +631,7 @@ export function downloadSampleExcelFile(): void {
       "145 000 kr",
       "-40%",
       "87 000 kr",
-      "Dimensions auto-enriched from Spec Hub",
+      "Size from the JCDecaux rate card",
     ],
     [
       "Clear Channel",

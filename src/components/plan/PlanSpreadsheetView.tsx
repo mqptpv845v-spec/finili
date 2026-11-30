@@ -13,11 +13,13 @@ import {
 } from "lucide-react";
 import { MediaFormatItem, MediaPlanDocument } from "@/types/mediaPlan";
 import { downloadFormatIdml, isIdmlEligible } from "@/lib/plan/idmlGenerator";
+import { downloadPlanCsv } from "@/lib/plan/planExport";
 import {
   CATEGORY_SECTIONS,
   getSectionStyle,
   getTagBadgeStyle,
 } from "@/lib/plan/categoryStyles";
+import { showsAspectRatio } from "@/lib/plan/formatHelpers";
 
 interface PlanSpreadsheetViewProps {
   plan: MediaPlanDocument;
@@ -88,55 +90,14 @@ export function PlanSpreadsheetView({
   };
 
   const handleExportCSV = () => {
-    const headers = [
-      "Format",
-      "Channel",
-      "Publisher",
-      "Width",
-      "Height",
-      "Unit",
-      "Bleed (mm)",
-      "Ratio",
-      "Safe Zone",
-      "File Type",
-      "Deadline",
-      "Spec URL",
-    ];
-    const escapeCsv = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
-    const rows = formats.map((f) => [
-      escapeCsv(f.formatName),
-      escapeCsv(f.sectionCategory),
-      escapeCsv(f.publisher),
-      escapeCsv(f.width),
-      escapeCsv(f.height),
-      escapeCsv(f.unit),
-      escapeCsv(f.bleedMm),
-      escapeCsv(f.ratioLabel),
-      escapeCsv(f.safeZone),
-      escapeCsv(f.fileType),
-      escapeCsv(f.deadlineIso || f.deadline),
-      escapeCsv(f.specsUrl),
-    ]);
-    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const slug = `${plan.clientName}_${plan.campaignName}`
-      .replace(/[^a-zA-Z0-9]+/g, "_")
-      .replace(/^_+|_+$/g, "");
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${slug || "Finali_Plan"}_MediaPlan.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadPlanCsv(plan);
   };
 
   const handleCopyTable = () => {
     const textData = formats
       .map(
         (f) =>
-          `${f.formatName}\t${f.publisher}\t${f.dimensions} (${f.ratioLabel})\t${f.bleedMm}mm bleed\t${f.safeZone}\t${f.fileType}\t${f.deadline}`
+          `${f.formatName}\t${f.publisher}\t${f.dimensions}${showsAspectRatio(f) ? ` (${f.ratioLabel})` : ""}\t${f.bleedMm}mm bleed\t${f.safeZone}\t${f.fileType}\t${f.deadline}`
       )
       .join("\n");
     navigator.clipboard?.writeText?.(
@@ -364,9 +325,11 @@ export function PlanSpreadsheetView({
 
                   <td className="py-2.5 px-3 font-normal text-black whitespace-nowrap">
                     <span>{f.dimensions}</span>
-                    <span className="text-[10px] font-normal text-black/70 ml-1">
-                      ({f.ratioLabel})
-                    </span>
+                    {showsAspectRatio(f) && (
+                      <span className="text-[10px] font-normal text-black/70 ml-1">
+                        ({f.ratioLabel})
+                      </span>
+                    )}
                     {f.anomaly && !f.anomaly.resolved && (
                       <span
                         className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#FFFFA8]/70 border border-[#7C705A]/30 text-[9px] font-bold text-black rounded-xs ml-2"

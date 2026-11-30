@@ -10,7 +10,6 @@ import {
   ChevronDown,
   ChevronUp,
   Edit2,
-  FileDown,
   Layers,
   LayoutGrid,
   Link2,
@@ -38,6 +37,7 @@ import {
   isIdmlEligible,
 } from "@/lib/plan/idmlGenerator";
 import { DropzoneView } from "@/components/plan/DropzoneView";
+import { ExportMenu } from "@/components/plan/ExportMenu";
 import { PreflightLoader } from "@/components/plan/PreflightLoader";
 import { FormatCardItem } from "@/components/plan/FormatCardItem";
 import { FormatDetailDrawer } from "@/components/plan/FormatDetailDrawer";
@@ -63,6 +63,7 @@ import {
   keepFormatAsCustom,
   resolveFormatToStandard,
 } from "@/lib/plan/formatHelpers";
+import { downloadPlanCsv } from "@/lib/plan/planExport";
 
 const DRAFT_STORAGE_KEY = "finali:draft:v2";
 const editKeyStorageKey = (id: string) => `finali:editKey:${id}`;
@@ -122,6 +123,9 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
   const [clockTick, setClockTick] = useState(0);
   const [remoteVersion, setRemoteVersion] = useState<number | null>(null);
   const pendingRemoteRef = useRef<PlanConflict | null>(null);
+  const [printSummaryToken, setPrintSummaryToken] = useState(0);
+  const activeTabRef = useRef(activeTab);
+  activeTabRef.current = activeTab;
 
   // Saved local draft preview
   const [savedDraftMeta, setSavedDraftMeta] = useState<{
@@ -228,6 +232,17 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     const timer = window.setInterval(() => setClockTick((n) => n + 1), 30_000);
     return () => window.clearInterval(timer);
   }, []);
+
+  // Print once, after Summary has mounted. Resetting the token keeps a later
+  // visit to Summary from opening the dialog again.
+  useEffect(() => {
+    if (printSummaryToken === 0) return;
+    const id = window.setTimeout(() => {
+      if (activeTabRef.current === "summary") window.print();
+      setPrintSummaryToken(0);
+    }, 60);
+    return () => window.clearTimeout(id);
+  }, [printSummaryToken]);
 
   // Watch the shared link for saves made elsewhere while this editor is open.
   useEffect(() => {
@@ -855,7 +870,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
               </div>
 
               {/* Center: View Mode Switcher */}
-              <div className="inline-flex flex-wrap max-w-full p-0.5 bg-[#F7F7F7] border border-black/[0.06] self-start lg:self-auto">
+              <div className="flex w-full lg:w-auto max-w-full overflow-x-auto p-0.5 bg-[#F7F7F7] border border-black/[0.06]">
                 {(
                   [
                     { id: "cards", label: "Cards", icon: LayoutGrid },
@@ -872,13 +887,13 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                       key={tab.id}
                       type="button"
                       onClick={() => setActiveTab(tab.id)}
-                      className={`px-2.5 sm:px-3.5 py-1.5 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-all ${
+                      className={`shrink-0 px-2.5 sm:px-3 py-1.5 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
                         active
-                          ? "bg-white text-[#191A1C] shadow-xs"
+                          ? "bg-white text-[#191A1C]"
                           : "text-[#191A1C]/60 hover:text-[#191A1C]"
                       }`}
                     >
-                      <Icon className="w-3.5 h-3.5" />
+                      <Icon className="w-3.5 h-3.5 hidden sm:block" />
                       <span>{tab.label}</span>
                     </button>
                   );
@@ -886,30 +901,20 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
               </div>
 
               {/* Right: Primary Actions (Download .idml + Share link) */}
-              <div className="flex flex-wrap items-center gap-2">
-                {idmlEligibleCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => downloadAllIdmlZip(plan)}
-                    className="btn-morph px-4 py-2 bg-white border border-black/20 hover:border-black text-[#191A1C] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    title="Download blank InDesign (.idml) templates for all Print & OOH formats"
-                  >
-                    <FileDown className="w-3.5 h-3.5" />
-                    <span>Download .idml ({idmlEligibleCount})</span>
-                  </button>
-                )}
-
-                {activeTab !== "summary" && (
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("summary")}
-                    className="btn-morph px-4 py-2 bg-white border border-black/20 hover:border-black text-[#191A1C] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-                    title="One-page overview to print or save as PDF"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>Plan summary</span>
-                  </button>
-                )}
+              <div className="flex items-center gap-2">
+                <ExportMenu
+                  idmlCount={idmlEligibleCount}
+                  onDownloadIdml={() => downloadAllIdmlZip(plan)}
+                  onDownloadPdf={() => {
+                    if (activeTab === "summary") {
+                      window.print();
+                      return;
+                    }
+                    setPrintSummaryToken((token) => token + 1);
+                    setActiveTab("summary");
+                  }}
+                  onDownloadCsv={() => downloadPlanCsv(plan)}
+                />
 
                 {canEdit ? (
                   <button
@@ -962,15 +967,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
 
             {/* Import feedback (shown once, right after a spreadsheet is read) */}
             {showImportFeedback && viewState === "workspace" && !isReviewing && (
-              <ImportFeedback
-                plan={plan}
-                onReview={() => {
-                  setActiveTab("cards");
-                  setShowImportFeedback(false);
-                  setIsReviewing(true);
-                }}
-                onDismiss={() => setShowImportFeedback(false)}
-              />
+              <ImportFeedback plan={plan} onDismiss={() => setShowImportFeedback(false)} />
             )}
 
             {/* Quiet Contextual Status Row (only shown when checks are needed) */}
@@ -1001,7 +998,6 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                   plan={plan}
                   isSharedView={Boolean(sharedPlanId)}
                   onOpenFormat={(id) => {
-                    setActiveTab("cards");
                     handleSelectFormat(id);
                   }}
                 />
@@ -1155,6 +1151,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                               <FormatCardItem
                                 key={entry.master.id}
                                 format={entry.master}
+                                sectionFormats={sec.entries.map((item) => item.master)}
                                 groupCount={entry.items.length}
                                 onSelect={handleSelectFormat}
                                 onDownloadIdml={(fmt) =>

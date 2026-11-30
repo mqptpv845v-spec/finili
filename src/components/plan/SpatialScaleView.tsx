@@ -3,6 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { AlertTriangle, FileText, Maximize2, Ruler, User } from "lucide-react";
 import { MediaFormatItem, SectionCategory } from "@/types/mediaPlan";
+import { HumanScaleFigure } from "./HumanScaleFigure";
 import { getSectionStyle } from "@/lib/plan/categoryStyles";
 
 interface SpatialScaleViewProps {
@@ -99,18 +100,14 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
 
   const digitalScale = baseDigitalScale * (scaleMode === "true" ? zoomFactor : 1);
 
-  const computeCompareBox = (width: number, height: number) => {
-    const maxBox = 140;
-    const ratio = width / height;
-    let w = maxBox;
-    let h = w / ratio;
-    if (h > maxBox) {
-      h = maxBox;
-      w = h * ratio;
-    }
+  /** On-screen size of a format. Shapes too small to see grow evenly, so the ratio stays true. */
+  const shapeSize = (width: number, height: number, unitScale: number, minSide: number) => {
+    const scale = scaleMode === "true" ? unitScale : 140 / Math.max(width, height);
+    const shown = Math.max(scale, minSide / Math.min(width, height));
     return {
-      drawW: Math.max(20, Math.round(w)),
-      drawH: Math.max(16, Math.round(h)),
+      drawW: Math.round(width * shown),
+      drawH: Math.round(height * shown),
+      isClamped: shown > scale,
     };
   };
 
@@ -267,15 +264,7 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
                       style={{ height: `${Math.max(48, humanHeightPx)}px` }}
                       title="175 cm (1750 mm) human reference"
                     >
-                      <svg
-                        viewBox="0 0 60 175"
-                        className="h-full w-auto text-[#173537]/75"
-                        fill="currentColor"
-                        aria-label="175 cm human scale reference"
-                      >
-                        <circle cx="30" cy="14" r="10" />
-                        <path d="M18 30 C14 30 11 34 11 40 L11 86 L18 86 L18 52 L21 52 L21 168 L28 168 L28 102 L32 102 L32 168 L39 168 L39 52 L42 52 L42 86 L49 86 L49 40 C49 34 46 30 42 30 Z" />
-                      </svg>
+                      <HumanScaleFigure className="h-full w-auto text-[#4A6062]" />
                     </div>
                     <div className="text-center">
                       <div className="text-[10px] font-bold text-[#173537]">Human</div>
@@ -303,18 +292,7 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
 
                 {physicalFormats.map((fmt) => {
                   const style = getSectionStyle(fmt.sectionCategory);
-                  const rawW =
-                    scaleMode === "true"
-                      ? Math.round(fmt.width * pxPerMm)
-                      : computeCompareBox(fmt.width, fmt.height).drawW;
-                  const rawH =
-                    scaleMode === "true"
-                      ? Math.round(fmt.height * pxPerMm)
-                      : computeCompareBox(fmt.width, fmt.height).drawH;
-
-                  const drawW = Math.max(12, rawW);
-                  const drawH = Math.max(12, rawH);
-                  const isClamped = rawW < 12 || rawH < 12;
+                  const { drawW, drawH, isClamped } = shapeSize(fmt.width, fmt.height, pxPerMm, 12);
                   const bleedPadPx =
                     fmt.bleedMm > 0
                       ? Math.min(8, Math.max(2, Math.round(fmt.bleedMm * pxPerMm)))
@@ -336,15 +314,9 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
                         style={bleedPadPx > 0 ? { padding: `${bleedPadPx}px` } : undefined}
                       >
                         <div
-                          className={`border ${style.scaleBorder} ${style.scaleFill} relative flex items-center justify-center overflow-hidden shadow-xs group-hover:shadow-md`}
+                          className={`border ${style.scaleBorder} ${style.scaleFill} relative overflow-hidden shadow-xs group-hover:shadow-md`}
                           style={{ width: `${drawW}px`, height: `${drawH}px` }}
-                        >
-                          {drawW >= 42 && drawH >= 24 && (
-                            <span className="text-[10px] font-bold text-[#191A1C]/80 px-1 text-center">
-                              {fmt.ratioLabel}
-                            </span>
-                          )}
-                        </div>
+                        />
                       </div>
 
                       <div className="max-w-[140px] text-center">
@@ -394,17 +366,7 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
               <div className="flex flex-wrap items-end gap-6 sm:gap-8 min-h-[170px]">
                 {digitalFormats.map((fmt) => {
                   const style = getSectionStyle(fmt.sectionCategory);
-                  const rawW =
-                    scaleMode === "true"
-                      ? Math.round(fmt.width * digitalScale)
-                      : computeCompareBox(fmt.width, fmt.height).drawW;
-                  const rawH =
-                    scaleMode === "true"
-                      ? Math.round(fmt.height * digitalScale)
-                      : computeCompareBox(fmt.width, fmt.height).drawH;
-
-                  const drawW = Math.max(16, rawW);
-                  const drawH = Math.max(12, rawH);
+                  const { drawW, drawH } = shapeSize(fmt.width, fmt.height, digitalScale, 8);
 
                   return (
                     <button

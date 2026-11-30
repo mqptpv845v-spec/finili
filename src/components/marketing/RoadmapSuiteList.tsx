@@ -81,9 +81,6 @@ export function RoadmapSuiteList({
                         >
                           {mod.badge}
                         </span>
-                        <span className="px-2.5 py-1 text-[11px] font-medium border border-[#191A1C]/20 text-[#191A1C]/80 bg-white">
-                          {mod.tierTag}
-                        </span>
                       </div>
                       <p className="text-body text-[#191A1C]/80 max-w-3xl text-left">
                         {mod.tagline}
@@ -99,7 +96,7 @@ export function RoadmapSuiteList({
                       ) : (
                         <span className="inline-flex items-center gap-2 text-ui font-semibold text-[#191A1C]">
                           <span>Read more</span>
-                          <ArrowRight className="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1" />
+                          <ArrowRight className="w-4 h-4" />
                         </span>
                       )}
                     </div>
@@ -129,9 +126,6 @@ export function RoadmapSuiteList({
                       <h3 className="h3 text-[#191A1C]/35">{mod.name}</h3>
                       <span className="px-2.5 py-1 text-[11px] font-semibold bg-black/[0.04] text-[#191A1C]/45 border border-black/[0.06]">
                         {mod.badge}
-                      </span>
-                      <span className="px-2.5 py-1 text-[11px] font-medium text-[#191A1C]/40 border border-black/[0.06]">
-                        {mod.tierTag}
                       </span>
                     </div>
                     <p className="text-body text-[#191A1C]/45 max-w-3xl text-left">

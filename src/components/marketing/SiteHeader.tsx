@@ -23,7 +23,7 @@ export function SiteHeader({ activePath = "/" }: SiteHeaderProps) {
 
         <nav className="flex items-center gap-4 sm:gap-7 text-body font-medium text-[#191A1C]">
           <Link href="/#roadmap" className="hover:opacity-60 transition-opacity hidden sm:inline">
-            Roadmap
+            Tools
           </Link>
           <Link
             href="/products/plan"

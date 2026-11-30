@@ -1378,10 +1378,6 @@ function buildAIDocumentFromResult(
   const formats = Array.isArray(data.formats) ? data.formats : [];
   const warningCount = formats.filter((f) => Boolean(f.parseWarning)).length;
   const enrichedCount = formats.filter((f) => Boolean(f.matchedSpecId)).length;
-  const engineLabel =
-    data.provider && data.model
-      ? `Multi-Agent (${data.provider} · ${data.model})`
-      : `Multi-Agent (${data.model || "gemini"})`;
 
   return {
     ...localPlan,
@@ -1403,7 +1399,7 @@ function buildAIDocumentFromResult(
       parsedCount: formats.length,
       enrichedCount,
       warningCount,
-      detectedColumns: { engine: engineLabel },
+      detectedColumns: localPlan.parseReport?.detectedColumns || {},
       parseMethod: "ai-multi-agent",
       aiProvider: data.provider,
       aiModel: data.model,
@@ -1545,8 +1541,8 @@ export async function parseMediaPlanHybrid(input: {
   sanitized: SanitizedWorkbookPayload;
 }> {
   input.onProgress?.({
-    title: "Scrubbing prices & contacts locally...",
-    subtitle: "Zero-leak privacy shield active in your browser",
+    title: "Reading the spreadsheet",
+    subtitle: "Prices stay in the browser",
     progress: 12,
   });
 
@@ -1583,11 +1579,6 @@ export async function parseMediaPlanHybrid(input: {
   const report = aiEnhancedPlan.parseReport;
   if (report) {
     const notices: string[] = [];
-    if (report.aiFallbackReason && !report.aiFallbackReason.includes("unavailable")) {
-      notices.push(
-        `The AI reader could not finish (${report.aiFallbackReason}), so this plan was built with the fast local reader.`
-      );
-    }
     const skipped = report.sheetsScanned.filter((name) => !report.sheetsUsed.includes(name));
     if (skipped.length > 0) {
       notices.push(

@@ -4,11 +4,13 @@ import React, { useState } from "react";
 import { AlertTriangle, Check, FileDown, Film, Volume2 } from "lucide-react";
 import { MediaFormatItem } from "@/types/mediaPlan";
 import { isIdmlEligible } from "@/lib/plan/idmlGenerator";
-import { idmlTemplateSummary, idmlTemplateSpec } from "@/lib/plan/formatHelpers";
+import { idmlTemplateSummary, idmlTemplateSpec, showsAspectRatio } from "@/lib/plan/formatHelpers";
 import { getSectionStyle, getTagBadgeStyle } from "@/lib/plan/categoryStyles";
 
 interface FormatCardItemProps {
   format: MediaFormatItem;
+  /** Formats in the same channel, so previews share one scale. */
+  sectionFormats?: MediaFormatItem[];
   groupCount?: number;
   onSelect?: (id: string) => void;
   onDownloadIdml?: (format: MediaFormatItem) => void;
@@ -16,10 +18,36 @@ interface FormatCardItemProps {
   onOpenTemplate?: (id: string) => void;
 }
 
-function CardSpatialPreview({ format }: { format: MediaFormatItem }) {
+const PREVIEW_MAX_W = 160;
+const PREVIEW_MAX_H = 112;
+
+function previewPixelsPerUnit(format: MediaFormatItem, sectionFormats: MediaFormatItem[]): number {
+  const peers = sectionFormats.filter(
+    (item) => item.unit === format.unit && item.width > 0 && item.height > 0
+  );
+  const maxW = Math.max(format.width, ...peers.map((item) => item.width));
+  const maxH = Math.max(format.height, ...peers.map((item) => item.height));
+  if (maxW <= 0 || maxH <= 0) return 0;
+  return Math.min(PREVIEW_MAX_W / maxW, PREVIEW_MAX_H / maxH);
+}
+
+function sectionMixesUnits(sectionFormats: MediaFormatItem[]): boolean {
+  const units = new Set(
+    sectionFormats.filter((item) => item.width > 0 && item.height > 0).map((item) => item.unit)
+  );
+  return units.size > 1;
+}
+
+function CardSpatialPreview({
+  format,
+  sectionFormats,
+}: {
+  format: MediaFormatItem;
+  sectionFormats: MediaFormatItem[];
+}) {
   if (format.categoryTag === "Audio") {
     return (
-      <div className="w-full h-24 bg-[#A7F3CF]/25 border border-[#149B63]/30 flex flex-col items-center justify-center gap-1.5 text-[#0E3B2A]">
+      <div className="w-full h-36 bg-[#A7F3CF]/25 border border-[#149B63]/30 flex flex-col items-center justify-center gap-1.5 text-[#0E3B2A]">
         <div className="w-10 h-10 bg-white border border-[#149B63]/35 flex items-center justify-center">
           <Volume2 className="w-4 h-4" />
         </div>
@@ -34,7 +62,7 @@ function CardSpatialPreview({ format }: { format: MediaFormatItem }) {
   if (!hasDims) {
     if (format.categoryTag === "Video") {
       return (
-        <div className="w-full h-24 bg-[#FFC8B4]/25 border border-[#C94420]/30 flex flex-col items-center justify-center gap-1.5 text-[#5C1C0C]">
+        <div className="w-full h-36 bg-[#FFC8B4]/25 border border-[#C94420]/30 flex flex-col items-center justify-center gap-1.5 text-[#5C1C0C]">
           <div className="w-10 h-10 bg-white border border-[#C94420]/35 flex items-center justify-center">
             <Film className="w-4 h-4" />
           </div>
@@ -46,7 +74,7 @@ function CardSpatialPreview({ format }: { format: MediaFormatItem }) {
     }
 
     return (
-      <div className="w-full h-24 bg-[#F7F7F7] border border-black/[0.06] flex flex-col items-center justify-center gap-1 text-black/45">
+      <div className="w-full h-36 bg-[#F7F7F7] border border-black/[0.06] flex flex-col items-center justify-center gap-1 text-black/45">
         <div className="w-9 h-9 border border-dashed border-black/30 flex items-center justify-center text-[11px] font-bold">
           ?
         </div>
@@ -55,40 +83,43 @@ function CardSpatialPreview({ format }: { format: MediaFormatItem }) {
     );
   }
 
-  const maxBoxW = 152;
-  const maxBoxH = 72;
-  const ratio = format.width / format.height;
-
-  let drawW = maxBoxW;
-  let drawH = drawW / ratio;
-  if (drawH > maxBoxH) {
-    drawH = maxBoxH;
-    drawW = drawH * ratio;
-  }
-
-  drawW = Math.max(18, Math.round(drawW));
-  drawH = Math.max(14, Math.round(drawH));
+  const scale = previewPixelsPerUnit(format, sectionFormats);
+  // Tiny formats grow evenly to a 4 px short side so their shape stays true.
+  const fitScale = Math.min(PREVIEW_MAX_W / format.width, PREVIEW_MAX_H / format.height);
+  const minScale = Math.min(4 / Math.min(format.width, format.height), fitScale);
+  const shapeScale = Math.max(scale, minScale);
+  const drawW = Math.round(format.width * shapeScale);
+  const drawH = Math.round(format.height * shapeScale);
+  const showRatio = showsAspectRatio(format) && drawW >= 44 && drawH >= 28;
+  const showUnit = sectionMixesUnits(sectionFormats);
 
   const tintClass = getSectionStyle(format.sectionCategory).cardTint;
   const hasBleed = format.unit === "mm" && format.bleedMm > 0;
 
   return (
-    <div className="w-full h-24 bg-[#F7F7F7] border border-black/[0.05] relative flex items-center justify-center p-2 overflow-hidden">
+    <div className="w-full h-36 bg-[#F7F7F7] border border-black/[0.05] relative flex items-center justify-center p-3 overflow-hidden">
+      {showUnit && (
+        <span className="absolute top-2 left-2 text-[11px] font-medium text-[#191A1C]/45">
+          {format.unit}
+        </span>
+      )}
       <div
-        className={`relative flex items-center justify-center transition-transform duration-300 group-hover:scale-[1.03] ${
+        className={`relative flex items-center justify-center ${
           hasBleed ? "p-[3px] border border-dashed border-[#520037]/45 bg-[#FFADEB]/15" : ""
         }`}
         style={{
-          width: `${drawW + (hasBleed ? 6 : 0)}px`,
-          height: `${drawH + (hasBleed ? 6 : 0)}px`,
+          width: `${drawW + (hasBleed ? 8 : 0)}px`,
+          height: `${drawH + (hasBleed ? 8 : 0)}px`,
         }}
       >
         <div
           className={`w-full h-full border ${tintClass} flex items-center justify-center bg-white relative overflow-hidden`}
         >
-          <span className="text-[9px] font-bold text-[#191A1C]/80 px-1 truncate">
-            {format.ratioLabel}
-          </span>
+          {showRatio && (
+            <span className="text-[11px] font-semibold text-[#191A1C]/80 px-1 truncate">
+              {format.ratioLabel}
+            </span>
+          )}
         </div>
       </div>
     </div>
@@ -97,11 +128,13 @@ function CardSpatialPreview({ format }: { format: MediaFormatItem }) {
 
 export function FormatCardItem({
   format,
+  sectionFormats,
   groupCount = 1,
   onSelect,
   onDownloadIdml,
   onOpenTemplate,
 }: FormatCardItemProps) {
+  const peers = sectionFormats && sectionFormats.length > 0 ? sectionFormats : [format];
   const [downloaded, setDownloaded] = useState(false);
   const tagStyle = getTagBadgeStyle(format.categoryTag);
   const needsAttention =
@@ -129,11 +162,11 @@ export function FormatCardItem({
           onSelect?.(format.id);
         }
       }}
-      className="w-full bg-white border border-black/[0.09] hover:border-black/35 text-[#191A1C] flex flex-col justify-between cursor-pointer group transition-all hover:shadow-sm relative overflow-hidden scroll-mt-24 text-left"
+      className="w-full bg-white border border-black/[0.09] hover:border-black/35 text-[#191A1C] flex flex-col justify-between cursor-pointer group transition-colors relative overflow-hidden scroll-mt-24 text-left"
     >
       <div className="p-4 flex flex-col justify-between gap-3.5 flex-1">
         {/* 1. Proportional Visual Preview */}
-        <CardSpatialPreview format={format} />
+        <CardSpatialPreview format={format} sectionFormats={peers} />
 
         {/* 2. Format Title & Publisher + Category Badge */}
         <div className="flex flex-col gap-1 min-w-0">

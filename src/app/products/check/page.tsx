@@ -23,7 +23,7 @@ const VALIDATIONS = [
     number: "02",
     title: "Right print colors",
     detail:
-      "Spots accidental RGB images, wrong ICC color profiles, and heavy ink levels before your artwork goes to press.",
+      "Spots RGB images and colors that will not print, before the file goes to press.",
   },
   {
     number: "03",
@@ -129,21 +129,21 @@ export default function FinaliCheckProductPage() {
               <li className="flex items-center justify-between gap-2 text-emerald-900">
                 <span className="inline-flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
-                  <span>Color profile: ISOnewspaper26v4</span>
+                  <span>Colors match the newspaper</span>
                 </span>
                 <span className="font-bold">Good</span>
               </li>
               <li className="flex items-center justify-between gap-2 text-emerald-900">
                 <span className="inline-flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
-                  <span>High-res images (300+ dpi) &amp; fonts included</span>
+                  <span>Images are sharp enough to print, and fonts are included</span>
                 </span>
                 <span className="font-bold">Good</span>
               </li>
             </ul>
 
             <div className="pt-3 border-t border-black/10 text-[12px] text-black/65">
-              Checked against Dagens Nyheter print guidelines in 1.4 seconds.
+              Checked against Dagens Nyheter print guidelines.
             </div>
           </div>
 
@@ -208,7 +208,7 @@ export default function FinaliCheckProductPage() {
       <section className="w-full bg-white py-8 sm:py-12 px-0 sm:px-6 md:px-10 flex flex-col gap-8">
         <div className="flex flex-col items-start gap-2 max-w-4xl">
           <h2 className="h2 text-[#191A1C]">
-            Everything checked automatically, in plain language.
+            What gets checked.
           </h2>
         </div>
 

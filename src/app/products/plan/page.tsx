@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { CropFrame, CropSeam } from "@/components/CropFrame";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
@@ -101,10 +101,6 @@ export default function FinaliPlanProductPage() {
               <span className="text-[11px] font-bold text-black/60">
                 Before · The usual agency spreadsheet
               </span>
-              <span className="inline-flex items-center gap-1 text-[10px] bg-[#FFFFA8] text-[#7C705A] px-2 py-0.5 font-bold">
-                <ShieldCheck className="w-3 h-3" />
-                <span>Prices removed on your device</span>
-              </span>
             </div>
 
             <div className="overflow-x-auto border border-black/10 text-[11px]">
@@ -145,8 +141,8 @@ export default function FinaliPlanProductPage() {
             </div>
 
             <p className="text-[12px] text-black/65">
-              Missing sizes, mixed languages, and confidential prices, all cleaned up
-              automatically in your browser before anything is processed.
+              Missing sizes, mixed dates, and prices in the same sheet. The prices are left out
+              of the plan you share.
             </p>
           </div>
 
@@ -155,9 +151,6 @@ export default function FinaliPlanProductPage() {
             <div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-bold text-[#84CCEF]">
                 After · Clean Finali Plan cards
-              </span>
-              <span className="text-[10px] font-bold bg-[#84CCEF] text-[#173537] px-2 py-0.5">
-                True scale &amp; specs
               </span>
             </div>
 

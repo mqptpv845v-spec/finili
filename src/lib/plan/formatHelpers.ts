@@ -7,6 +7,19 @@ import {
 const MM_TO_PT = 72 / 25.4;
 const PX_PER_MM_AT_300 = 300 / 25.4;
 
+/**
+ * Digital formats are specified as a ratio (9:16, 1:1, 16:9) because the pixel
+ * size is a convention. Print and physical OOH are ordered in millimetres, so
+ * a derived ratio like 1:1.48 is noise next to the real size.
+ */
+export function showsAspectRatio(
+  format: Pick<MediaFormatItem, "unit" | "width" | "height" | "ratioLabel">
+): boolean {
+  if (format.unit !== "px") return false;
+  if (!(format.width > 0) || !(format.height > 0)) return false;
+  return Boolean(format.ratioLabel) && format.ratioLabel !== "TBD";
+}
+
 /** True when a format needs a human follow-up (parse warning or unresolved anomaly). */
 export function formatNeedsAttention(format: MediaFormatItem): boolean {
   return Boolean(format.parseWarning) || Boolean(format.anomaly && !format.anomaly.resolved);
