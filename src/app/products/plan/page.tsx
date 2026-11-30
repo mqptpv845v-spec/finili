@@ -7,9 +7,9 @@ import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { RoadmapSuiteList } from "@/components/marketing/RoadmapSuiteList";
 
 export const metadata: Metadata = {
-  title: "Finali Plan — Coming Q1 2027",
+  title: "Finali Plan | Coming Q1 2027",
   description:
-    "Turn messy Excel media plans into clear visual format cards, a shareable link for your team, and ready-to-use InDesign templates — with budgets removed privately on your device.",
+    "Turn messy Excel media plans into clear visual format cards, a shareable link for your team, and ready-to-use InDesign templates, with budgets removed privately on your device.",
 };
 
 const CAPABILITIES = [
@@ -35,7 +35,7 @@ const CAPABILITIES = [
     number: "04",
     title: "One link for the whole team",
     detail:
-      "Send one clean link to designers, art directors, and freelancers — no login needed, and no more wondering which Excel version is the latest.",
+      "Send one clean link to designers, art directors, and freelancers. No login needed, and no more wondering which Excel version is the latest.",
   },
 ];
 
@@ -56,18 +56,6 @@ export default function FinaliPlanProductPage() {
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Finali</span>
         </Link>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-mono text-[11px] font-semibold px-2.5 py-1 border border-[#191A1C]/20 text-[#191A1C]">
-            Step 1 of 5
-          </span>
-          <span className="font-mono text-[11px] font-semibold px-2.5 py-1 bg-[#173537] text-[#84CCEF]">
-            Coming Q1 2027
-          </span>
-          <span className="font-mono text-[11px] font-semibold px-2.5 py-1 bg-[#FFFFA8] text-[#7C705A]">
-            100% free
-          </span>
-        </div>
 
         <h1 className="h1 text-[#191A1C]">Finali Plan</h1>
 
@@ -110,16 +98,16 @@ export default function FinaliPlanProductPage() {
           {/* Before */}
           <div className="bg-white border border-black/10 p-5 sm:p-6 flex flex-col justify-between gap-4">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-mono font-bold text-black/60">
+              <span className="text-[11px] font-bold text-black/60">
                 Before · The usual agency spreadsheet
               </span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-mono bg-[#FFFFA8] text-[#7C705A] px-2 py-0.5 font-bold">
+              <span className="inline-flex items-center gap-1 text-[10px] bg-[#FFFFA8] text-[#7C705A] px-2 py-0.5 font-bold">
                 <ShieldCheck className="w-3 h-3" />
                 <span>Prices removed on your device</span>
               </span>
             </div>
 
-            <div className="overflow-x-auto border border-black/10 text-[11px] font-mono">
+            <div className="overflow-x-auto border border-black/10 text-[11px]">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-black/[0.04] border-b border-black/10 text-black/70">
@@ -157,7 +145,7 @@ export default function FinaliPlanProductPage() {
             </div>
 
             <p className="text-[12px] text-black/65">
-              Missing sizes, mixed languages, and confidential prices — all cleaned up
+              Missing sizes, mixed languages, and confidential prices, all cleaned up
               automatically in your browser before anything is processed.
             </p>
           </div>
@@ -165,10 +153,10 @@ export default function FinaliPlanProductPage() {
           {/* After */}
           <div className="bg-[#173537] text-[#84CCEF] p-5 sm:p-6 flex flex-col justify-between gap-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-mono font-bold text-[#84CCEF]">
+              <span className="text-[11px] font-bold text-[#84CCEF]">
                 After · Clean Finali Plan cards
               </span>
-              <span className="text-[10px] font-mono font-bold bg-[#84CCEF] text-[#173537] px-2 py-0.5">
+              <span className="text-[10px] font-bold bg-[#84CCEF] text-[#173537] px-2 py-0.5">
                 True scale &amp; specs
               </span>
             </div>
@@ -177,42 +165,42 @@ export default function FinaliPlanProductPage() {
               <div className="bg-white text-black p-3 flex flex-col justify-between gap-2">
                 <div className="h-1 bg-[#84CCEF] -mx-3 -mt-3" />
                 <div className="h-16 bg-[#FAFAFA] border border-black/10 flex items-center justify-center p-2">
-                  <div className="w-8 h-12 border border-black bg-[#84CCEF]/25 flex items-center justify-center text-[8px] font-mono font-bold">
+                  <div className="w-8 h-12 border border-black bg-[#84CCEF]/25 flex items-center justify-center text-[8px] font-bold">
                     1:1.48
                   </div>
                 </div>
                 <div>
                   <div className="text-[9px] font-bold text-black/60">JCDecaux · OOH</div>
                   <div className="text-[11px] font-bold leading-tight">Eurosize Classic</div>
-                  <div className="text-[10px] font-mono mt-0.5">1185 × 1750 mm · +5 mm</div>
+                  <div className="text-[10px] mt-0.5">1185 × 1750 mm · +5 mm</div>
                 </div>
               </div>
 
               <div className="bg-white text-black p-3 flex flex-col justify-between gap-2">
                 <div className="h-1 bg-[#191A1C] -mx-3 -mt-3" />
                 <div className="h-16 bg-[#FAFAFA] border border-black/10 flex items-center justify-center p-2">
-                  <div className="w-7 h-10 border border-black bg-black/5 flex items-center justify-center text-[8px] font-mono font-bold">
+                  <div className="w-7 h-10 border border-black bg-black/5 flex items-center justify-center text-[8px] font-bold">
                     1:1.45
                   </div>
                 </div>
                 <div>
                   <div className="text-[9px] font-bold text-black/60">DN · Print</div>
                   <div className="text-[11px] font-bold leading-tight">Full Page Tabloid</div>
-                  <div className="text-[10px] font-mono mt-0.5">252 × 365 mm · 0 mm</div>
+                  <div className="text-[10px] mt-0.5">252 × 365 mm · 0 mm</div>
                 </div>
               </div>
 
               <div className="bg-white text-black p-3 flex flex-col justify-between gap-2">
                 <div className="h-1 bg-[#FFFFA8] -mx-3 -mt-3" />
                 <div className="h-16 bg-[#FAFAFA] border border-black/10 flex items-center justify-center p-2">
-                  <div className="w-6 h-11 border border-black bg-[#FFFFA8]/50 flex items-center justify-center text-[8px] font-mono font-bold">
+                  <div className="w-6 h-11 border border-black bg-[#FFFFA8]/50 flex items-center justify-center text-[8px] font-bold">
                     9:16
                   </div>
                 </div>
                 <div>
                   <div className="text-[9px] font-bold text-black/60">Meta · SoMe</div>
                   <div className="text-[11px] font-bold leading-tight">IG Story 9:16</div>
-                  <div className="text-[10px] font-mono mt-0.5">1080 × 1920 px</div>
+                  <div className="text-[10px] mt-0.5">1080 × 1920 px</div>
                 </div>
               </div>
             </div>
@@ -241,7 +229,7 @@ export default function FinaliPlanProductPage() {
               key={cap.number}
               className="border border-[#191A1C]/15 bg-white p-6 sm:p-8 flex flex-col gap-3"
             >
-              <span className="font-mono text-[12px] font-semibold text-[#173537] bg-[#84CCEF] px-2 py-0.5 self-start">
+              <span className="text-[12px] font-semibold text-[#173537] bg-[#84CCEF] px-2 py-0.5 self-start">
                 {cap.number}
               </span>
               <h3 className="h4 text-[#191A1C]">{cap.title}</h3>
@@ -261,7 +249,7 @@ export default function FinaliPlanProductPage() {
           </h2>
           <p className="text-body text-[#84CCEF]/90">
             Everything you organize in Finali Plan carries straight over to Finali Check in Q2
-            2027 — so checking your finished PDFs takes just a few seconds.
+            2027, so checking your finished PDFs takes just a few seconds.
           </p>
         </div>
 

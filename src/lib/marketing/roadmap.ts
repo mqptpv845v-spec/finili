@@ -51,7 +51,7 @@ export const FINALI_MODULES: RoadmapModule[] = [
     href: null,
     accent: "muted",
     tagline:
-      "A clean place for clients to review artwork and give clear, timestamped approval — so everyone knows which file was signed off.",
+      "A clean place for clients to review artwork and give clear, timestamped approval, so everyone knows which file was signed off.",
   },
   {
     slug: "route",

@@ -26,10 +26,6 @@ export function SiteFooter() {
             Simple, thoughtful tools that take the stress out of campaign production. Built by
             agency people in Stockholm.
           </p>
-          <div className="flex items-center gap-2 text-[0.75rem] text-[#FFFE7D]/80 mt-1 font-mono">
-            <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#FFFE7D]" />
-            <span>Finali · Launching Q1 2027</span>
-          </div>
         </div>
 
         <div className="flex flex-col gap-2.5">
@@ -39,13 +35,13 @@ export function SiteFooter() {
               href="/products/plan"
               className="hover:text-[#FFFE7D] hover:underline transition-all"
             >
-              Finali Plan (Q1 2027)
+              Finali Plan
             </Link>
             <Link
               href="/products/check"
               className="hover:text-[#FFFE7D] hover:underline transition-all"
             >
-              Finali Check (Q2 2027)
+              Finali Check
             </Link>
             <Link
               href="/#roadmap"

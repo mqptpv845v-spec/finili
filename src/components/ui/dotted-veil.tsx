@@ -392,9 +392,9 @@ export function ShaderBackground({ className, colors }: ShaderBackgroundProps) {
     let mouseX = 0;
     let mouseY = 0;
     let cursorPresence = 0;
-    let pointerKnown = false;
-    let pointerClientX = 0;
-    let pointerClientY = 0;
+    const pointerKnown = false;
+    const pointerClientX = 0;
+    const pointerClientY = 0;
     let bounds = canvas.getBoundingClientRect();
     let raf = 0;
     let lastNow: number | null = null;
@@ -449,20 +449,6 @@ export function ShaderBackground({ className, colors }: ShaderBackgroundProps) {
       targetX = nextX;
       targetY = nextY;
       targetPresence = 1;
-      requestRender();
-    };
-
-    const onPointerMove = (event: PointerEvent) => {
-      pointerKnown = true;
-      pointerClientX = event.clientX;
-      pointerClientY = event.clientY;
-      bounds = canvas.getBoundingClientRect();
-      updatePointerTarget();
-    };
-
-    const onPointerLeave = () => {
-      pointerKnown = false;
-      targetPresence = 0;
       requestRender();
     };
 

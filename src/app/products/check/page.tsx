@@ -7,9 +7,9 @@ import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { RoadmapSuiteList } from "@/components/marketing/RoadmapSuiteList";
 
 export const metadata: Metadata = {
-  title: "Finali Check — Coming Q2 2027",
+  title: "Finali Check",
   description:
-    "Drag in your finished PDFs and get a clear green or red answer right away — checking bleed, print colors, image quality, and publisher sizes before you send.",
+    "Drag in your finished PDFs and get a clear green or red answer right away, checking bleed, print colors, image quality, and publisher sizes before you send.",
 };
 
 const VALIDATIONS = [
@@ -57,23 +57,11 @@ export default function FinaliCheckProductPage() {
           <span>Back to Finali</span>
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-mono text-[11px] font-semibold px-2.5 py-1 border border-[#191A1C]/20 text-[#191A1C]">
-            Step 2 of 5
-          </span>
-          <span className="font-mono text-[11px] font-semibold px-2.5 py-1 bg-[#520037] text-[#FFADEB]">
-            Coming Q2 2027
-          </span>
-          <span className="font-mono text-[11px] font-semibold px-2.5 py-1 border border-[#520037]/25 text-[#520037] bg-[#FFADEB]/30">
-            Simple PDF check
-          </span>
-        </div>
-
         <h1 className="h1 text-[#191A1C]">Finali Check</h1>
 
         <p className="text-lead text-[#191A1C]/85 max-w-4xl">
           Take the last-minute worry out of sending files to print. Drag in your finished PDFs and
-          get a clear green or red answer right away — checking bleed, color profiles, image
+          get a clear green or red answer right away, checking bleed, color profiles, image
           quality, and publisher sizes for you.
         </p>
 
@@ -111,19 +99,19 @@ export default function FinaliCheckProductPage() {
           <div className="bg-white border border-[#191A1C]/15 p-5 sm:p-7 flex flex-col justify-between gap-5">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-black/10">
               <div>
-                <span className="font-mono text-[10px] text-black/55 block">
+                <span className="text-[10px] text-black/55 block">
                   Dagens Nyheter · Print tabloid
                 </span>
-                <span className="font-mono text-[13px] font-bold text-[#191A1C]">
+                <span className="text-[13px] font-bold text-[#191A1C]">
                   DN_Helsida_Campaign_v3.pdf
                 </span>
               </div>
-              <span className="px-3 py-1 bg-emerald-700 text-white font-mono text-[11px] font-bold">
+              <span className="px-3 py-1 bg-emerald-700 text-white text-[11px] font-bold">
                 Green · Ready to send
               </span>
             </div>
 
-            <ul className="flex flex-col gap-2.5 font-mono text-[12px]">
+            <ul className="flex flex-col gap-2.5 text-[12px]">
               <li className="flex items-center justify-between gap-2 text-emerald-900">
                 <span className="inline-flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700" />
@@ -163,19 +151,19 @@ export default function FinaliCheckProductPage() {
           <div className="bg-[#520037] text-[#FFADEB] p-5 sm:p-7 flex flex-col justify-between gap-5">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#FFADEB]/20">
               <div>
-                <span className="font-mono text-[10px] text-[#FFADEB]/75 block">
+                <span className="text-[10px] text-[#FFADEB]/75 block">
                   JCDecaux · Eurosize Classic (1185 × 1750 mm)
                 </span>
-                <span className="font-mono text-[13px] font-bold text-white">
+                <span className="text-[13px] font-bold text-white">
                   OOH_Eurosize_Final.pdf
                 </span>
               </div>
-              <span className="px-3 py-1 bg-[#FFADEB] text-[#520037] font-mono text-[11px] font-bold">
+              <span className="px-3 py-1 bg-[#FFADEB] text-[#520037] text-[11px] font-bold">
                 Red · 2 small things to fix
               </span>
             </div>
 
-            <ul className="flex flex-col gap-2.5 font-mono text-[12px]">
+            <ul className="flex flex-col gap-2.5 text-[12px]">
               <li className="flex items-center justify-between gap-2 text-[#FFADEB]/85">
                 <span className="inline-flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0 text-[#84CCEF]" />
@@ -207,7 +195,7 @@ export default function FinaliCheckProductPage() {
             </ul>
 
             <div className="pt-3 border-t border-[#FFADEB]/20 text-[12px] text-[#FFADEB]/85">
-              Clear, plain-language pointers show you exactly what to adjust — no surprise calls
+              Clear, plain-language pointers show you exactly what to adjust, with no surprise calls
               from the printer.
             </div>
           </div>
@@ -230,7 +218,7 @@ export default function FinaliCheckProductPage() {
               key={item.number}
               className="border border-[#191A1C]/15 bg-white p-6 sm:p-8 flex flex-col gap-3"
             >
-              <span className="font-mono text-[12px] font-semibold text-[#520037] bg-[#FFADEB] px-2 py-0.5 self-start">
+              <span className="text-[12px] font-semibold text-[#520037] bg-[#FFADEB] px-2 py-0.5 self-start">
                 {item.number}
               </span>
               <h3 className="h4 text-[#191A1C]">{item.title}</h3>
@@ -247,7 +235,7 @@ export default function FinaliCheckProductPage() {
         <div className="flex flex-col gap-3 max-w-3xl">
           <h2 className="h2 text-white">Calm Friday afternoons. Confident deliveries.</h2>
           <p className="text-body text-[#FFADEB]/90">
-            Finali Check works straight in your browser with no heavy plugins to install — helping
+            Finali Check works straight in your browser with no heavy plugins to install, helping
             your team catch small file issues before they turn into expensive reprints.
           </p>
         </div>
@@ -268,7 +256,7 @@ export default function FinaliCheckProductPage() {
           activeSlug="check"
           id="suite"
           heading="Where Finali Check fits in."
-          intro="Finali Check is step two — checking the finished files you planned in Finali Plan."
+          intro="Finali Check is step two, checking the finished files you planned in Finali Plan."
           surface="light"
         />
       </CropFrame>

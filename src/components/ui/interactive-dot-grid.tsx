@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useCallback } from "react";
+import React, { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 export interface InteractiveDotGridProps {
@@ -80,7 +80,6 @@ export function InteractiveDotGrid({
 
     // Smooth activity factor (0 = fully faded / idle, 1 = fully active)
     let currentActivity = idleOpacity;
-    let targetActivity = idleOpacity;
 
     // Helper: Parse hex or rgb to [r, g, b]
     const parseColor = (color: string): [number, number, number] => {
@@ -228,8 +227,6 @@ export function InteractiveDotGrid({
     };
 
     const loop = () => {
-      const now = performance.now();
-
       const dx = mouse.x - smoothMouse.x;
       const dy = mouse.y - smoothMouse.y;
       let lagDist = Math.sqrt(dx * dx + dy * dy);

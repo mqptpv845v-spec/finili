@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Finali — Clear media plans & calm campaign production",
+    default: "Finali | Clear media plans & calm campaign production",
     template: "%s | Finali",
   },
   description:
