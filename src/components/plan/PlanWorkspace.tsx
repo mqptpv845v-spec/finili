@@ -29,7 +29,7 @@ import { SpatialScaleView } from "@/components/plan/SpatialScaleView";
 import { PlanSpreadsheetView, type PlanListMode } from "@/components/plan/PlanSpreadsheetView";
 import { SharePlanModal } from "@/components/plan/SharePlanModal";
 import { PlanSummaryView } from "@/components/plan/PlanSummaryView";
-import { PlanTimelineView } from "@/components/plan/PlanTimelineView";
+import { PlanDeadlineView, type DeadlineMode } from "@/components/plan/PlanDeadlineView";
 import { PlanReview } from "@/components/plan/PlanReview";
 import { ImportFeedback } from "@/components/plan/ImportFeedback";
 import { PlanConflictBanner, type PlanConflict } from "@/components/plan/PlanConflictBanner";
@@ -72,6 +72,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
   );
   const [activeTab, setActiveTab] = useState<"plan" | "deadline">("plan");
   const [showScale, setShowScale] = useState(false);
+  const [deadlineMode, setDeadlineMode] = useState<DeadlineMode>("calendar");
   const [listMode, setListMode] = useState<PlanListMode>("all");
   const [selectedFormatId, setSelectedFormatId] = useState<string | null>(null);
   const [editingNewId, setEditingNewId] = useState<string | null>(null);
@@ -1019,8 +1020,10 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 onBackToCards={() => setIsReviewing(false)}
               />
             ) : activeTab === "deadline" ? (
-              <PlanTimelineView
+              <PlanDeadlineView
                 formats={plan.formats}
+                mode={deadlineMode}
+                onModeChange={setDeadlineMode}
                 onSelectFormat={handleSelectFormat}
                 onDownloadIcs={() => downloadPlanIcs(plan)}
               />
