@@ -3,8 +3,9 @@
 import React, { useMemo, useState } from "react";
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import { MediaFormatItem } from "@/types/mediaPlan";
-import { CATEGORY_SECTIONS, getSectionStyle } from "@/lib/plan/categoryStyles";
+import { getSectionStyle } from "@/lib/plan/categoryStyles";
 import { formatDeadlineLabel } from "@/lib/plan/formatHelpers";
+import { SectionFilterBar, type SectionFilter } from "@/components/plan/SectionFilterBar";
 
 interface PlanCalendarViewProps {
   formats: MediaFormatItem[];
@@ -45,13 +46,22 @@ function getIsoWeekNumber(date: Date): number {
 }
 
 export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewProps) {
+  const [filter, setFilter] = useState<SectionFilter>("all");
+
+  // Everything below works on the filtered set, so the counts always describe
+  // what is on screen rather than the whole plan.
+  const visibleFormats = useMemo(
+    () => (filter === "all" ? formats : formats.filter((f) => f.sectionCategory === filter)),
+    [formats, filter]
+  );
+
   const sortedIsos = useMemo(
     () =>
-      formats
+      visibleFormats
         .map((f) => f.deadlineIso)
         .filter((d): d is string => Boolean(d && ISO_DAY.test(d)))
         .sort(),
-    [formats]
+    [visibleFormats]
   );
 
   const earliestIso = sortedIsos[0];
@@ -72,7 +82,7 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
 
   const formatsByIso = useMemo(() => {
     const map = new Map<string, MediaFormatItem[]>();
-    for (const fmt of formats) {
+    for (const fmt of visibleFormats) {
       if (fmt.deadlineIso && ISO_DAY.test(fmt.deadlineIso)) {
         const bucket = map.get(fmt.deadlineIso);
         if (bucket) bucket.push(fmt);
@@ -80,11 +90,11 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
       }
     }
     return map;
-  }, [formats]);
+  }, [visibleFormats]);
 
   const unscheduledFormats = useMemo(
-    () => formats.filter((f) => !f.deadlineIso || !ISO_DAY.test(f.deadlineIso)),
-    [formats]
+    () => visibleFormats.filter((f) => !f.deadlineIso || !ISO_DAY.test(f.deadlineIso)),
+    [visibleFormats]
   );
 
   const weeks = useMemo(() => {
@@ -123,8 +133,8 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
 
   const deliverablesThisMonth = useMemo(() => {
     const prefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-`;
-    return formats.filter((f) => f.deadlineIso?.startsWith(prefix)).length;
-  }, [formats, viewYear, viewMonth]);
+    return visibleFormats.filter((f) => f.deadlineIso?.startsWith(prefix)).length;
+  }, [visibleFormats, viewYear, viewMonth]);
 
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
@@ -192,18 +202,7 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-[11px] text-[#191A1C]">
-          {CATEGORY_SECTIONS.map((sec) => {
-            const hasItems = formats.some((f) => f.sectionCategory === sec.category);
-            if (!hasItems) return null;
-            return (
-              <div key={sec.id} className="flex items-center gap-1.5">
-                <span className={`w-2.5 h-2.5 rounded-full ${sec.dot}`} />
-                <span>{sec.calendarLabel}</span>
-              </div>
-            );
-          })}
-        </div>
+        <SectionFilterBar formats={formats} value={filter} onChange={setFilter} />
       </div>
 
       {/* The busiest day, so the grid's pile-up is stated rather than counted */}

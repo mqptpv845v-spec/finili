@@ -3,9 +3,10 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ChevronDown, ChevronUp, Ruler } from "lucide-react";
+import { Ruler } from "lucide-react";
 import { CropFrame } from "@/components/CropFrame";
 import {
+  DeliveryNote,
   GroupedFormatEntry,
   MediaFormatItem,
   MediaPlanDocument,
@@ -31,6 +32,8 @@ import { PlanSpreadsheetView, type PlanListMode } from "@/components/plan/PlanSp
 import { SharePlanModal } from "@/components/plan/SharePlanModal";
 import { PlanSummaryView } from "@/components/plan/PlanSummaryView";
 import { PlanDeadlineView, type DeadlineMode } from "@/components/plan/PlanDeadlineView";
+import { SectionFilterBar, type SectionFilter } from "@/components/plan/SectionFilterBar";
+import { PlanNotesView } from "@/components/plan/PlanNotesView";
 import { PlanReview } from "@/components/plan/PlanReview";
 import { ImportFeedback } from "@/components/plan/ImportFeedback";
 import { PlanConflictBanner, type PlanConflict } from "@/components/plan/PlanConflictBanner";
@@ -71,15 +74,15 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
   const [viewState, setViewState] = useState<"dropzone" | "loading" | "workspace">(
     initialPlan ? "workspace" : "dropzone"
   );
-  const [activeTab, setActiveTab] = useState<"plan" | "deadline">("plan");
+  const [activeTab, setActiveTab] = useState<"plan" | "calendar" | "notes">("plan");
   const [showScale, setShowScale] = useState(false);
   const [deadlineMode, setDeadlineMode] = useState<DeadlineMode>("calendar");
+  const [sectionFilter, setSectionFilter] = useState<SectionFilter>("all");
   const [listMode, setListMode] = useState<PlanListMode>("all");
   const [selectedFormatId, setSelectedFormatId] = useState<string | null>(null);
   const [editingNewId, setEditingNewId] = useState<string | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
   const [loaderProgress, setLoaderProgress] = useState<number | undefined>(undefined);
-  const [deliveryNotesOpen, setDeliveryNotesOpen] = useState(true);
   const [isReviewing, setIsReviewing] = useState<boolean>(false);
   const [showImportFeedback, setShowImportFeedback] = useState<boolean>(false);
 
@@ -361,6 +364,15 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     if (shareId) setHasUnsavedChanges(true);
   };
 
+  const handleDeliveryNotesChange = (notes: DeliveryNote[]) => {
+    if (!canEdit) return;
+    mutatePlan((prev) => ({
+      ...prev,
+      updatedAt: new Date().toISOString(),
+      deliveryNotes: notes,
+    }));
+  };
+
   const handleSaveMeta = (e?: React.FormEvent) => {
     e?.preventDefault();
     if (!canEdit) return;
@@ -627,8 +639,16 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     [plan.formats]
   );
 
-  const sizeGroups = useMemo(() => groupFormatsBySize(plan.formats), [plan.formats]);
-  const creativeGroups = useMemo(() => groupFormatsByCreative(plan.formats), [plan.formats]);
+  const visibleFormats = useMemo(
+    () =>
+      sectionFilter === "all"
+        ? plan.formats
+        : plan.formats.filter((f) => f.sectionCategory === sectionFilter),
+    [plan.formats, sectionFilter]
+  );
+
+  const sizeGroups = useMemo(() => groupFormatsBySize(visibleFormats), [visibleFormats]);
+  const creativeGroups = useMemo(() => groupFormatsByCreative(visibleFormats), [visibleFormats]);
 
   const firstDeadline = useMemo(() => {
     const dated = plan.formats
@@ -842,7 +862,8 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 {(
                   [
                     { id: "plan", label: "Plan" },
-                    { id: "deadline", label: "Deadline" },
+                    { id: "calendar", label: "Calendar" },
+                    { id: "notes", label: "Notes" },
                   ] as const
                 ).map((tab) => (
                   <button
@@ -973,7 +994,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 )}
 
                 {/* True-scale reference: useful when an artwork needs to be felt, not planned */}
-                {!isReviewing && activeTab !== "deadline" && (
+                {!isReviewing && activeTab === "plan" && (
                   <button
                     type="button"
                     onClick={() => setShowScale((v) => !v)}
@@ -1022,7 +1043,13 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 }}
                 onBackToCards={() => setIsReviewing(false)}
               />
-            ) : activeTab === "deadline" ? (
+            ) : activeTab === "notes" ? (
+              <PlanNotesView
+                notes={plan.deliveryNotes ?? []}
+                canEdit={canEdit}
+                onChange={handleDeliveryNotesChange}
+              />
+            ) : activeTab === "calendar" ? (
               <PlanDeadlineView
                 formats={plan.formats}
                 mode={deadlineMode}
@@ -1033,9 +1060,14 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
             ) : showScale ? (
               <SpatialScaleView formats={plan.formats} onSelectFormat={handleSelectFormat} />
             ) : (
-              <div className="flex flex-col gap-6">
-                <PlanSpreadsheetView
+              <div className="flex flex-col gap-4">
+                <SectionFilterBar
                   formats={plan.formats}
+                  value={sectionFilter}
+                  onChange={setSectionFilter}
+                />
+                <PlanSpreadsheetView
+                  formats={visibleFormats}
                   sizeGroups={sizeGroups}
                   creativeGroups={creativeGroups}
                   mode={listMode}
@@ -1050,58 +1082,6 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                   onAddFormat={handleAddFormat}
                 />
 
-                {/* Collapsible Delivery Notes & Instructions (extracted from sheet footnotes) */}
-                {plan.deliveryNotes && plan.deliveryNotes.length > 0 && (
-                  <section
-                    id="delivery-notes-section"
-                    className="w-full bg-[#F7F7F7] border border-black/[0.08]"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setDeliveryNotesOpen((v) => !v)}
-                      className="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-black/[0.02]"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <h2 className="text-[15px] font-bold text-[#191A1C]">
-                          Delivery Notes &amp; Instructions
-                        </h2>
-                        <span className="text-[11px] font-semibold px-2 py-0.5 bg-white border border-black/10 text-[#191A1C]/70">
-                          {plan.deliveryNotes.length}
-                        </span>
-                      </div>
-                      {deliveryNotesOpen ? (
-                        <ChevronUp className="w-4 h-4 text-black/50" />
-                      ) : (
-                        <ChevronDown className="w-4 h-4 text-black/50" />
-                      )}
-                    </button>
-
-                    {deliveryNotesOpen && (
-                      <div className="px-5 sm:px-6 pb-5 pt-1 grid grid-cols-1 md:grid-cols-2 gap-3 border-t border-black/[0.06]">
-                        {plan.deliveryNotes.map((note) => (
-                          <div
-                            key={note.id}
-                            className="bg-white border border-black/[0.08] p-4 flex flex-col gap-1.5"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <h3 className="text-[13px] font-bold text-[#191A1C]">
-                                {note.title}
-                              </h3>
-                              {note.appliesTo && (
-                                <span className="text-[10px] px-1.5 py-0.5 bg-[#F7F7F7] text-[#191A1C]/70">
-                                  {note.appliesTo}
-                                </span>
-                              )}
-                            </div>
-                            <p className="text-[12.5px] text-[#191A1C]/75 leading-relaxed">
-                              {note.body}
-                            </p>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                )}
               </div>
             )}
 
