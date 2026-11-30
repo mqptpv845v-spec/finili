@@ -1,7 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { get, put } from "@vercel/blob";
+import { isBlobStorageEnabled, readJsonBlob, writeJsonBlob } from "@/lib/plan/blobStorage";
 import {
   MAX_STORED_EDITS,
   MediaPlanDocument,
@@ -14,10 +14,6 @@ import {
 
 const ID_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 const VALID_ID_REGEX = /^[a-z0-9]{6,20}$/;
-
-function isBlobEnabled(): boolean {
-  return Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
-}
 
 function generateShortId(length = 10): string {
   const bytes = randomBytes(length);
@@ -84,14 +80,9 @@ function normalizeSource(source: unknown): PlanEditSource | undefined {
 async function readRecord(id: string): Promise<StoredPlanRecord | null> {
   if (!VALID_ID_REGEX.test(id)) return null;
 
-  if (isBlobEnabled()) {
+  if (isBlobStorageEnabled()) {
     try {
-      const res = await get(getBlobPathname(id), { access: "public" });
-      if (!res || res.statusCode !== 200 || !res.stream) {
-        return null;
-      }
-      const raw = await new Response(res.stream).text();
-      return JSON.parse(raw) as StoredPlanRecord;
+      return await readJsonBlob<StoredPlanRecord>(getBlobPathname(id));
     } catch {
       return null;
     }
@@ -110,26 +101,18 @@ async function writeRecord(id: string, record: StoredPlanRecord): Promise<void> 
     throw new Error("Invalid plan identifier");
   }
 
-  const serialized = JSON.stringify(record);
-
-  if (isBlobEnabled()) {
-    await put(getBlobPathname(id), serialized, {
-      access: "public",
-      addRandomSuffix: false,
-      allowOverwrite: true,
-      contentType: "application/json",
-      cacheControlMaxAge: 60,
-    });
+  if (isBlobStorageEnabled()) {
+    await writeJsonBlob(getBlobPathname(id), record);
     return;
   }
 
   const filePath = getLocalFilePath(id);
   await fs.mkdir(path.dirname(filePath), { recursive: true });
-  await fs.writeFile(filePath, serialized, "utf8");
+  await fs.writeFile(filePath, JSON.stringify(record), "utf8");
 }
 
 export function getStorageMode(): "vercel-blob" | "local-fs" {
-  return isBlobEnabled() ? "vercel-blob" : "local-fs";
+  return isBlobStorageEnabled() ? "vercel-blob" : "local-fs";
 }
 
 export async function createSharedPlan(doc: MediaPlanDocument): Promise<{
