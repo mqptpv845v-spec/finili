@@ -32,7 +32,8 @@ interface SceneProps {
 const SLOT_TONES: Partial<Record<MediaFormatItem["sectionCategory"], SlotTone>> = {
   "Social Media (SoMe)": { fill: "#FFFFA8", stroke: "#7C705A", text: "#4A4232" },
   "Digital Display & High-Impact": { fill: "#FFADEB", stroke: "#520037", text: "#520037" },
-  "Out of Home (OOH & DOOH)": { fill: "#84CCEF", stroke: "#173537", text: "#173537" },
+  "Out of Home (OOH)": { fill: "#84CCEF", stroke: "#173537", text: "#173537" },
+  "Digital Out of Home (DOOH)": { fill: "#D9F0FB", stroke: "#173537", text: "#173537" },
   "Newsprint & Magazines (Print)": { fill: "#C8CCD1", stroke: INK, text: INK },
   Video: { fill: "#FFC8B4", stroke: "#C94420", text: "#5C1C0C" },
 };
@@ -1149,8 +1150,10 @@ function pickScene(format: MediaFormatItem): SceneKind {
       return ratio < 1.25 ? "feed-video" : "player";
     case "Digital Display & High-Impact":
       return isMobileDisplay(format, text, ratio) ? "mobile-web" : "desktop";
-    case "Out of Home (OOH & DOOH)":
-      return format.unit === "mm" ? "outdoor" : "dooh";
+    case "Out of Home (OOH)":
+      return "outdoor";
+    case "Digital Out of Home (DOOH)":
+      return "dooh";
     case "Newsprint & Magazines (Print)":
       if (format.unit !== "mm") return "plain";
       return /magazine|magasin|tidskrift|weekend|\ba4\b/.test(text) || format.bleedMm > 0

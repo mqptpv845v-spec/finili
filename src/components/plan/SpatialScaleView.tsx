@@ -19,7 +19,7 @@ const SCALE_FILTER_TABS: Array<{
   section?: SectionCategory;
 }> = [
   { id: "all", label: "All" },
-  { id: "ooh", label: "OOH & DOOH", section: "Out of Home (OOH & DOOH)" },
+  { id: "ooh", label: "OOH & DOOH", section: "Out of Home (OOH)" },
   { id: "print", label: "Print", section: "Newsprint & Magazines (Print)" },
   { id: "some", label: "SoMe", section: "Social Media (SoMe)" },
   { id: "display", label: "Display", section: "Digital Display & High-Impact" },
@@ -36,7 +36,11 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
   const filteredFormats = useMemo(() => {
     if (filter === "all") return formats;
     if (filter === "ooh") {
-      return formats.filter((f) => f.sectionCategory === "Out of Home (OOH & DOOH)");
+      return formats.filter(
+        (f) =>
+          f.sectionCategory === "Out of Home (OOH)" ||
+          f.sectionCategory === "Digital Out of Home (DOOH)"
+      );
     }
     if (filter === "print") {
       return formats.filter((f) => f.sectionCategory === "Newsprint & Magazines (Print)");
@@ -366,6 +370,9 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
               <div className="flex flex-wrap items-end gap-6 sm:gap-8 min-h-[170px]">
                 {digitalFormats.map((fmt) => {
                   const style = getSectionStyle(fmt.sectionCategory);
+                  // OOH and DOOH share a family colour, so DOOH shapes carry a
+                  // dashed edge to say "screen, not print".
+                  const isDooh = fmt.sectionCategory === "Digital Out of Home (DOOH)";
                   const { drawW, drawH } = shapeSize(fmt.width, fmt.height, digitalScale, 8);
 
                   return (
@@ -376,7 +383,9 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
                       className="group flex flex-col items-center gap-2.5 text-left cursor-pointer shrink-0 focus:outline-none"
                     >
                       <div
-                        className={`border ${style.scaleBorder} ${style.scaleFill} relative flex items-center justify-center overflow-hidden shadow-xs group-hover:shadow-md transition-transform duration-200 group-hover:-translate-y-1`}
+                        className={`border ${
+                          isDooh ? "border-dashed border-[#173537]" : style.scaleBorder
+                        } ${style.scaleFill} relative flex items-center justify-center overflow-hidden shadow-xs group-hover:shadow-md transition-transform duration-200 group-hover:-translate-y-1`}
                         style={{ width: `${drawW}px`, height: `${drawH}px` }}
                       >
                         {drawW >= 42 && drawH >= 24 && (

@@ -23,7 +23,9 @@ const RAW_SPEC_CATALOG: MediaSpecRecord[] = [
 
 function normalizeSpecRecord(raw: MediaSpecRecord): MediaSpecRecord {
   const categoryTag =
-    raw.sectionCategory === "Out of Home (OOH & DOOH)" && raw.categoryTag === "High-Impact"
+    (raw.sectionCategory === "Out of Home (OOH)" ||
+      raw.sectionCategory === "Digital Out of Home (DOOH)") &&
+    raw.categoryTag === "High-Impact"
       ? raw.unit === "px"
         ? "DOOH"
         : "OOH"

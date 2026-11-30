@@ -14,7 +14,8 @@ export type CategoryTag =
 export type SectionCategory =
   | "Social Media (SoMe)"
   | "Digital Display & High-Impact"
-  | "Out of Home (OOH & DOOH)"
+  | "Out of Home (OOH)"
+  | "Digital Out of Home (DOOH)"
   | "Newsprint & Magazines (Print)"
   | "Video"
   | "Audio"
@@ -23,7 +24,8 @@ export type SectionCategory =
 const VALID_SECTION_CATEGORIES = new Set<SectionCategory>([
   "Social Media (SoMe)",
   "Digital Display & High-Impact",
-  "Out of Home (OOH & DOOH)",
+  "Out of Home (OOH)",
+  "Digital Out of Home (DOOH)",
   "Newsprint & Magazines (Print)",
   "Video",
   "Audio",
@@ -34,8 +36,8 @@ const CATEGORY_TAG_TO_SECTION: Record<CategoryTag, SectionCategory> = {
   SoMe: "Social Media (SoMe)",
   Display: "Digital Display & High-Impact",
   "High-Impact": "Digital Display & High-Impact",
-  OOH: "Out of Home (OOH & DOOH)",
-  DOOH: "Out of Home (OOH & DOOH)",
+  OOH: "Out of Home (OOH)",
+  DOOH: "Digital Out of Home (DOOH)",
   Print: "Newsprint & Magazines (Print)",
   Video: "Video",
   Audio: "Audio",
@@ -47,6 +49,10 @@ export function normalizeSectionCategory(
   categoryTag?: CategoryTag,
   hintText?: string
 ): SectionCategory {
+  // Plans imported before OOH and DOOH were split keep the combined name.
+  if (section === "Out of Home (OOH & DOOH)") {
+    return categoryTag === "DOOH" ? "Digital Out of Home (DOOH)" : "Out of Home (OOH)";
+  }
   if (section === "Audio & Video") {
     if (
       categoryTag === "Audio" ||

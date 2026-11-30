@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { GroupedFormatEntry, MediaFormatItem } from "@/types/mediaPlan";
-import { CATEGORY_SECTIONS, getSectionStyle } from "@/lib/plan/categoryStyles";
+import { CATEGORY_GROUPS, getSectionStyle } from "@/lib/plan/categoryStyles";
 import { isIdmlEligible } from "@/lib/plan/idmlGenerator";
 import { formatNeedsAttention, showsAspectRatio } from "@/lib/plan/formatHelpers";
 import { FormatThumbnail } from "@/components/plan/FormatThumbnail";
@@ -117,19 +117,26 @@ export function PlanSpreadsheetView({
 
   const showSourceRow = formats.some((f) => typeof f.sourceRow === "number");
 
+  // OOH and DOOH are separate lists (print vs pixels) but one group, so the
+  // plan reads as one medium while the production difference stays obvious.
   const groups = useMemo(() => {
     const direction = sortAsc ? 1 : -1;
-    return CATEGORY_SECTIONS.map((section, order) => {
-      const rows = formats
-        .filter((f) => f.sectionCategory === section.category)
-        .sort((a, b) => direction * compareFormats(a, b, sortField));
-      const firstDeadline = rows.reduce(
+    return CATEGORY_GROUPS.map((group, order) => {
+      const sections = group.sections.map((section) => ({
+        section,
+        rows: formats
+          .filter((f) => f.sectionCategory === section.category)
+          .sort((a, b) => direction * compareFormats(a, b, sortField)),
+      }));
+      const allRows = sections.flatMap((entry) => entry.rows);
+      const firstDeadline = allRows.reduce(
         (min, f) => ((f.deadlineIso || NO_DATE) < min ? f.deadlineIso || NO_DATE : min),
         NO_DATE
       );
-      return { section, order, rows, firstDeadline };
+      const count = allRows.length;
+      return { group, sections: sections.filter((entry) => entry.rows.length > 0), count, order, firstDeadline };
     })
-      .filter((group) => group.rows.length > 0)
+      .filter((entry) => entry.count > 0)
       .sort((a, b) => a.firstDeadline.localeCompare(b.firstDeadline) || a.order - b.order);
   }, [formats, sortField, sortAsc]);
 
@@ -230,15 +237,16 @@ export function PlanSpreadsheetView({
                 <th className="w-28" aria-label="Template" />
               </tr>
             </thead>
-            {groups.map(({ section, rows }) => {
-              const isCollapsed = collapsed.has(section.id);
+            {groups.map(({ group, sections, count }) => {
+              const isCollapsed = collapsed.has(group.id);
+              const lead = group.sections[0];
               return (
-                <tbody key={section.id}>
+                <tbody key={group.id}>
                   <tr className="border-t border-black/[0.08]">
                     <td colSpan={showSourceRow ? 8 : 7} className="px-3 pt-4 pb-1.5">
                       <button
                         type="button"
-                        onClick={() => toggleGroup(section.id)}
+                        onClick={() => toggleGroup(group.id)}
                         aria-expanded={!isCollapsed}
                         className="inline-flex items-center gap-2 cursor-pointer"
                       >
@@ -247,46 +255,88 @@ export function PlanSpreadsheetView({
                             isCollapsed ? "-rotate-90" : ""
                           }`}
                         />
-                        <span className={`w-[3px] h-3 ${section.stripe}`} aria-hidden="true" />
-                        <span className="font-semibold">{section.title}</span>
-                        <span className="text-[#191A1C]/45">{rows.length}</span>
+                        <span className={`w-[3px] h-3 ${lead.stripe}`} aria-hidden="true" />
+                        <span className="font-semibold">{group.title}</span>
+                        <span className="text-[#191A1C]/45">{count}</span>
+                        {sections.length > 1 && (
+                          <span className="ml-1 flex items-center gap-1" aria-hidden="true">
+                            {sections.map(({ section, rows }) => (
+                              <span
+                                key={section.id}
+                                title={`${section.title}: ${rows.length}`}
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] font-semibold text-[#191A1C]/60 bg-black/[0.035]"
+                              >
+                                <span className={`w-2 h-2 rounded-full ${section.dot}`} />
+                                {section.shortLabel} {rows.length}
+                              </span>
+                            ))}
+                          </span>
+                        )}
                       </button>
                     </td>
                   </tr>
                   {!isCollapsed &&
-                    rows.map((format) => (
-                      <tr key={format.id} {...rowProps(format)}>
-                        {showSourceRow && (
-                          <td
-                            className={`${cell} text-[#191A1C]/45 tabular-nums`}
-                            title={
-                              format.sourceRow
-                                ? `${format.sourceSheet ? `${format.sourceSheet}, ` : ""}row ${format.sourceRow}`
-                                : undefined
-                            }
-                          >
-                            {format.sourceRow ?? ""}
-                          </td>
+                    sections.map(({ section, rows }) => (
+                      <React.Fragment key={section.id}>
+                        {sections.length > 1 && (
+                          <tr className="border-t border-black/[0.04]">
+                            <td
+                              colSpan={showSourceRow ? 8 : 7}
+                              className={`pl-8 pr-3 pt-2.5 pb-1 text-[11px] font-semibold text-[#191A1C]/70`}
+                            >
+                              <span className="inline-flex items-center gap-2">
+                                <span className={`w-2 h-2 rounded-full ${section.dot}`} />
+                                {section.title}
+                                <span className="text-[#191A1C]/40">{rows.length}</span>
+                                {section.id === "dooh" && (
+                                  <span className="text-[10.5px] font-normal text-[#191A1C]/45">
+                                    screens · pixel files
+                                  </span>
+                                )}
+                                {section.id === "ooh" && (
+                                  <span className="text-[10.5px] font-normal text-[#191A1C]/45">
+                                    printed · bleed + safe area
+                                  </span>
+                                )}
+                              </span>
+                            </td>
+                          </tr>
                         )}
-                        <td className={cell}>
-                          <div className="flex items-center gap-2">
-                            <CategoryMarker format={format} />
-                            <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
-                          </div>
-                        </td>
-                        <td className={`${cell} font-medium`}>{format.formatName}</td>
-                        <td className={`${cell} text-[#191A1C]/65`}>{format.publisher}</td>
-                        <td className={cell}>
-                          <SizeCell format={format} note={attentionNote(format)} />
-                        </td>
-                        <td className={`${cell} text-[#191A1C]/65 whitespace-nowrap`}>
-                          {format.unit === "mm" && hasSize(format) ? `${format.bleedMm} mm` : ""}
-                        </td>
-                        <td className={cell}>
-                          <DeadlineCell label={format.deadline} />
-                        </td>
-                        <td className={`${cell} text-right`}>{templateCell(format)}</td>
-                      </tr>
+                        {rows.map((format) => (
+                          <tr key={format.id} {...rowProps(format)}>
+                            {showSourceRow && (
+                              <td
+                                className={`${cell} text-[#191A1C]/45 tabular-nums`}
+                                title={
+                                  format.sourceRow
+                                    ? `${format.sourceSheet ? `${format.sourceSheet}, ` : ""}row ${format.sourceRow}`
+                                    : undefined
+                                }
+                              >
+                                {format.sourceRow ?? ""}
+                              </td>
+                            )}
+                            <td className={cell}>
+                              <div className="flex items-center gap-2">
+                                <CategoryMarker format={format} />
+                                <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
+                              </div>
+                            </td>
+                            <td className={`${cell} font-medium`}>{format.formatName}</td>
+                            <td className={`${cell} text-[#191A1C]/65`}>{format.publisher}</td>
+                            <td className={cell}>
+                              <SizeCell format={format} note={attentionNote(format)} />
+                            </td>
+                            <td className={`${cell} text-[#191A1C]/65 whitespace-nowrap`}>
+                              {format.unit === "mm" && hasSize(format) ? `${format.bleedMm} mm` : ""}
+                            </td>
+                            <td className={cell}>
+                              <DeadlineCell label={format.deadline} />
+                            </td>
+                            <td className={`${cell} text-right`}>{templateCell(format)}</td>
+                          </tr>
+                        ))}
+                      </React.Fragment>
                     ))}
                 </tbody>
               );

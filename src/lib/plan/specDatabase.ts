@@ -127,7 +127,7 @@ export function classifyFormat(input: {
       hay
     )
   ) {
-    return { categoryTag: "DOOH", sectionCategory: "Out of Home (OOH & DOOH)" };
+    return { categoryTag: "DOOH", sectionCategory: "Digital Out of Home (DOOH)" };
   }
 
   // 5. Printed OOH
@@ -137,7 +137,7 @@ export function classifyFormat(input: {
     ) ||
     (input.unit === "mm" && (input.width >= 450 || input.height >= 450))
   ) {
-    return { categoryTag: "OOH", sectionCategory: "Out of Home (OOH & DOOH)" };
+    return { categoryTag: "OOH", sectionCategory: "Out of Home (OOH)" };
   }
 
   // 6. High-Impact
@@ -199,7 +199,7 @@ export function inferDefaultBleedMm(
     return parseFloat(numOnly[1].replace(",", "."));
   }
   if (unit === "px") return 0;
-  if (sectionCategory === "Out of Home (OOH & DOOH)") return 5;
+  if (sectionCategory === "Out of Home (OOH)") return 5;
   if (sectionCategory === "Newsprint & Magazines (Print)") return 3;
   return 3;
 }
@@ -215,6 +215,6 @@ export function inferDefaultSafeMarginMm(
   if (match) {
     return parseFloat(match[1].replace(",", "."));
   }
-  if (sectionCategory === "Out of Home (OOH & DOOH)") return 15;
+  if (sectionCategory === "Out of Home (OOH)") return 15;
   return 5;
 }

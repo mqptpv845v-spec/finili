@@ -1,8 +1,10 @@
 import { CategoryTag, SectionCategory } from "@/types/mediaPlan";
 
 export interface CategorySectionStyle {
-  id: "some" | "display" | "ooh" | "print" | "video" | "audio" | "other";
+  id: "some" | "display" | "ooh" | "dooh" | "print" | "video" | "audio" | "other";
   category: SectionCategory;
+  /** Section group this style belongs to on screen. OOH and DOOH share one. */
+  group?: "ooh-dooh";
   title: string;
   shortLabel: string;
   calendarLabel: string;
@@ -52,10 +54,11 @@ export const CATEGORY_SECTIONS: CategorySectionStyle[] = [
   },
   {
     id: "ooh",
-    category: "Out of Home (OOH & DOOH)",
-    title: "Out of Home",
-    shortLabel: "OOH & DOOH",
-    calendarLabel: "Out of Home",
+    category: "Out of Home (OOH)",
+    group: "ooh-dooh",
+    title: "Printed Out of Home",
+    shortLabel: "OOH",
+    calendarLabel: "Printed OOH",
     stripe: "bg-[#84CCEF]",
     dot: "bg-[#84CCEF] ring-1 ring-[#173537]/20",
     leftBorder: "border-l-[#84CCEF]",
@@ -65,6 +68,25 @@ export const CATEGORY_SECTIONS: CategorySectionStyle[] = [
     scaleBorder: "border-[#173537]",
     scaleFill: "bg-[#84CCEF]/30",
     calendarBar: "bg-[#84CCEF]",
+  },
+  {
+    // Screens are produced like digital: pixel sizes, no bleed, shorter
+    // deadlines. Same family colour as printed OOH, distinct pattern.
+    id: "dooh",
+    category: "Digital Out of Home (DOOH)",
+    group: "ooh-dooh",
+    title: "Digital Out of Home",
+    shortLabel: "DOOH",
+    calendarLabel: "DOOH",
+    stripe: "bg-[#84CCEF] bg-[repeating-linear-gradient(135deg,#84CCEF_0_3px,#173537_3px_5px)]",
+    dot: "bg-[#173537] ring-2 ring-[#84CCEF]",
+    leftBorder: "border-l-[#173537]",
+    activePill: "bg-[#84CCEF] text-[#173537]",
+    hoverRow: "hover:bg-[#84CCEF]/15",
+    cardTint: "bg-[#84CCEF]/20 border-[#173537]/55",
+    scaleBorder: "border-[#173537]",
+    scaleFill: "bg-[#84CCEF]/20",
+    calendarBar: "bg-[#173537]",
   },
   {
     id: "print",
@@ -173,8 +195,8 @@ export const CATEGORY_TAG_BADGES: Record<CategoryTag, CategoryTagBadgeStyle> = {
   },
   DOOH: {
     badgeClass: "bg-[#173537] text-[#84CCEF] border border-[#173537]",
-    leftBorder: "border-l-[#84CCEF]",
-    dotClass: "bg-[#84CCEF]",
+    leftBorder: "border-l-[#173537]",
+    dotClass: "bg-[#173537]",
   },
   Print: {
     badgeClass: "bg-[#191A1C]/10 text-[#191A1C] border border-[#191A1C]/30",
@@ -203,3 +225,33 @@ export function getTagBadgeStyle(categoryTag: CategoryTag | string): CategoryTag
     CATEGORY_TAG_BADGES[categoryTag as CategoryTag] || CATEGORY_TAG_BADGES.Other
   );
 }
+
+export interface CategorySectionGroup {
+  id: string;
+  title: string;
+  /** The section styles that render inside this group, in display order. */
+  sections: CategorySectionStyle[];
+}
+
+/**
+ * How sections are presented. OOH and DOOH are different production jobs
+ * (print vs pixels) but one medium on the plan, so they share a group and
+ * stay visually distinct inside it.
+ */
+export const CATEGORY_GROUPS: CategorySectionGroup[] = [
+  { id: "some", title: "Social Media", sections: CATEGORY_SECTIONS.filter((s) => s.id === "some") },
+  {
+    id: "display",
+    title: "Digital Display",
+    sections: CATEGORY_SECTIONS.filter((s) => s.id === "display"),
+  },
+  {
+    id: "ooh-dooh",
+    title: "Out of Home",
+    sections: CATEGORY_SECTIONS.filter((s) => s.group === "ooh-dooh"),
+  },
+  { id: "print", title: "Print", sections: CATEGORY_SECTIONS.filter((s) => s.id === "print") },
+  { id: "video", title: "Video", sections: CATEGORY_SECTIONS.filter((s) => s.id === "video") },
+  { id: "audio", title: "Audio", sections: CATEGORY_SECTIONS.filter((s) => s.id === "audio") },
+  { id: "other", title: "Other Formats", sections: CATEGORY_SECTIONS.filter((s) => s.id === "other") },
+];

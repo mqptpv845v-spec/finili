@@ -5,7 +5,11 @@ import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-reac
 import { MediaFormatItem } from "@/types/mediaPlan";
 import { getSectionStyle } from "@/lib/plan/categoryStyles";
 import { formatDeadlineLabel } from "@/lib/plan/formatHelpers";
-import { SectionFilterBar, type SectionFilter } from "@/components/plan/SectionFilterBar";
+import {
+  SectionFilterBar,
+  matchesSectionFilter,
+  type SectionFilter,
+} from "@/components/plan/SectionFilterBar";
 
 interface PlanCalendarViewProps {
   formats: MediaFormatItem[];
@@ -51,7 +55,7 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
   // Everything below works on the filtered set, so the counts always describe
   // what is on screen rather than the whole plan.
   const visibleFormats = useMemo(
-    () => (filter === "all" ? formats : formats.filter((f) => f.sectionCategory === filter)),
+    () => (filter === "all" ? formats : formats.filter((f) => matchesSectionFilter(f, filter))),
     [formats, filter]
   );
 

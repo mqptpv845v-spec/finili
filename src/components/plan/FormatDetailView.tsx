@@ -30,7 +30,8 @@ interface FormatDetailViewProps {
 const SECTION_STRIPES: Record<string, string> = {
   "Social Media (SoMe)": "bg-[#FFFFA8]",
   "Digital Display & High-Impact": "bg-[#FFADEB]",
-  "Out of Home (OOH & DOOH)": "bg-[#84CCEF]",
+  "Out of Home (OOH)": "bg-[#84CCEF]",
+  "Digital Out of Home (DOOH)": "bg-[#173537]",
   "Newsprint & Magazines (Print)": "bg-[#F5F5F5]",
   "Other Formats": "bg-black/10",
 };
@@ -38,7 +39,8 @@ const SECTION_STRIPES: Record<string, string> = {
 const SECTION_OPTIONS: SectionCategory[] = [
   "Social Media (SoMe)",
   "Digital Display & High-Impact",
-  "Out of Home (OOH & DOOH)",
+  "Out of Home (OOH)",
+  "Digital Out of Home (DOOH)",
   "Newsprint & Magazines (Print)",
   "Other Formats",
 ];
@@ -132,7 +134,9 @@ export function FormatDetailView({
   const isVertical916 = format.ratioLabel === "9:16";
   const isSocial = format.sectionCategory === "Social Media (SoMe)";
   const isPrint = format.sectionCategory === "Newsprint & Magazines (Print)";
-  const isOOH = format.sectionCategory === "Out of Home (OOH & DOOH)";
+  const isOOH =
+    format.sectionCategory === "Out of Home (OOH)" ||
+    format.sectionCategory === "Digital Out of Home (DOOH)";
   const isDisplay = format.sectionCategory === "Digital Display & High-Impact";
   const isPanorama =
     format.formatName.toLowerCase().includes("panorama") || format.widthRatio > 3;

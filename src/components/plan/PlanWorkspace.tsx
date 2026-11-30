@@ -32,7 +32,11 @@ import { PlanSpreadsheetView, type PlanListMode } from "@/components/plan/PlanSp
 import { SharePlanModal } from "@/components/plan/SharePlanModal";
 import { PlanSummaryView } from "@/components/plan/PlanSummaryView";
 import { PlanDeadlineView, type DeadlineMode } from "@/components/plan/PlanDeadlineView";
-import { SectionFilterBar, type SectionFilter } from "@/components/plan/SectionFilterBar";
+import {
+  SectionFilterBar,
+  matchesSectionFilter,
+  type SectionFilter,
+} from "@/components/plan/SectionFilterBar";
 import { PlanNotesView } from "@/components/plan/PlanNotesView";
 import { PlanReview } from "@/components/plan/PlanReview";
 import { ImportFeedback } from "@/components/plan/ImportFeedback";
@@ -681,7 +685,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     () =>
       sectionFilter === "all"
         ? plan.formats
-        : plan.formats.filter((f) => f.sectionCategory === sectionFilter),
+        : plan.formats.filter((f) => matchesSectionFilter(f, sectionFilter)),
     [plan.formats, sectionFilter]
   );
 

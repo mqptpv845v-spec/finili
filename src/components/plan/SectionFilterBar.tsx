@@ -2,7 +2,7 @@
 
 import React from "react";
 import { MediaFormatItem } from "@/types/mediaPlan";
-import { CATEGORY_SECTIONS } from "@/lib/plan/categoryStyles";
+import { CATEGORY_GROUPS } from "@/lib/plan/categoryStyles";
 
 export type SectionFilter = "all" | string;
 
@@ -12,21 +12,32 @@ interface SectionFilterBarProps {
   onChange: (next: SectionFilter) => void;
 }
 
+/** True when the format belongs to the section group `groupId`. */
+export function matchesSectionFilter(format: MediaFormatItem, groupId: SectionFilter): boolean {
+  if (groupId === "all") return true;
+  const group = CATEGORY_GROUPS.find((g) => g.id === groupId);
+  if (!group) return true;
+  return group.sections.some((section) => section.category === format.sectionCategory);
+}
+
 /**
- * One chip per section that is actually present in the plan, plus All. Keeps
- * the count on each chip so filtering never leaves you wondering how much
- * you are hiding.
+ * One chip per medium that is actually in the plan, plus All. OOH and DOOH
+ * count as one medium here; the list still separates them inside the group.
  */
 export function SectionFilterBar({ formats, value, onChange }: SectionFilterBarProps) {
-  const counts = React.useMemo(() => {
-    const map = new Map<string, number>();
-    for (const fmt of formats) {
-      map.set(fmt.sectionCategory, (map.get(fmt.sectionCategory) ?? 0) + 1);
-    }
-    return map;
-  }, [formats]);
+  const present = React.useMemo(
+    () =>
+      CATEGORY_GROUPS.map((group) => ({
+        group,
+        count: group.sections.reduce(
+          (sum, section) =>
+            sum + formats.filter((f) => f.sectionCategory === section.category).length,
+          0
+        ),
+      })).filter((entry) => entry.count > 0),
+    [formats]
+  );
 
-  const present = CATEGORY_SECTIONS.filter((section) => (counts.get(section.category) ?? 0) > 0);
   if (present.length === 0) return null;
 
   const chip = (
@@ -64,17 +75,18 @@ export function SectionFilterBar({ formats, value, onChange }: SectionFilterBarP
         () => onChange("all"),
         "bg-[#191A1C] text-white"
       )}
-      {present.map((section) =>
-        chip(
-          section.id,
-          section.shortLabel,
-          counts.get(section.category) ?? 0,
-          section.dot,
-          value === section.category,
-          () => onChange(value === section.category ? "all" : section.category),
-          section.activePill
-        )
-      )}
+      {present.map(({ group, count }) => {
+        const lead = group.sections[0];
+        return chip(
+          group.id,
+          lead.shortLabel,
+          count,
+          lead.dot,
+          value === group.id,
+          () => onChange(value === group.id ? "all" : group.id),
+          lead.activePill
+        );
+      })}
     </div>
   );
 }

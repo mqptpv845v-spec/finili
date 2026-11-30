@@ -180,7 +180,7 @@ export function idmlTemplateSpec(format: MediaFormatItem): IdmlTemplateSpec | nu
   const widthMm = Math.max(10, format.width);
   const heightMm = Math.max(10, format.height);
   const bleedMm = Math.max(0, format.bleedMm || 0);
-  const isOoh = format.sectionCategory === "Out of Home (OOH & DOOH)";
+  const isOoh = format.sectionCategory === "Out of Home (OOH)";
   const rawSafe = format.safeMarginMm ?? (isOoh ? 15 : 5);
   const safeMm = Math.round(
     Math.max(0, Math.min(rawSafe, Math.min(widthMm, heightMm) * 0.25)) * 10

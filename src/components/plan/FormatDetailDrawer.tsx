@@ -169,7 +169,9 @@ export function FormatDetailDrawer({
 
   const isVertical916 = format.ratioLabel === "9:16";
   const isSocial = format.sectionCategory === "Social Media (SoMe)";
-  const isOOH = format.sectionCategory === "Out of Home (OOH & DOOH)";
+  const isOOH =
+    format.sectionCategory === "Out of Home (OOH)" ||
+    format.sectionCategory === "Digital Out of Home (DOOH)";
   const isDisplay = format.sectionCategory === "Digital Display & High-Impact";
   const isVideo = format.sectionCategory === "Video" || format.categoryTag === "Video";
   const isAudio = format.sectionCategory === "Audio" || format.categoryTag === "Audio";
