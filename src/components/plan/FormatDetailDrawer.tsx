@@ -6,6 +6,7 @@ import {
   Copy,
   Edit3,
   ExternalLink,
+  FileDown,
   Trash2,
   Volume2,
   X,
@@ -19,6 +20,11 @@ import {
   formatDimensionsLabel,
 } from "@/types/mediaPlan";
 import {
+  downloadDigitalSvgArtboard,
+  downloadFormatIdml,
+  isIdmlEligible,
+} from "@/lib/plan/idmlGenerator";
+import {
   CATEGORY_SECTIONS,
   getSectionStyle,
   getTagBadgeStyle,
@@ -27,10 +33,13 @@ import {
   STANDARD_SOME_PRESETS,
   buildSoMeFormatVariantsFromTemplate,
 } from "@/lib/plan/somePresets";
+import { IdmlTemplatePanel } from "@/components/plan/IdmlTemplatePanel";
 
 interface FormatDetailDrawerProps {
   format: MediaFormatItem | null;
   groupedItems?: MediaFormatItem[];
+  clientName?: string;
+  campaignName?: string;
   canEdit: boolean;
   initialEditing?: boolean;
   onClose: () => void;
@@ -80,6 +89,8 @@ function formatIsoToShortLabel(iso: string): string {
 export function FormatDetailDrawer({
   format,
   groupedItems,
+  clientName,
+  campaignName,
   canEdit,
   initialEditing = false,
   onClose,
@@ -146,6 +157,8 @@ export function FormatDetailDrawer({
   const stripeColor = sectionStyle.stripe;
   const hasDims = format.width > 0 && format.height > 0;
   const hasValidUrl = /^https?:\/\//i.test(format.specsUrl || "");
+  const canDownloadIdml = isIdmlEligible(format);
+  const canDownloadSvg = format.unit === "px" && hasDims;
 
   const isVertical916 = format.ratioLabel === "9:16";
   const isSocial = format.sectionCategory === "Social Media (SoMe)";
@@ -573,6 +586,28 @@ export function FormatDetailDrawer({
         <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-6">
           {/* Action Row */}
           <div className="flex flex-wrap items-center gap-2.5">
+            {canDownloadIdml && (
+              <button
+                type="button"
+                onClick={() => downloadFormatIdml(format, { clientName, campaignName })}
+                className="btn-morph px-5 py-2.5 bg-[#191A1C] text-white text-[12px] font-semibold inline-flex items-center gap-2 hover:bg-black cursor-pointer"
+              >
+                <FileDown className="w-4 h-4" />
+                <span>Download .idml</span>
+              </button>
+            )}
+
+            {canDownloadSvg && (
+              <button
+                type="button"
+                onClick={() => downloadDigitalSvgArtboard(format)}
+                className="btn-morph px-5 py-2.5 bg-[#191A1C] text-white text-[12px] font-semibold inline-flex items-center gap-2 hover:bg-black cursor-pointer"
+              >
+                <FileDown className="w-4 h-4" />
+                <span>Download SVG artboard</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={handleCopyDimensions}
@@ -1087,6 +1122,18 @@ export function FormatDetailDrawer({
               </div>
             )}
           </div>
+
+          {/* What the downloadable .idml actually contains */}
+          <IdmlTemplatePanel
+            format={format}
+            clientName={clientName}
+            campaignName={campaignName}
+            onDownload={
+              canDownloadIdml
+                ? () => downloadFormatIdml(format, { clientName, campaignName })
+                : undefined
+            }
+          />
 
           {/* Spec Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[13px]">

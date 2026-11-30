@@ -17,6 +17,8 @@ import {
   groupIdenticalFormats,
 } from "@/types/mediaPlan";
 import { CATEGORY_SECTIONS, getTagBadgeStyle } from "@/lib/plan/categoryStyles";
+import { isIdmlEligible } from "@/lib/plan/idmlGenerator";
+import { idmlTemplateSpec } from "@/lib/plan/formatHelpers";
 import {
   countFormatsNeedingAttention,
   formatDeadlineLabel,
@@ -97,6 +99,20 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
   const [copied, setCopied] = useState(false);
 
   const grouped = useMemo(() => groupIdenticalFormats(plan.formats), [plan.formats]);
+  const idmlTemplates = useMemo(
+    () =>
+      grouped
+        .map((entry) => ({
+          format: entry.master,
+          spec: idmlTemplateSpec(entry.master),
+          count: entry.items.length,
+        }))
+        .filter(
+          (row): row is { format: typeof row.format; spec: NonNullable<typeof row.spec>; count: number } =>
+            Boolean(row.spec)
+        ),
+    [grouped]
+  );
   const sections = useMemo(
     () =>
       CATEGORY_SECTIONS.map((style) => ({
@@ -125,6 +141,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
       channels: sections.length,
       ready: plan.formats.length - attention,
       attention,
+      idmlEligible: plan.formats.filter(isIdmlEligible).length,
       firstDeadline: dated[0] ? formatDeadlineLabel(dated[0]) : "—",
       lastDeadline: dated[dated.length - 1] ? formatDeadlineLabel(dated[dated.length - 1]) : "—",
       notes: plan.deliveryNotes?.length ?? 0,
@@ -251,6 +268,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
           value={stats.ready}
           hint={stats.attention > 0 ? `${stats.attention} need a check` : "All checks passed"}
         />
+        <SummaryStat label="InDesign" value={stats.idmlEligible} hint="blank .idml templates" />
         <SummaryStat label="First deadline" value={stats.firstDeadline} />
         <SummaryStat label="Last deadline" value={stats.lastDeadline} />
       </div>
@@ -429,6 +447,51 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
               </li>
             ))}
           </ol>
+        </section>
+      )}
+
+      {idmlTemplates.length > 0 && (
+        <section className="border border-black/[0.12] print-avoid-break">
+          <div className="px-4 py-2 bg-[#F7F7F7] border-b border-black/[0.08] flex items-baseline justify-between gap-2">
+            <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#191A1C]">
+              InDesign templates included
+            </h2>
+            <span className="text-[11px] font-semibold text-[#191A1C]/55">
+              {stats.idmlEligible} .idml · trim, bleed &amp; locked safe-area guide
+            </span>
+          </div>
+          <table className="summary-table w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-black/[0.03] text-[10px] uppercase tracking-wider text-[#191A1C]/55">
+                <th className="px-4 py-1.5 font-bold">Format</th>
+                <th className="px-3 py-1.5 font-bold">Page</th>
+                <th className="px-3 py-1.5 font-bold">With bleed</th>
+                <th className="px-3 py-1.5 font-bold">Safe area</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-black/[0.06]">
+              {idmlTemplates.map(({ format, spec, count }) => (
+                <tr key={`idml-${format.id}`}>
+                  <td className="px-4 py-1.5 text-[11.5px] text-[#191A1C]">
+                    <span className="font-semibold">{format.formatName}</span>
+                    <span className="text-[#191A1C]/55"> · {format.publisher}</span>
+                    {count > 1 && <span className="text-[#191A1C]/45"> (×{count})</span>}
+                  </td>
+                  <td className="px-3 py-1.5 text-[11.5px] tabular-nums whitespace-nowrap">
+                    {spec.widthMm} × {spec.heightMm} mm
+                  </td>
+                  <td className="px-3 py-1.5 text-[11.5px] tabular-nums whitespace-nowrap">
+                    {spec.bleedMm > 0
+                      ? `${spec.widthMm + spec.bleedMm * 2} × ${spec.heightMm + spec.bleedMm * 2} mm`
+                      : "—"}
+                  </td>
+                  <td className="px-3 py-1.5 text-[11.5px] tabular-nums whitespace-nowrap">
+                    {spec.safeMm} mm
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       )}
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -10,6 +10,7 @@ import {
   ChevronDown,
   ChevronUp,
   Edit2,
+  FileDown,
   Layers,
   LayoutGrid,
   Link2,
@@ -31,6 +32,11 @@ import {
 import { CATEGORY_SECTIONS } from "@/lib/plan/categoryStyles";
 import { parseMediaPlanHybrid } from "@/lib/plan/excelParser";
 import { SAMPLE_CAMPAIGN_PLAN } from "@/lib/plan/sampleCampaign";
+import {
+  downloadAllIdmlZip,
+  downloadFormatIdml,
+  isIdmlEligible,
+} from "@/lib/plan/idmlGenerator";
 import { DropzoneView } from "@/components/plan/DropzoneView";
 import { PreflightLoader } from "@/components/plan/PreflightLoader";
 import { FormatCardItem } from "@/components/plan/FormatCardItem";
@@ -38,9 +44,20 @@ import { FormatDetailDrawer } from "@/components/plan/FormatDetailDrawer";
 import { SpatialScaleView } from "@/components/plan/SpatialScaleView";
 import { PlanCalendarView } from "@/components/plan/PlanCalendarView";
 import { PlanSpreadsheetView } from "@/components/plan/PlanSpreadsheetView";
+import { SharePlanModal } from "@/components/plan/SharePlanModal";
 import { PlanSummaryView } from "@/components/plan/PlanSummaryView";
 import { PlanReview } from "@/components/plan/PlanReview";
 import { ImportFeedback } from "@/components/plan/ImportFeedback";
+import { PlanConflictBanner, type PlanConflict } from "@/components/plan/PlanConflictBanner";
+import { PlanCompareModal } from "@/components/plan/PlanCompareModal";
+import {
+  describeLastEdit,
+  detectEditSource,
+  formatAbsoluteWhen,
+  latestEdit,
+  readEditorName,
+  saveEditorName,
+} from "@/lib/plan/changeTracking";
 import {
   formatNeedsAttention,
   keepFormatAsCustom,
@@ -56,7 +73,10 @@ interface PlanWorkspaceProps {
   initialEdits?: PlanEditInfo[];
 }
 
-export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps) {
+/** How often an open shared editor link checks whether someone else saved. */
+const REMOTE_REFRESH_MS = 20_000;
+
+export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanWorkspaceProps) {
   const [plan, setPlan] = useState<MediaPlanDocument>(() =>
     normalizePlanDocument(initialPlan || SAMPLE_CAMPAIGN_PLAN)
   );
@@ -93,6 +113,15 @@ export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps)
   const [shareStorageMode, setShareStorageMode] = useState<"vercel-blob" | "local-fs" | null>(null);
   const [shareError, setShareError] = useState<string | null>(null);
   const [copiedPublicLink, setCopiedPublicLink] = useState(false);
+
+  // Change tracking & conflict detection
+  const [edits, setEdits] = useState<PlanEditInfo[]>(initialEdits ?? []);
+  const [conflict, setConflict] = useState<PlanConflict | null>(null);
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
+  const [editorName, setEditorName] = useState("");
+  const [clockTick, setClockTick] = useState(0);
+  const [remoteVersion, setRemoteVersion] = useState<number | null>(null);
+  const pendingRemoteRef = useRef<PlanConflict | null>(null);
 
   // Saved local draft preview
   const [savedDraftMeta, setSavedDraftMeta] = useState<{
@@ -186,6 +215,66 @@ export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps)
       // Ignore storage quota errors
     }
   }, [plan, hasLoadedPlan, sharedPlanId]);
+
+
+  // Keep "2 min ago" honest without a server round-trip.
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockTick((n) => n + 1), 30_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Watch the shared link for saves made elsewhere while this editor is open.
+  useEffect(() => {
+    if (!sharedPlanId) return;
+    let cancelled = false;
+
+    const checkRemote = async () => {
+      try {
+        const res = await fetch(`/api/plans/${sharedPlanId}`, { cache: "no-store" });
+        if (!res.ok) return;
+        const data = (await res.json()) as { plan?: MediaPlanDocument; edits?: PlanEditInfo[] };
+        const theirs = data.plan;
+        if (cancelled || !theirs) return;
+
+        if (Array.isArray(data.edits)) setEdits(data.edits);
+        setPlan((current) => {
+          if (theirs.version <= current.version) return current;
+          // Someone saved after this editor loaded. Do not swap data underneath
+          // an in-progress edit — hold their version until they choose.
+          const theirEdit = latestEdit(data.edits);
+          // Deferred via a flag set from the updater below to keep this pure.
+          pendingRemoteRef.current = {
+            remotePlan: theirs,
+            remoteEdit: theirEdit,
+            localVersion: current.version,
+          };
+          return current;
+        });
+      } catch {
+        // Offline or transient — try again next tick.
+      }
+    };
+
+    const timer = window.setInterval(checkRemote, REMOTE_REFRESH_MS);
+    void checkRemote();
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [sharedPlanId]);
+
+  // Turn a detected remote version into a visible conflict banner.
+  useEffect(() => {
+    const pending = pendingRemoteRef.current;
+    if (!pending) return;
+    pendingRemoteRef.current = null;
+    if (pending.remotePlan.version <= plan.version) return;
+    setConflict((prev) =>
+      prev
+        ? { ...prev, remotePlan: pending.remotePlan, remoteEdit: pending.remoteEdit }
+        : pending
+    );
+  }, [plan.version]);
 
   const handleResumeDraft = () => {
     if (typeof window === "undefined") return;
@@ -419,7 +508,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps)
     }
   };
 
-  const handleSaveLatestChanges = async () => {
+  const handleSaveLatestChanges = async (options?: { force?: boolean }) => {
     if (!shareId || !editToken) return;
     setShareError(null);
     setIsSavingShare(true);
@@ -437,6 +526,11 @@ export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps)
           parseReport: plan.parseReport,
           formats: plan.formats,
           deliveryNotes: plan.deliveryNotes,
+          // Optimistic concurrency: tell the server which version we edited.
+          // Skipped when the user explicitly says "keep mine".
+          ...(options?.force ? {} : { expectedVersion: plan.version }),
+          editor: editorName || readEditorName() || undefined,
+          source: detectEditSource(),
         }),
       });
 
@@ -447,12 +541,29 @@ export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps)
         conflict?: boolean;
       };
 
+      if (res.status === 409 && data.conflict && data.plan) {
+        const theirEdit = latestEdit(data.edits);
+        setConflict({
+          remotePlan: data.plan,
+          remoteEdit: theirEdit,
+          localVersion: plan.version,
+        });
+        setRemoteVersion(data.plan.version);
+        if (Array.isArray(data.edits)) setEdits(data.edits);
+        setShareError(null);
+        return;
+      }
+
       if (!res.ok || !data.plan) {
         setShareError(data.error || "Failed to save updates.");
         return;
       }
 
       setPlan(data.plan);
+      if (Array.isArray(data.edits)) setEdits(data.edits);
+      setRemoteVersion(null);
+      setConflict(null);
+      setIsCompareOpen(false);
       setHasUnsavedChanges(false);
     } catch {
       setShareError("Network error while saving updates.");
@@ -460,6 +571,44 @@ export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps)
       setIsSavingShare(false);
     }
   };
+
+  const handleReloadRemote = () => {
+    if (!conflict) return;
+    const localEdited = hasUnsavedChanges;
+    if (
+      localEdited &&
+      typeof window !== "undefined" &&
+      !window.confirm(
+        "Load the latest saved version? Your unsaved changes in this browser will be replaced."
+      )
+    ) {
+      return;
+    }
+    setPlan(conflict.remotePlan);
+    if (conflict.remoteEdit) {
+      setEdits((prev) => (prev.some((e) => e.version === conflict.remoteEdit?.version) ? prev : [...prev, conflict.remoteEdit!]));
+    }
+    setConflict(null);
+    setIsCompareOpen(false);
+    setRemoteVersion(null);
+    setHasUnsavedChanges(false);
+    setShareError(null);
+  };
+
+  const handleKeepMine = async () => {
+    await handleSaveLatestChanges({ force: true });
+  };
+
+  // clockTick forces a refresh of "2 min ago" every half minute.
+  const lastEdit = latestEdit(edits);
+  const lastEditLabel = useMemo(() => {
+    void clockTick;
+    return lastEdit ? describeLastEdit(lastEdit) : "";
+  }, [lastEdit, clockTick]);
+  const lastEditFull = lastEdit
+    ? `${lastEdit.editor ? `${lastEdit.editor} · ` : ""}${formatAbsoluteWhen(lastEdit.at)} · version v${lastEdit.version}`
+    : "";
+  const showLastEdit = Boolean(shareId && lastEdit);
 
   const handleCopyPublicLink = () => {
     if (typeof window === "undefined") return;
@@ -523,6 +672,11 @@ export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps)
     if (!selectedFormatId) return null;
     return plan.formats.find((f) => f.id === selectedFormatId) || null;
   }, [plan.formats, selectedFormatId]);
+
+  const idmlEligibleCount = useMemo(
+    () => plan.formats.filter(isIdmlEligible).length,
+    [plan.formats]
+  );
 
   return (
     <div className="w-full min-h-screen bg-white text-[#191A1C] font-sans flex flex-col justify-between selection:bg-[#FFFE7D] selection:text-[#191A1C]">
@@ -667,10 +821,26 @@ export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps)
                         {shareId && (
                           <span
                             className="text-[10px] font-bold px-1.5 py-0.5 bg-[#F7F7F7] border border-black/10 text-[#191A1C] shrink-0"
-                            title="Saved version of this shared plan"
+                            title={
+                              conflict
+                                ? `Saved on the link: v${conflict.remotePlan.version}. You are editing v${plan.version}.`
+                                : "Saved version of this shared plan"
+                            }
                           >
                             v{plan.version}
+                            {conflict ? ` · saved v${conflict.remotePlan.version}` : ""}
                           </span>
+                        )}
+                        {showLastEdit && (
+                          <button
+                            type="button"
+                            onClick={() => setIsShareModalOpen(true)}
+                            className="hidden md:inline-flex items-center gap-1 text-[11px] text-[#191A1C]/60 hover:text-[#191A1C] cursor-pointer shrink-0"
+                            title={lastEditFull || undefined}
+                          >
+                            <span className="w-1 h-1 bg-[#191A1C]/40 shrink-0" aria-hidden="true" />
+                            <span className="truncate max-w-[22ch]">{lastEditLabel}</span>
+                          </button>
                         )}
                       </div>
                     </div>
@@ -711,6 +881,18 @@ export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps)
 
               {/* Right: Primary Actions (Download .idml + Share link) */}
               <div className="flex flex-wrap items-center gap-2">
+                {idmlEligibleCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => downloadAllIdmlZip(plan)}
+                    className="btn-morph px-4 py-2 bg-white border border-black/20 hover:border-black text-[#191A1C] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                    title="Download blank InDesign (.idml) templates for all Print & OOH formats"
+                  >
+                    <FileDown className="w-3.5 h-3.5" />
+                    <span>Download .idml ({idmlEligibleCount})</span>
+                  </button>
+                )}
+
                 {activeTab !== "summary" && (
                   <button
                     type="button"
@@ -760,6 +942,17 @@ export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps)
               </div>
             </div>
 
+            {/* Someone else saved this plan while it was open here */}
+            {conflict && viewState === "workspace" && (
+              <PlanConflictBanner
+                conflict={conflict}
+                localFormatCount={plan.formats.length}
+                isSaving={isSavingShare}
+                onReloadRemote={handleReloadRemote}
+                onKeepMine={handleKeepMine}
+                onCompare={() => setIsCompareOpen(true)}
+              />
+            )}
 
             {/* Import feedback (shown once, right after a spreadsheet is read) */}
             {showImportFeedback && viewState === "workspace" && !isReviewing && (
@@ -958,6 +1151,13 @@ export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps)
                                 format={entry.master}
                                 groupCount={entry.items.length}
                                 onSelect={handleSelectFormat}
+                                onDownloadIdml={(fmt) =>
+                                  downloadFormatIdml(fmt, {
+                                    clientName: plan.clientName,
+                                    campaignName: plan.campaignName,
+                                  })
+                                }
+                                onOpenTemplate={handleSelectFormat}
                               />
                             ))}
                           </div>
@@ -1063,14 +1263,47 @@ export function PlanWorkspace({ initialPlan, sharedPlanId }: PlanWorkspaceProps)
         key={selectedFormat?.id || "closed"}
         format={selectedFormat}
         groupedItems={selectedEntry && selectedEntry.items.length > 1 ? selectedEntry.items : undefined}
+        clientName={plan.clientName}
+        campaignName={plan.campaignName}
         canEdit={canEdit}
         initialEditing={Boolean(selectedFormat && editingNewId === selectedFormat.id)}
         onClose={() => handleSelectFormat(null)}
         onUpdateFormat={handleUpdateFormat}
         onDeleteFormat={handleDeleteFormat}
+        onReplaceWithFormats={handleReplaceWithFormats}
       />
 
+      <SharePlanModal
+        isOpen={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        shareId={shareId}
+        editToken={editToken}
+        hasUnsavedChanges={hasUnsavedChanges}
+        isSaving={isSavingShare}
+        storageMode={shareStorageMode}
+        errorMessage={shareError}
+        onSaveLatestChanges={handleSaveLatestChanges}
+        lastEdit={lastEdit}
+        edits={edits}
+        currentVersion={plan.version}
+        remoteVersion={conflict?.remotePlan.version ?? remoteVersion}
+        editorName={editorName}
+        onEditorNameChange={(name) => {
+          setEditorName(name);
+          saveEditorName(name);
+        }}
+      />
 
+      {isCompareOpen && conflict && (
+        <PlanCompareModal
+          remotePlan={conflict.remotePlan}
+          localPlan={plan}
+          isSaving={isSavingShare}
+          onClose={() => setIsCompareOpen(false)}
+          onLoadRemote={handleReloadRemote}
+          onKeepLocal={handleKeepMine}
+        />
+      )}
     </div>
   );
 }

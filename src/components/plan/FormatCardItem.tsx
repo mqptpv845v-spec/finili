@@ -1,15 +1,19 @@
 "use client";
 
-import React from "react";
-import { AlertTriangle, Film, Volume2 } from "lucide-react";
+import React, { useState } from "react";
+import { AlertTriangle, Check, FileDown, Film, Volume2 } from "lucide-react";
 import { MediaFormatItem } from "@/types/mediaPlan";
+import { isIdmlEligible } from "@/lib/plan/idmlGenerator";
+import { idmlTemplateSummary, idmlTemplateSpec } from "@/lib/plan/formatHelpers";
 import { getSectionStyle, getTagBadgeStyle } from "@/lib/plan/categoryStyles";
 
 interface FormatCardItemProps {
   format: MediaFormatItem;
   groupCount?: number;
   onSelect?: (id: string) => void;
+  onDownloadIdml?: (format: MediaFormatItem) => void;
   /** Opens the detail drawer on the InDesign template details. */
+  onOpenTemplate?: (id: string) => void;
 }
 
 function CardSpatialPreview({ format }: { format: MediaFormatItem }) {
@@ -95,10 +99,24 @@ export function FormatCardItem({
   format,
   groupCount = 1,
   onSelect,
+  onDownloadIdml,
+  onOpenTemplate,
 }: FormatCardItemProps) {
+  const [downloaded, setDownloaded] = useState(false);
   const tagStyle = getTagBadgeStyle(format.categoryTag);
   const needsAttention =
     Boolean(format.parseWarning) || Boolean(format.anomaly && !format.anomaly.resolved);
+  const canDownloadIdml = isIdmlEligible(format) && Boolean(onDownloadIdml);
+  const templateSpec = canDownloadIdml ? idmlTemplateSpec(format) : null;
+  const templateSummary = templateSpec ? idmlTemplateSummary(format) : null;
+
+  const handleDownload = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onDownloadIdml?.(format);
+    setDownloaded(true);
+    setTimeout(() => setDownloaded(false), 2500);
+  };
+
   return (
     <div
       id={format.id}
@@ -160,12 +178,55 @@ export function FormatCardItem({
           )}
         </div>
 
-        {/* 4. Bottom Row: Material Deadline */}
+        {/* 4. Bottom Row: Material Deadline + Quick .idml download */}
         <div className="pt-2.5 border-t border-black/[0.06] flex items-center justify-between gap-2">
-          <span className="text-[11px] text-[#191A1C]/75 truncate min-w-0">{format.deadline}</span>
-          <span className="text-[11px] font-semibold text-[#191A1C]/45 group-hover:text-[#191A1C] transition-colors shrink-0">
-            Specs →
+          <span className="text-[11px] text-[#191A1C]/75 truncate min-w-0">
+            {format.deadline}
+            {templateSpec && templateSpec.bleedMm > 0 && (
+              <span
+                className="block text-[10px] text-[#191A1C]/45 tabular-nums truncate"
+                title="Page size + bleed inside the .idml"
+              >
+                {templateSpec.widthMm}×{templateSpec.heightMm} +{templateSpec.bleedMm} mm
+              </span>
+            )}
           </span>
+
+          {canDownloadIdml && templateSpec ? (
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleDownload}
+                className={`inline-flex items-center gap-1 px-2 py-1 text-[10.5px] font-bold border transition-colors cursor-pointer ${
+                  downloaded
+                    ? "bg-[#A7F3CF]/40 border-[#149B63]/40 text-[#0E3B2A]"
+                    : "bg-[#F7F7F7] hover:bg-[#191A1C] hover:text-white border-black/10 text-[#191A1C]"
+                }`}
+                title={`InDesign template: ${templateSummary} · ${templateSpec.safeMm} mm safe area. Click to download.`}
+                aria-label={`Download InDesign template: ${templateSummary}`}
+              >
+                {downloaded ? <Check className="w-3 h-3" /> : <FileDown className="w-3 h-3" />}
+                <span>{downloaded ? "Saved" : ".idml"}</span>
+              </button>
+              {onOpenTemplate && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenTemplate(format.id);
+                  }}
+                  className="text-[10px] font-semibold text-[#191A1C]/55 hover:text-[#191A1C] underline-offset-2 hover:underline cursor-pointer whitespace-nowrap"
+                  title={`Template: ${templateSummary} · ${templateSpec.safeMm} mm safe area — open details`}
+                >
+                  Template
+                </button>
+              )}
+            </div>
+          ) : (
+            <span className="text-[11px] font-semibold text-[#191A1C]/45 group-hover:text-[#191A1C] transition-colors shrink-0">
+              Specs →
+            </span>
+          )}
         </div>
       </div>
     </div>

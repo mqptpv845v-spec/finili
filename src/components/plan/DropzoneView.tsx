@@ -3,6 +3,58 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AlertCircle, ArrowLeft, ArrowRight } from "lucide-react";
 import { CropFrame } from "@/components/CropFrame";
+import { ZipEntryInput, buildZip } from "@/lib/plan/zipBuilder";
+
+async function readDirectoryEntriesAll(reader: FileSystemDirectoryReader): Promise<FileSystemEntry[]> {
+  const all: FileSystemEntry[] = [];
+  while (true) {
+    const batch = await new Promise<FileSystemEntry[]>((resolve, reject) =>
+      reader.readEntries(resolve, reject)
+    );
+    if (batch.length === 0) break;
+    all.push(...batch);
+  }
+  return all;
+}
+
+async function collectPackageEntries(
+  entry: FileSystemEntry,
+  prefix: string,
+  out: ZipEntryInput[]
+): Promise<void> {
+  if (entry.name === ".DS_Store") return;
+  const relPath = prefix ? `${prefix}/${entry.name}` : entry.name;
+
+  if (entry.isFile) {
+    const fileEntry = entry as FileSystemFileEntry;
+    const file = await new Promise<File>((resolve, reject) => fileEntry.file(resolve, reject));
+    const buf = await file.arrayBuffer();
+    out.push({ name: relPath, data: new Uint8Array(buf) });
+    return;
+  }
+
+  if (entry.isDirectory) {
+    const dirEntry = entry as FileSystemDirectoryEntry;
+    const children = await readDirectoryEntriesAll(dirEntry.createReader());
+    for (const child of children) {
+      await collectPackageEntries(child, relPath, out);
+    }
+  }
+}
+
+async function packNumbersDirectoryEntry(dirEntry: FileSystemDirectoryEntry): Promise<File> {
+  const entries: ZipEntryInput[] = [];
+  const children = await readDirectoryEntriesAll(dirEntry.createReader());
+  for (const child of children) {
+    await collectPackageEntries(child, "", entries);
+  }
+  const zipBytes = buildZip(entries);
+  const copy = new Uint8Array(zipBytes.byteLength);
+  copy.set(zipBytes);
+  return new File([copy.buffer], dirEntry.name, {
+    type: "application/vnd.apple.numbers",
+  });
+}
 
 interface DropzoneViewProps {
   onFileSelected: (file: File) => void;
@@ -62,6 +114,20 @@ export function DropzoneView({
       e.preventDefault();
       dragDepth = 0;
       setIsDragging(false);
+
+      const firstItem = e.dataTransfer?.items?.[0];
+      const fsEntry = firstItem?.webkitGetAsEntry?.();
+      if (fsEntry && fsEntry.isDirectory && /\.numbers$/i.test(fsEntry.name)) {
+        try {
+          const packedFile = await packNumbersDirectoryEntry(
+            fsEntry as FileSystemDirectoryEntry
+          );
+          onFileSelectedRef.current(packedFile);
+          return;
+        } catch {
+          // Fall through to normal file fallback if directory packing fails
+        }
+      }
 
       const file = e.dataTransfer?.files?.[0];
       if (file) {

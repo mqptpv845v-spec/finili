@@ -8,9 +8,11 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileDown,
   Search,
 } from "lucide-react";
 import { MediaFormatItem, MediaPlanDocument } from "@/types/mediaPlan";
+import { downloadFormatIdml, isIdmlEligible } from "@/lib/plan/idmlGenerator";
 import {
   CATEGORY_SECTIONS,
   getSectionStyle,
@@ -323,6 +325,7 @@ export function PlanSpreadsheetView({
                   <ArrowUpDown className="w-3 h-3 text-black" />
                 </div>
               </th>
+              <th className="py-2.5 px-3 text-right">Template</th>
               <th className="py-2.5 px-3 text-right">Spec</th>
             </tr>
           </thead>
@@ -388,6 +391,27 @@ export function PlanSpreadsheetView({
                     {f.deadline}
                   </td>
 
+                  <td className="py-2.5 px-3 text-right">
+                    {isIdmlEligible(f) ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          downloadFormatIdml(f, {
+                            clientName: plan.clientName,
+                            campaignName: plan.campaignName,
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 px-2 py-1 text-[10.5px] font-bold bg-[#F7F7F7] hover:bg-[#191A1C] hover:text-white border border-black/10 text-[#191A1C] transition-colors cursor-pointer"
+                        title="Download InDesign (.idml) template"
+                      >
+                        <FileDown className="w-3 h-3" />
+                        <span>.idml</span>
+                      </button>
+                    ) : (
+                      <span className="text-[11px] text-black/35">—</span>
+                    )}
+                  </td>
 
                   <td className="py-2.5 px-3 text-right">
                     {hasValidUrl ? (
