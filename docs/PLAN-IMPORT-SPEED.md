@@ -178,3 +178,10 @@ against the five stored plans:
 - **Still open from A:** the healthy cache is per process, so serverless cold
   starts re-pay the first 503 once. Preferring `GEMINI_MODEL_LITE` (or pointing
   `GEMINI_MODEL` at a model that is not chronically overloaded) removes that too.
+- **Model default changed.** `.env.example` and the local `.env.local` now point
+  `GEMINI_MODEL` at `gemini-3.5-flash-lite`. Measured: `gemini-flash-latest` and
+  `gemini-3.8-flash` both return 429 RESOURCE_EXHAUSTED for this key, while
+  `gemini-3.5-flash-lite` answers 200. A cold start now succeeds on its first
+  call, and layout runs in 1.8 s. Quality went **up**, not down: the same file
+  yields 66 formats instead of 62, and the four extra rows (R34, R41, R42, R63)
+  were verified against the spreadsheet as real rows the previous model dropped.
