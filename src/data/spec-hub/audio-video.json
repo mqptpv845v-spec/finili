@@ -1,0 +1,1443 @@
+[
+  {
+    "id": "acast-audio-ad",
+    "schemaVersion": 1,
+    "publisher": "Acast",
+    "publisherAliases": [
+      "acast",
+      "acast brands",
+      "acast advertising",
+      "podcast"
+    ],
+    "country": "SE",
+    "formatName": "Podcast audio ad (Acast)",
+    "formatAliases": [
+      "podcast ad",
+      "audio ad",
+      "acast spot",
+      "podcast spot"
+    ],
+    "categoryTag": "Audio",
+    "sectionCategory": "Audio",
+    "width": 0,
+    "height": 0,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a (audio)",
+    "fileType": "MP3 only; recommended 128-160 kbps",
+    "colorProfile": "n/a (audio)",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      10,
+      15,
+      20,
+      30,
+      60
+    ],
+    "specsLabel": "learn.acast.com/articles/6515297-audio-file-specs",
+    "specsUrl": "https://learn.acast.com/en/articles/6515297-audio-file-specs",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MP3 only, 128-160 kbps recommended; files with poor sound quality rejected at campaign approval. Sample rate/LUFS not stated on page. (Acast is Sweden-founded; Podplay is the separate Bauer podcast platform.)"
+  },
+  {
+    "id": "audio-podcast-spot",
+    "schemaVersion": 1,
+    "publisher": "Acast / Spotify / Podcast",
+    "publisherAliases": [
+      "acast",
+      "spotify",
+      "podcast",
+      "podd",
+      "podme"
+    ],
+    "country": "SE",
+    "formatName": "Podcast Spot",
+    "formatAliases": [
+      "podcast",
+      "podd",
+      "poddradio",
+      "acast",
+      "pre-roll",
+      "mid-roll",
+      "host read"
+    ],
+    "categoryTag": "Audio",
+    "sectionCategory": "Audio",
+    "width": 0,
+    "height": 0,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Podcast spot (-16 LUFS stereo)",
+    "fileType": "WAV / MP3 (44.1-48 kHz)",
+    "colorProfile": "",
+    "durationSec": [
+      15,
+      30,
+      45
+    ],
+    "specsLabel": "acast.com/specs",
+    "specsUrl": "https://www.acast.com",
+    "verifiedAt": "2026-11",
+    "source": "curated"
+  },
+  {
+    "id": "audio-radio-spot",
+    "schemaVersion": 1,
+    "publisher": "Bauer Media / Viaplay Radio",
+    "publisherAliases": [
+      "bauer",
+      "bauer media",
+      "viaplay radio",
+      "viaplay",
+      "radio",
+      "rix fm",
+      "mix megapol",
+      "nrj",
+      "rockklassiker"
+    ],
+    "country": "SE",
+    "formatName": "Radio Spot",
+    "formatAliases": [
+      "radio",
+      "radiospot",
+      "radio spot",
+      "ljudspott",
+      "audio spot"
+    ],
+    "categoryTag": "Audio",
+    "sectionCategory": "Audio",
+    "width": 0,
+    "height": 0,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Audio spot (-23 LUFS EBU R128)",
+    "fileType": "WAV (48 kHz, 24-bit) / MP3 (320 kbps)",
+    "colorProfile": "",
+    "durationSec": [
+      15,
+      20,
+      30
+    ],
+    "specsLabel": "bauermedia.se/radio",
+    "specsUrl": "https://bauermedia.se",
+    "verifiedAt": "2026-11",
+    "source": "curated"
+  },
+  {
+    "id": "bauer-uk-radio-spot",
+    "schemaVersion": 1,
+    "publisher": "Bauer Media Audio",
+    "publisherAliases": [
+      "bauer media audio",
+      "bauer radio"
+    ],
+    "country": "SE",
+    "formatName": "Radio spot (Bauer UK audio delivery spec)",
+    "formatAliases": [
+      "radio spot uk"
+    ],
+    "categoryTag": "Audio",
+    "sectionCategory": "Audio",
+    "width": 0,
+    "height": 0,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a (audio)",
+    "fileType": "WAV 16-bit PCM",
+    "colorProfile": "44.1 kHz stereo, -12 dBFS genomsnittlig topp",
+    "minDpi": 0,
+    "maxFileSizeMb": 0,
+    "specsLabel": "bauermedia.co.uk (audio delivery spec)",
+    "specsUrl": "https://www.bauermedia.co.uk/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Bauer UK-spec; svenska Bauer-kanaler anvander Ocast-flodet. Tolerans +/-0.2 s langd.",
+    "durationSec": [
+      10,
+      20,
+      30,
+      40,
+      60
+    ]
+  },
+  {
+    "id": "bauer-media-uk-audio-radio",
+    "schemaVersion": 1,
+    "publisher": "Bauer Media Audio",
+    "publisherAliases": [
+      "bauer media",
+      "bauer ads",
+      "audioxi"
+    ],
+    "country": "SE",
+    "formatName": "Radio spot (audio delivery spec)",
+    "formatAliases": [
+      "radio spot",
+      "radioreklam",
+      "audio ad"
+    ],
+    "categoryTag": "Audio",
+    "sectionCategory": "Audio",
+    "width": 0,
+    "height": 0,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a (audio)",
+    "fileType": "WAV, 16-bit, 44.1 kHz, stereo",
+    "colorProfile": "n/a (audio)",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      10,
+      15,
+      20,
+      30,
+      40,
+      60
+    ],
+    "specsLabel": "bauermedia.co.uk/audio-specifications",
+    "specsUrl": "https://www.bauermedia.co.uk/audio-specifications/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "-12 dBFS peak loudness; 16-bit, 44.1 kHz, stereo WAV. Length tolerance +/-0.2 s (30s ad accepted 29.8-30.2s). Bauer's group-wide audio delivery spec; Sweden station delivery is handled through regional traffic desks (Bauer Media Audio Sverige, bauermedia.se)."
+  },
+  {
+    "id": "bonnier-news-webb-tv-pre-roll",
+    "schemaVersion": 1,
+    "publisher": "Bonnier News",
+    "publisherAliases": [
+      "bonnier news",
+      "dn",
+      "di",
+      "expressen"
+    ],
+    "country": "SE",
+    "formatName": "Webb-TV pre-roll",
+    "formatAliases": [
+      "webb-tv",
+      "webb tv",
+      "pre-roll",
+      "1920x1080"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a",
+    "fileType": "MP4/H.264, AAC 48000 Hz; VAST 2.0-4.0 (no VPAID)",
+    "colorProfile": "sRGB",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      15
+    ],
+    "specsLabel": "advertising.bonniernews.se/specifications/digitalt---webb-tv",
+    "specsUrl": "https://advertising.bonniernews.se/specifications/digitalt---webb-tv",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "16:9, recommended 1920x1080, 15 s. Max framerate 30. Video bitrate min 2500 kbps, audio 128-320 kbps. Loudness -23 LUFS (+/-1.0) EBU R128 EU, max true peak -1.0 dBTP. Only VAST tags from Peach, Delta-tags and DCM accepted."
+  },
+  {
+    "id": "filmstaden-0",
+    "schemaVersion": 1,
+    "publisher": "Filmstaden",
+    "publisherAliases": [
+      "filmstaden",
+      "sf bio",
+      "sf cinema"
+    ],
+    "country": "SE",
+    "formatName": "Bioplakat / CI DCP 2K Flat (1998x1080)",
+    "formatAliases": [
+      "dcp",
+      "bio dcp"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1998,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Action safe 90%",
+    "fileType": "DCP (SMPTE/Interop), 2K Flat 24 fps",
+    "colorProfile": "XYZ / sRGB-referens, 5.1 max <=82 dB Leq(M)",
+    "minDpi": 0,
+    "maxFileSizeMb": 0,
+    "specsLabel": "Filmstaden 2026 v1.1 (publicerad 2025-11-11)",
+    "specsUrl": "https://www.filmstaden.se/reklam/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Action safe 90%. 5.1-mix enligt SMPTE. Leverans senast 10 arbetsdagar fore kampanjstart.",
+    "durationSec": [
+      30,
+      60,
+      90
+    ]
+  },
+  {
+    "id": "filmstaden-1",
+    "schemaVersion": 1,
+    "publisher": "Filmstaden",
+    "publisherAliases": [
+      "filmstaden",
+      "sf bio",
+      "sf cinema"
+    ],
+    "country": "SE",
+    "formatName": "Bioplakat ProRes 4444 (1998x1080)",
+    "formatAliases": [
+      "prores",
+      "quicktime"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1998,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Action safe 90%",
+    "fileType": "ProRes 4444 (min 1280x720)",
+    "colorProfile": "5.1 = 6 monokanaler 48 kHz / 24 bit",
+    "minDpi": 0,
+    "maxFileSizeMb": 0,
+    "specsLabel": "Filmstaden 2026 v1.1 (publicerad 2025-11-11)",
+    "specsUrl": "https://www.filmstaden.se/reklam/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Alternativ till DCP: ProRes 4444 med 6 monoljud (L/R/C/LFE/Ls/Rs) 48 kHz/24 bit.",
+    "durationSec": [
+      30,
+      60,
+      90
+    ]
+  },
+  {
+    "id": "filmstaden-cinema-ad-dcp-2026",
+    "schemaVersion": 1,
+    "publisher": "Filmstaden",
+    "publisherAliases": [
+      "filmstaden media",
+      "filmstaden media studio"
+    ],
+    "country": "SE",
+    "formatName": "Bioreklam DCP (2K Flat, 1.85:1)",
+    "formatAliases": [
+      "dcp",
+      "bioreklam",
+      "cinema dcp",
+      "2k flat"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1998,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Action safe = 90% of 16:9 frame; all text/graphics inside blue Action Safe frame",
+    "fileType": "DCP (SMPTE or Interop), zipped on upload",
+    "colorProfile": "P3 / XYZ per DCI (DCP standard)",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      10,
+      15,
+      20,
+      30,
+      45,
+      60
+    ],
+    "specsLabel": "media.filmstaden.se/specifikationer",
+    "specsUrl": "https://assets.ctfassets.net/i7gmc1ipxbb2/70h8U8yNqCUV2bs3TiYyDG/56aee59ed33d59e91913ad80ffc7bc12/Teknisk_Specifikation_Bioreklam_2026_1.1.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Tech spec Bioreklam 2026 v1.1 (published 2025-11-11). 24 fps. Audio: 5.1 surround, upper limit 82 dB Leq(M); Stereo level adjusted by Filmstaden Media Studio. Delivery deadline Thursday 17:00 the week before Friday start."
+  },
+  {
+    "id": "filmstaden-cinema-ad-quicktime-prores",
+    "schemaVersion": 1,
+    "publisher": "Filmstaden",
+    "publisherAliases": [
+      "filmstaden media",
+      "filmstaden media studio"
+    ],
+    "country": "SE",
+    "formatName": "Bioreklam QuickTime (Flat 1998x1080, ProRes 4444)",
+    "formatAliases": [
+      "quicktime",
+      "prores",
+      "bioreklam",
+      "cinema mov"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1998,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Action safe = 90% of 16:9 frame when upscaled from Full HD",
+    "fileType": ".mov (Apple ProRes 4444, None/Animation), 24 fps; alt. Full HD 1920x1080 or image sequence (tif/sgi/tga/dpx)",
+    "colorProfile": "Rec.709 (ProRes delivery)",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      10,
+      15,
+      20,
+      30,
+      45,
+      60
+    ],
+    "specsLabel": "media.filmstaden.se/specifikationer",
+    "specsUrl": "https://assets.ctfassets.net/i7gmc1ipxbb2/70h8U8yNqCUV2bs3TiYyDG/56aee59ed33d59e91913ad80ffc7bc12/Teknisk_Specifikation_Bioreklam_2026_1.1.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Audio: 5.1 = 6 separate mono .wav/.aif at 48 kHz, 24-bit; stereo mix always embedded in QuickTime. Upper loudness limit 82 dB Leq(M). Min format 1280x720 / 1024x576 / 720x576 (16:9 anamorphic)."
+  },
+  {
+    "id": "cinema-filmstaden-dcp",
+    "schemaVersion": 1,
+    "publisher": "Filmstaden",
+    "publisherAliases": [
+      "filmstaden",
+      "bio",
+      "bioreklam",
+      "cinema"
+    ],
+    "country": "SE",
+    "formatName": "Cinema DCP (Flat 1.85:1)",
+    "formatAliases": [
+      "filmstaden",
+      "bio",
+      "bioreklam",
+      "dcp",
+      "cinema"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1998,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Action safe 5% / Title safe 10% (2K Flat DCP)",
+    "fileType": "DCP / ProRes 422 HQ / MP4",
+    "colorProfile": "DCI-P3 / Rec.709",
+    "durationSec": [
+      15,
+      20,
+      30,
+      45
+    ],
+    "specsLabel": "filmstaden.se/bioreklam",
+    "specsUrl": "https://www.filmstaden.se/foretag/bioreklam/",
+    "verifiedAt": "2026-11",
+    "source": "curated"
+  },
+  {
+    "id": "olv-16-9",
+    "schemaVersion": 1,
+    "publisher": "OLV / WebbTV",
+    "publisherAliases": [
+      "olv",
+      "tv4play",
+      "tv4 play",
+      "webbtv",
+      "twitch",
+      "viaplay"
+    ],
+    "country": "SE",
+    "formatName": "Online Video 16:9",
+    "formatAliases": [
+      "olv",
+      "webbtv",
+      "tv4play",
+      "twitch",
+      "pre-roll",
+      "mid-roll",
+      "online video"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Keep titles inside center 80% safe area",
+    "fileType": "MP4 (H.264) / MOV · 25 fps",
+    "colorProfile": "Rec.709 / sRGB",
+    "durationSec": [
+      6,
+      15,
+      20,
+      30
+    ],
+    "specsLabel": "tv4.se/annonsera",
+    "specsUrl": "https://www.tv4media.se",
+    "verifiedAt": "2026-11",
+    "source": "curated"
+  },
+  {
+    "id": "sweden-radio-ocast-delivery-spec",
+    "schemaVersion": 1,
+    "publisher": "Ocast (Swedish radio delivery spec)",
+    "publisherAliases": [
+      "ocast",
+      "peach connect",
+      "swedish radio stations"
+    ],
+    "country": "SE",
+    "formatName": "Materialspecifikation Radio",
+    "formatAliases": [
+      "materialspecifikation radio",
+      "radio spot",
+      "radioreklam"
+    ],
+    "categoryTag": "Audio",
+    "sectionCategory": "Audio",
+    "width": 0,
+    "height": 0,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a (audio)",
+    "fileType": "WAV PCM (Little Endian), 16-bit, 44.1 kHz, 2 channels (AIFF and MP3 not accepted)",
+    "colorProfile": "n/a (audio)",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      10,
+      15,
+      20,
+      30,
+      60
+    ],
+    "specsLabel": "ocast.com/se/vk-media/adspecs/materialspecifikation-radio-4106",
+    "specsUrl": "https://ocast.com/se/vk-media/adspecs/materialspecifikation-radio-4106",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "R128 integrated loudness must not fall below -24.0 LUFS; exact duration required (no over/under tolerance); Auto QC via Peach Connect. Same spec reproduced on multiple Swedish radio sellers (VK Media, Nordsverige, Lokaltidningen)."
+  },
+  {
+    "id": "ocast-radio-delivery-se",
+    "schemaVersion": 1,
+    "publisher": "Ocast (svensk radio)",
+    "publisherAliases": [
+      "ocast",
+      "radio",
+      "svensk radio"
+    ],
+    "country": "SE",
+    "formatName": "Materialspecifikation Radio (Ocast)",
+    "formatAliases": [
+      "radio spot",
+      "radioreklam"
+    ],
+    "categoryTag": "Audio",
+    "sectionCategory": "Audio",
+    "width": 0,
+    "height": 0,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a (audio)",
+    "fileType": "WAV PCM little-endian 16-bit",
+    "colorProfile": "44.1 kHz stereo, EBU R128 >= -24 LUFS, exakt langd",
+    "minDpi": 0,
+    "maxFileSizeMb": 0,
+    "specsLabel": "Ocast (SE) - materialspecifikation radio",
+    "specsUrl": "https://ocast.com/se/specifications",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Galller TV4/MTG/NTM m.fl. svenska radiokanaler via Ocast. R128 >= -24 LUFS, exakt spotlangd.",
+    "durationSec": [
+      10,
+      15,
+      20,
+      30,
+      40,
+      60
+    ]
+  },
+  {
+    "id": "podimo-audio-ad",
+    "schemaVersion": 1,
+    "publisher": "Podimo",
+    "publisherAliases": [
+      "podimo"
+    ],
+    "country": "SE",
+    "formatName": "Podcast audio ad (Podimo)",
+    "formatAliases": [
+      "podcast ad",
+      "audio ad",
+      "podimo spot"
+    ],
+    "categoryTag": "Audio",
+    "sectionCategory": "Audio",
+    "width": 0,
+    "height": 0,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a (audio)",
+    "fileType": "MP3",
+    "colorProfile": "n/a (audio)",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      15,
+      30
+    ],
+    "specsLabel": "podimo.com",
+    "specsUrl": "https://podimo.com/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "PLACEHOLDER — no public Podimo SE ad spec page found (only Danish rate-card pages). Figures not confirmed."
+  },
+  {
+    "id": "schibsted-bumper-ad",
+    "schemaVersion": 1,
+    "publisher": "Schibsted Marketing Services",
+    "publisherAliases": [
+      "schibsted",
+      "aftonbladet",
+      "svd",
+      "omni",
+      "godare"
+    ],
+    "country": "SE",
+    "formatName": "Bumper ad",
+    "formatAliases": [
+      "bumper",
+      "bumper-ad",
+      "1920x1080",
+      "6s bumper"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "10% safe margin (safe area 1536x864)",
+    "fileType": "MP4, MOV, WMV, OGG, FLV, MPG",
+    "colorProfile": "sRGB",
+    "maxFileSizeMb": 100,
+    "durationSec": [
+      6
+    ],
+    "specsLabel": "advertising.schibsted.com/se/products/ads/bumper-ad",
+    "specsUrl": "https://advertising.schibsted.com/se/products/ads/bumper-ad/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "16:9 master 1920x1080; 9:16 1080x1920 also offered for Aftonbladet only. Max 6 s. HTML5 spec (initial load 500 kb, subload 2000 kb, CPU 30% avg/60% peak, visual start max 1 s, max 15 requests) applies where HTML5 is used."
+  },
+  {
+    "id": "schibsted-ctp-pre-roll-instream",
+    "schemaVersion": 1,
+    "publisher": "Schibsted Marketing Services",
+    "publisherAliases": [
+      "schibsted",
+      "aftonbladet",
+      "svd",
+      "omni",
+      "godare"
+    ],
+    "country": "SE",
+    "formatName": "CTP Pre-roll Instream",
+    "formatAliases": [
+      "ctp-pre-roll",
+      "ctp pre-roll instream",
+      "instream pre-roll",
+      "1920x1080"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "safe area 1536x864",
+    "fileType": "MP4/MOV/WMV/OGG/FLV/MPG (VAST instream)",
+    "colorProfile": "sRGB",
+    "maxFileSizeMb": 100,
+    "durationSec": [
+      5,
+      20
+    ],
+    "specsLabel": "advertising.schibsted.com/se/products/ads/ctp-pre-roll-instream",
+    "specsUrl": "https://advertising.schibsted.com/se/products/ads/ctp-pre-roll-instream/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "1920x1080; ads must contain sound (audio required). 5-20 s allowed. Delivered as VAST-based instream pre-roll; no VPAID support per Schibsted HTML5/video policy."
+  },
+  {
+    "id": "schibsted-mega-video",
+    "schemaVersion": 1,
+    "publisher": "Schibsted Marketing Services",
+    "publisherAliases": [
+      "schibsted",
+      "aftonbladet",
+      "svd",
+      "omni",
+      "godare"
+    ],
+    "country": "SE",
+    "formatName": "Mega Video",
+    "formatAliases": [
+      "mega-video",
+      "1080x1080",
+      "square video"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1080,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a",
+    "fileType": "MP4",
+    "colorProfile": "sRGB",
+    "maxFileSizeMb": 3,
+    "durationSec": [
+      6,
+      15
+    ],
+    "specsLabel": "advertising.schibsted.com/se/products/ads/mega-video",
+    "specsUrl": "https://advertising.schibsted.com/se/products/ads/mega-video/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "1:1 square MP4, 1080x1080, max 3 MB, 6-15 s. Muted autoplay with polite load per Schibsted HTML5 spec."
+  },
+  {
+    "id": "schibsted-outstream",
+    "schemaVersion": 1,
+    "publisher": "Schibsted Marketing Services",
+    "publisherAliases": [
+      "schibsted",
+      "aftonbladet",
+      "svd",
+      "omni",
+      "godare"
+    ],
+    "country": "SE",
+    "formatName": "Outstream",
+    "formatAliases": [
+      "outstream",
+      "530x300"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 530,
+    "height": 300,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a (outstream player)",
+    "fileType": "MP4 (max 1000 kbps)",
+    "colorProfile": "sRGB",
+    "maxFileSizeMb": null,
+    "specsLabel": "advertising.schibsted.com/se/products/ads/outstream",
+    "specsUrl": "https://advertising.schibsted.com/se/products/ads/outstream/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Outstream video creative 530x300, MP4 with max bitrate 1000 kbps; starts muted per browser autoplay policy, audio user-initiated."
+  },
+  {
+    "id": "schibsted-pre-roll",
+    "schemaVersion": 1,
+    "publisher": "Schibsted Marketing Services",
+    "publisherAliases": [
+      "schibsted",
+      "aftonbladet",
+      "svd",
+      "omni",
+      "godare"
+    ],
+    "country": "SE",
+    "formatName": "Pre-roll",
+    "formatAliases": [
+      "pre-roll",
+      "preroll",
+      "1920x1080"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "safe area 1536x864",
+    "fileType": "MP4 (VAST)",
+    "colorProfile": "sRGB",
+    "maxFileSizeMb": 100,
+    "durationSec": [
+      5,
+      15
+    ],
+    "specsLabel": "advertising.schibsted.com/se/products/ads/pre-roll",
+    "specsUrl": "https://advertising.schibsted.com/se/products/ads/pre-roll/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "1920x1080 recommended; 5-15 s; must have sound. VAST tag delivery. HTML5 creative spec applies to interactive layers (500 kb initial / 2000 kb subload)."
+  },
+  {
+    "id": "spotify-audio-ad",
+    "schemaVersion": 1,
+    "publisher": "Spotify",
+    "publisherAliases": [
+      "spotify ads",
+      "spotify advertising",
+      "ads.spotify.com",
+      "spotify"
+    ],
+    "country": "SE",
+    "formatName": "Audio ad (Spotify Ads Manager / Direct IO)",
+    "formatAliases": [
+      "audio ad",
+      "spotify audio",
+      "music ad",
+      "podcast ad",
+      "ljudannons"
+    ],
+    "categoryTag": "Audio",
+    "sectionCategory": "Audio",
+    "width": 0,
+    "height": 0,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a (audio)",
+    "fileType": "MP3, WAV or OGG; 44.1 kHz, stereo, 192-320 kbps; max 50 MB",
+    "colorProfile": "n/a (audio)",
+    "maxFileSizeMb": 50,
+    "durationSec": [
+      15,
+      20,
+      30
+    ],
+    "specsLabel": "ads.spotify.com/en-US/ad-specs/audio-ad-specs",
+    "specsUrl": "https://ads.spotify.com/en-US/ad-specs/audio-ad-specs/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "-16 LUFS (+/-1.5 LUFS); 44.1 kHz; 192-320 kbps; stereo. Music & podcast ads max 30s (long-form up to 60s, skippable after 30s in select markets). Companion display 1:1 min 600x600 px, JPEG/PNG, 200 KB max. Canvas 720x1280 (9:16), MP4/MOV, 3-8s, 200 KB max."
+  },
+  {
+    "id": "spotify-video-display-720x1280",
+    "schemaVersion": 1,
+    "publisher": "Spotify",
+    "publisherAliases": [
+      "spotify ads"
+    ],
+    "country": "SE",
+    "formatName": "Video/display i Spotify 720x1280",
+    "formatAliases": [
+      "spotify video"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 720,
+    "height": 1280,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a",
+    "fileType": "MP4 (H.264)",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 75,
+    "specsLabel": "ads.spotify.com (video specs)",
+    "specsUrl": "https://ads.spotify.com/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Video 3-8 s. Kvadrat 1:1 min 600x600, 6:5 min 600x500. Display max 75 MB.",
+    "durationSec": [
+      3,
+      8
+    ]
+  },
+  {
+    "id": "spotify-ad-exchange-audio",
+    "schemaVersion": 1,
+    "publisher": "Spotify Ad Exchange",
+    "publisherAliases": [
+      "spotify ad exchange",
+      "sax",
+      "spotify programmatic"
+    ],
+    "country": "SE",
+    "formatName": "Programmatic audio ad (Spotify Ad Exchange)",
+    "formatAliases": [
+      "sax",
+      "programmatic audio",
+      "vast audio"
+    ],
+    "categoryTag": "Audio",
+    "sectionCategory": "Audio",
+    "width": 0,
+    "height": 0,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a (audio)",
+    "fileType": "MPEG, MP3, WAV or OGG; 44.1 kHz stereo, 192-320 kbps; max 50 MB",
+    "colorProfile": "n/a (audio)",
+    "maxFileSizeMb": 50,
+    "durationSec": [
+      15,
+      30
+    ],
+    "specsLabel": "ads.spotify.com/en-US/ad-specs/audio-ad-specs#sax",
+    "specsUrl": "https://ads.spotify.com/en-US/ad-specs/audio-ad-specs/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "-16 LUFS (+/-1.5 LUFS); 44.1 kHz; max 30s. VAST 2.0-4.3 supported (VPAID not supported). Companion 600x600 or 300x250, JPEG/PNG, 200 KB max."
+  },
+  {
+    "id": "spotify-sax-vast",
+    "schemaVersion": 1,
+    "publisher": "Spotify Ad Exchange",
+    "publisherAliases": [
+      "spotify ad exchange",
+      "sax"
+    ],
+    "country": "SE",
+    "formatName": "Spotify Ad Exchange - VAST audio/video",
+    "formatAliases": [
+      "sax",
+      "vast audio"
+    ],
+    "categoryTag": "Audio",
+    "sectionCategory": "Audio",
+    "width": 0,
+    "height": 0,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a (audio)",
+    "fileType": "VAST 2.0-4.3 tagg / MP3",
+    "colorProfile": "44.1 kHz stereo, -16 LUFS +/-1.5",
+    "minDpi": 0,
+    "maxFileSizeMb": 50,
+    "specsLabel": "Spotify Ad Exchange spec",
+    "specsUrl": "https://ads.spotify.com/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "VAST 2.0-4.3. Video/display i Spotify: 720x1280 (3-8 s), 1:1 min 600x600, 6:5 min 600x500, display max 75 MB.",
+    "durationSec": [
+      15,
+      20,
+      30
+    ]
+  },
+  {
+    "id": "storytel-audio-ad",
+    "schemaVersion": 1,
+    "publisher": "Storytel",
+    "publisherAliases": [
+      "storytel",
+      "storytel ads"
+    ],
+    "country": "SE",
+    "formatName": "Audio ad (Storytel)",
+    "formatAliases": [
+      "audio ad",
+      "storytel spot"
+    ],
+    "categoryTag": "Audio",
+    "sectionCategory": "Audio",
+    "width": 0,
+    "height": 0,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a (audio)",
+    "fileType": "MP3",
+    "colorProfile": "n/a (audio)",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      15,
+      30
+    ],
+    "specsLabel": "storytel.com/se/sv/annonsera",
+    "specsUrl": "https://www.storytel.com/se/sv/annonsera",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "PLACEHOLDER — no public Storytel technical ad spec page found; figures not confirmed."
+  },
+  {
+    "id": "sveriges-radio-spot",
+    "schemaVersion": 1,
+    "publisher": "Sveriges Radio",
+    "publisherAliases": [
+      "sr",
+      "sveriges radio",
+      "sr annonsering"
+    ],
+    "country": "SE",
+    "formatName": "Radio spot (Sveriges Radio)",
+    "formatAliases": [
+      "radio spot",
+      "radioreklam",
+      "sr spot"
+    ],
+    "categoryTag": "Audio",
+    "sectionCategory": "Audio",
+    "width": 0,
+    "height": 0,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a (audio)",
+    "fileType": "WAV / PCM",
+    "colorProfile": "n/a (audio)",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      10,
+      15,
+      20,
+      30,
+      40,
+      60
+    ],
+    "specsLabel": "sverigesradio.se/om-sveriges-radio/annonsering",
+    "specsUrl": "https://www.sverigesradio.se/om-sveriges-radio/annonsering",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "PLACEHOLDER — original assumption page now returns 404 and no public SR material spec page was found (SR sells spot advertising via its annonsering desk). 48 kHz / EBU R128 -23 LUFS figures not confirmed on an SR page. Verify with SR sales."
+  },
+  {
+    "id": "tv4-play-video-ad",
+    "schemaVersion": 1,
+    "publisher": "TV4 (TV4 Play)",
+    "publisherAliases": [
+      "tv4",
+      "tv4 play",
+      "tv4 media",
+      "tv4 annonsera"
+    ],
+    "country": "SE",
+    "formatName": "Instream video ad (TV4 Play)",
+    "formatAliases": [
+      "pre-roll",
+      "mid-roll",
+      "instream",
+      "tv4 play"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "16:9",
+    "fileType": "MP4 (VAST)",
+    "colorProfile": "Rec.709",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      10,
+      15,
+      20,
+      30
+    ],
+    "specsLabel": "tv4.se/annonsera",
+    "specsUrl": "https://www.tv4.se/annonsera",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "PLACEHOLDER — official spec could not be retrieved during this research pass; figures are industry defaults for Swedish broadcaster VOD pre-roll. Confirm on TV4 Sales media kit before use."
+  },
+  {
+    "id": "tv4-linear-tv-master-1920x1080",
+    "schemaVersion": 1,
+    "publisher": "TV4 / TV4 Play",
+    "publisherAliases": [
+      "tv4",
+      "tv4 play",
+      "bonnier tv4",
+      "ocast",
+      "tv4.se"
+    ],
+    "country": "SE",
+    "formatName": "Linear TV spot master 16:9 (Full HD)",
+    "formatAliases": [
+      "tv spot",
+      "1920x1080 tv",
+      "linear tv master",
+      "linjar tv",
+      "tv-spot"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "title-safe 16:9; loudness -23 LUFS EBU R128",
+    "fileType": "QuickTime Uncompressed / ProRes / MPEG-2 per XR Extreme Reach & Cape.io; DNxHD 185+ for sponsorship",
+    "colorProfile": "sRGB",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      15,
+      30
+    ],
+    "specsLabel": "TV4 Technical Specification 2025 v1.1",
+    "specsUrl": "https://assets.ctfassets.net/7fdj3fyz6smy/7889aKYg5Osgto4gMothVL/7667388004d0e0749f6f968dd1cf7e30/material-spec.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Broadcast spots delivered via XR Extreme Reach & Cape.io; 25 fps PAL. Audio must not exceed -22 LUFS per EBU R128, recommended not below -24 LUFS. Creative available >=4 workdays (7 gambling/7 sponsorship). Spot lengths 10/15/20/30 s.",
+    "minDpi": 0
+  },
+  {
+    "id": "tv4-pre-roll",
+    "schemaVersion": 1,
+    "publisher": "TV4 / TV4 Play",
+    "publisherAliases": [
+      "tv4",
+      "tv4 play",
+      "bonnier tv4",
+      "ocast"
+    ],
+    "country": "SE",
+    "formatName": "Pre-roll",
+    "formatAliases": [
+      "pre-roll",
+      "preroll",
+      "1024x576",
+      "640x360"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1024,
+    "height": 576,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a",
+    "fileType": "MOV (preferred), MP4, MPG, WMV, AVI; VAST 2.0 wrapper only",
+    "colorProfile": "sRGB",
+    "maxFileSizeMb": 200,
+    "durationSec": [
+      15
+    ],
+    "specsLabel": "ocast.com/se/tv4-1/adspecs/pre-roll",
+    "specsUrl": "https://ocast.com/se/tv4-1/adspecs/pre-roll",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Max 15 s, 4:3 or 16:9, preferred 1024x576+, minimum 640x360. VAST 2.0 wrapper only, no third-party JS/iFrame. 200 MB max."
+  },
+  {
+    "id": "viaplay-group-digital-video-ad",
+    "schemaVersion": 1,
+    "publisher": "Viaplay Group",
+    "publisherAliases": [
+      "viaplay",
+      "viaplay commercial",
+      "viaplay group"
+    ],
+    "country": "SE",
+    "formatName": "Digital video ad (Viaplay / Viaplay Group digital)",
+    "formatAliases": [
+      "viaplay",
+      "instream video",
+      "pre-roll",
+      "vast"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "16:9 (per industry-standard in-stream)",
+    "fileType": "MP4 / MOV (VAST-delivered)",
+    "colorProfile": "Rec.709",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      10,
+      15,
+      20,
+      30
+    ],
+    "specsLabel": "commercial.viaplaygroup.com",
+    "specsUrl": "https://commercial.viaplaygroup.com/advertise/sweden/digital",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Viaplay Group's official 'Digital ad specification for video and audio v2' PDF is an image-only scan (no extractable text) and could not be verified line by line; page lists booking via AdService. Treat width/height/duration as standard in-stream defaults, NOT confirmed from the PDF. No public Swedish radio technical spec page found on annonsera.viaplayradio.se (RIX FM, STAR FM, Bandit Rock, Lugna Favoriter)."
+  },
+  {
+    "id": "viaplay-hosted-video-master",
+    "schemaVersion": 1,
+    "publisher": "Viaplay Group",
+    "publisherAliases": [
+      "viaplay",
+      "nent",
+      "mtg",
+      "viaplay group"
+    ],
+    "country": "SE",
+    "formatName": "Hosted video master (NENT)",
+    "formatAliases": [
+      "viaplay hosted",
+      "1280x720",
+      "8000kbps"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1280,
+    "height": 720,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a",
+    "fileType": "MP4/MOV, above 8000 kbps, chroma 4:2:0",
+    "colorProfile": "sRGB",
+    "maxFileSizeMb": null,
+    "specsLabel": "viaplay NENT video ad specification",
+    "specsUrl": "https://www.viaplaygroup.com/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "NENT hosted spec: MP4/MOV above 8000 kbps, chroma 4:2:0, 16:9, max 30 FPS. Loudness BS.1770 integrated -24..-22, highest peak not above -7. Retina N/A (video)."
+  },
+  {
+    "id": "viaplay-programmatic-video-1920x1080",
+    "schemaVersion": 1,
+    "publisher": "Viaplay Group",
+    "publisherAliases": [
+      "viaplay",
+      "nent",
+      "mtg",
+      "viaplay group"
+    ],
+    "country": "SE",
+    "formatName": "Programmatic video (VAST)",
+    "formatAliases": [
+      "viaplay programmatic",
+      "1920x1080",
+      "vast"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a",
+    "fileType": "MP4, AAC audio; VAST (no VASTAdTagURI, no VPAID)",
+    "colorProfile": "sRGB",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      15,
+      30
+    ],
+    "specsLabel": "viaplaygroup.com VAST spec 2025",
+    "specsUrl": "https://www.viaplaygroup.com/sites/default/files/2025-08/Viaplay%20Group%20Programmatic%20%26%20VAST%20Specification%202025.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Width min 640 / max 1920; height min 360 / max 1080; 16:9; chroma 4:2:0; bitrate min 515 kb/s (min 8500 kb/s for TVE and Live Sport); integrated loudness -24..-22 LUFS (ITU-R BS.1770), highest reconstructed peak not above -7. VPAID/OMID/viewability not supported. Assets inserted >=3 days before flight."
+  },
+  {
+    "id": "viaplay-group-tv-linear",
+    "schemaVersion": 1,
+    "publisher": "Viaplay Group",
+    "publisherAliases": [
+      "viaplay group",
+      "viaplay tv"
+    ],
+    "country": "SE",
+    "formatName": "TV commercial (TV Sverige)",
+    "formatAliases": [
+      "tv commercial",
+      "tvc",
+      "tv reklam"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Title safe 90%",
+    "fileType": "MP4/MXF high-bitrate (traffic deliverable)",
+    "colorProfile": "Rec.709",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      10,
+      15,
+      20,
+      30,
+      45
+    ],
+    "specsLabel": "commercial.viaplaygroup.com/advertise/sweden/tv",
+    "specsUrl": "https://commercial.viaplaygroup.com/advertise/sweden/tv",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Viaplay Group TV (TV3, TV6, TV8, TV10) — broadcast technical spec not published as plain text; contact ad traffic desk. Figures are industry defaults, not confirmed."
+  },
+  {
+    "id": "youtube-non-skippable-in-stream",
+    "schemaVersion": 1,
+    "publisher": "YouTube (Google Ads)",
+    "publisherAliases": [
+      "youtube",
+      "google ads",
+      "youtube ads"
+    ],
+    "country": "SE",
+    "formatName": "Non-skippable in-stream ad",
+    "formatAliases": [
+      "non-skippable",
+      "instream",
+      "pre-roll",
+      "standard non-skippable"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "16:9 recommended; 30s assets must be horizontal",
+    "fileType": "Uploaded to YouTube (MP4/MPEG-2/MPEG-4/WMV/AVI/MOV/FLV/WebM/ProRes/DNxHR/HEVC accepted); max 256 GB",
+    "colorProfile": "Rec.709 (HD/YouTube standard)",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      6,
+      15,
+      30
+    ],
+    "specsLabel": "support.google.com/google-ads/answer/11462260",
+    "specsUrl": "https://support.google.com/google-ads/answer/11462260?hl=en",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Formats: Bumper <=6s, standard non-skippable 7-15s, 30s non-skippable 16-30s (CTV only). Recommended 1080p (1920x1080 / 1080x1920 / 1080x1080), min 720p. Companion banner 300x60 JPEG/GIF/PNG, 150 KB max. Max file size 256 GB."
+  },
+  {
+    "id": "youtube-skippable-in-stream",
+    "schemaVersion": 1,
+    "publisher": "YouTube (Google Ads)",
+    "publisherAliases": [
+      "youtube",
+      "google ads",
+      "youtube ads"
+    ],
+    "country": "SE",
+    "formatName": "Skippable in-stream ad (TrueView)",
+    "formatAliases": [
+      "skippable",
+      "trueview",
+      "instream skippable"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "16:9 recommended",
+    "fileType": "Uploaded to YouTube; max 256 GB",
+    "colorProfile": "Rec.709 (HD/YouTube standard)",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      15,
+      30,
+      60
+    ],
+    "specsLabel": "support.google.com/google-ads/answer/2375464",
+    "specsUrl": "https://support.google.com/google-ads/answer/2375464?hl=en",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "No maximum length (<3 min recommended); skippable after 5 s; CPV charged at 30 s view or full length if shorter. 1920x1080 recommended."
+  },
+  {
+    "id": "youtube-16x9-1920x1080",
+    "schemaVersion": 1,
+    "publisher": "YouTube (Google Ads)",
+    "publisherAliases": [
+      "youtube",
+      "google ads",
+      "google"
+    ],
+    "country": "SE",
+    "formatName": "Video 16:9 1920x1080",
+    "formatAliases": [
+      "16:9",
+      "1920x1080",
+      "landscape"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a",
+    "fileType": "MPG, MP4, MOV, ProRes, HEVC etc.",
+    "colorProfile": "sRGB",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      15
+    ],
+    "specsLabel": "support.google.com/google-ads/answer/17091270",
+    "specsUrl": "https://support.google.com/google-ads/answer/17091270?hl=sv",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Recommended 15 s (video action >=10 s). Files <256 GB. Audio files MP3/WAV/PCM not accepted. Text assets: headings 2x40 chars, descriptions 2x35 chars. Note: Masthead requires 1920x1080 any length, headline <=40, description <=60, CTA <=15."
+  },
+  {
+    "id": "youtube-9x16-1080x1920",
+    "schemaVersion": 1,
+    "publisher": "YouTube (Google Ads)",
+    "publisherAliases": [
+      "youtube",
+      "google ads",
+      "google"
+    ],
+    "country": "SE",
+    "formatName": "Video 9:16 1080x1920",
+    "formatAliases": [
+      "9:16",
+      "1080x1920",
+      "shorts",
+      "vertical"
+    ],
+    "categoryTag": "Video",
+    "sectionCategory": "Video",
+    "width": 1080,
+    "height": 1920,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "n/a",
+    "fileType": "MPG, MP4, MOV, ProRes, HEVC etc.",
+    "colorProfile": "sRGB",
+    "maxFileSizeMb": null,
+    "durationSec": [
+      15
+    ],
+    "specsLabel": "support.google.com/google-ads/answer/17091270",
+    "specsUrl": "https://support.google.com/google-ads/answer/17091270?hl=sv",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Vertical/shorts asset, recommended 15 s. Same file size limits (<256 GB)."
+  }
+]

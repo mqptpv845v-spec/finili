@@ -7,6 +7,8 @@ export type CategoryTag =
   | "Print"
   | "Display"
   | "High-Impact"
+  | "Audio"
+  | "Video"
   | "Other";
 
 export type SectionCategory =
@@ -14,7 +16,70 @@ export type SectionCategory =
   | "Digital Display & High-Impact"
   | "Out of Home (OOH & DOOH)"
   | "Newsprint & Magazines (Print)"
+  | "Video"
+  | "Audio"
   | "Other Formats";
+
+const VALID_SECTION_CATEGORIES = new Set<SectionCategory>([
+  "Social Media (SoMe)",
+  "Digital Display & High-Impact",
+  "Out of Home (OOH & DOOH)",
+  "Newsprint & Magazines (Print)",
+  "Video",
+  "Audio",
+  "Other Formats",
+]);
+
+const CATEGORY_TAG_TO_SECTION: Record<CategoryTag, SectionCategory> = {
+  SoMe: "Social Media (SoMe)",
+  Display: "Digital Display & High-Impact",
+  "High-Impact": "Digital Display & High-Impact",
+  OOH: "Out of Home (OOH & DOOH)",
+  DOOH: "Out of Home (OOH & DOOH)",
+  Print: "Newsprint & Magazines (Print)",
+  Video: "Video",
+  Audio: "Audio",
+  Other: "Other Formats",
+};
+
+export function normalizeSectionCategory(
+  section: string | undefined,
+  categoryTag?: CategoryTag,
+  hintText?: string
+): SectionCategory {
+  if (section === "Audio & Video") {
+    if (
+      categoryTag === "Audio" ||
+      /\b(radio|podcast|podd|acast|audio|ljud)\b/i.test(hintText || "")
+    ) {
+      return "Audio";
+    }
+    return "Video";
+  }
+  if (section && VALID_SECTION_CATEGORIES.has(section as SectionCategory)) {
+    return section as SectionCategory;
+  }
+  if (categoryTag && CATEGORY_TAG_TO_SECTION[categoryTag]) {
+    return CATEGORY_TAG_TO_SECTION[categoryTag];
+  }
+  return "Other Formats";
+}
+
+export function normalizePlanDocument(doc: MediaPlanDocument): MediaPlanDocument {
+  return {
+    ...doc,
+    formats: Array.isArray(doc.formats)
+      ? doc.formats.map((f) => ({
+          ...f,
+          sectionCategory: normalizeSectionCategory(
+            f.sectionCategory as string | undefined,
+            f.categoryTag,
+            `${f.publisher} ${f.formatName}`
+          ),
+        }))
+      : [],
+  };
+}
 
 export interface FormatAnomaly {
   message: string;
@@ -24,6 +89,15 @@ export interface FormatAnomaly {
   standardUnit: DimensionUnit;
   standardBleedMm?: number;
   resolved?: boolean;
+}
+
+export interface DeliveryNote {
+  id: string;
+  title: string;
+  body: string;
+  appliesTo?: string;
+  sourceSheet?: string;
+  sourceRow?: number;
 }
 
 export interface MediaFormatItem {
@@ -43,6 +117,7 @@ export interface MediaFormatItem {
   ratioLabel: string;
   deadline: string;
   deadlineIso?: string;
+  deadlinePrecision?: "day" | "week" | "tbd";
   safeZone: string;
   fileType: string;
   colorProfile?: string;
@@ -52,6 +127,10 @@ export interface MediaFormatItem {
   sourceSheet?: string;
   sourceRow?: number;
   matchedSpecId?: string;
+  confidence?: number;
+  specMatchConfidence?: number;
+  durationSec?: number;
+  maxFileSizeMb?: number;
   parseWarning?: string;
   anomaly?: FormatAnomaly;
 }
@@ -66,6 +145,7 @@ export interface PrivacySanitizationReport {
 export interface SanitizedSheet {
   name: string;
   rows: string[][];
+  rowNumbers?: number[];
 }
 
 export interface SanitizedWorkbookPayload {
@@ -83,15 +163,23 @@ export interface ParseReport {
   enrichedCount: number;
   warningCount: number;
   detectedColumns: Record<string, string>;
-  parseMethod?: "local" | "ai-hybrid";
+  parseMethod?: "local" | "ai-hybrid" | "ai-multi-agent";
+  /** How confident the parser is that the sheet was understood. */
+  confidence?: "high" | "medium" | "low";
+  /** Plain-language notes shown right after import (fallbacks, skipped sheets, etc.). */
+  notices?: string[];
+  aiProvider?: string;
   aiModel?: string;
   aiFallbackReason?: string;
+  agentTimingsMs?: Record<string, number>;
+  missingSpecsLogged?: number;
   privacyReport?: PrivacySanitizationReport;
 }
 
 export interface MediaPlanDocument {
   id: string;
   version: number;
+  schemaVersion?: number;
   clientName: string;
   campaignName: string;
   createdAt: string;
@@ -99,7 +187,54 @@ export interface MediaPlanDocument {
   sourceFileName?: string;
   parseReport?: ParseReport;
   formats: MediaFormatItem[];
+  deliveryNotes?: DeliveryNote[];
 }
+
+/** Where a save came from, shown as "Last edited …" in the UI. */
+export type PlanEditSource = "desktop" | "mobile" | "tablet" | "unknown";
+
+export interface PlanEditInfo {
+  /** ISO timestamp of the last save. */
+  at: string;
+  /** Document version produced by that save. */
+  version: number;
+  /** Optional human label the editor chose for itself (e.g. "Anna"). */
+  editor?: string;
+  source?: PlanEditSource;
+}
+
+export interface ExtractedRawDeliverable {
+  publisher: string;
+  formatName: string;
+  channelHint?: string;
+  categoryTag: CategoryTag;
+  width: number;
+  height: number;
+  unit: DimensionUnit;
+  bleedMm?: number;
+  safeMarginMm?: number;
+  durationSec?: number;
+  maxFileSizeMb?: number;
+  deadlineIso?: string;
+  deadlineLabel?: string;
+  safeZone?: string;
+  fileType?: string;
+  specsUrl?: string;
+  notes?: string;
+  sourceSheet: string;
+  sourceRow?: number;
+  confidence: number;
+}
+
+export interface StoredPlanRecord {
+  id: string;
+  editTokenHash: string;
+  document: MediaPlanDocument;
+  /** Audit trail of recent saves, newest last. Capped at 20 entries. */
+  edits?: PlanEditInfo[];
+}
+
+export const MAX_STORED_EDITS = 20;
 
 export interface PlanPatchPayload {
   clientName?: string;
@@ -107,6 +242,23 @@ export interface PlanPatchPayload {
   sourceFileName?: string;
   parseReport?: ParseReport;
   formats?: MediaFormatItem[];
+  deliveryNotes?: DeliveryNote[];
+  /**
+   * The version the editor loaded. When present, the save is rejected with 409
+   * if someone else saved in the meantime.
+   */
+  expectedVersion?: number;
+  /** Optional label for this editor, stored with the save. */
+  editor?: string;
+  /** Coarse client type, stored with the save. */
+  source?: PlanEditSource;
+}
+
+export interface GroupedFormatEntry {
+  master: MediaFormatItem;
+  items: MediaFormatItem[];
+  earliestDeadlineIso?: string;
+  earliestDeadline: string;
 }
 
 export function formatDimensionsLabel(
@@ -173,4 +325,51 @@ export function computeAspectRatio(
     heightRatio: inv,
     ratioLabel: `1:${inv}`,
   };
+}
+
+export function groupIdenticalFormats(formats: MediaFormatItem[]): GroupedFormatEntry[] {
+  const groups = new Map<string, MediaFormatItem[]>();
+  const orderedKeys: string[] = [];
+
+  for (const fmt of formats) {
+    const hasDims = fmt.width > 0 && fmt.height > 0;
+    const key = hasDims
+      ? `${fmt.publisher.toLowerCase().trim()}|${fmt.width}|${fmt.height}|${fmt.unit}|${fmt.bleedMm}|${fmt.sectionCategory}`
+      : `__unique__:${fmt.id}`;
+
+    let bucket = groups.get(key);
+    if (!bucket) {
+      bucket = [];
+      groups.set(key, bucket);
+      orderedKeys.push(key);
+    }
+    bucket.push(fmt);
+  }
+
+  return orderedKeys.map((key) => {
+    const items = groups.get(key)!;
+    const dated = items
+      .filter((item) => Boolean(item.deadlineIso && /^\d{4}-\d{2}-\d{2}$/.test(item.deadlineIso)))
+      .sort((a, b) => (a.deadlineIso || "").localeCompare(b.deadlineIso || ""));
+
+    const earliest = dated[0] || items[0];
+    const masterBase = items.find((i) => !i.anomaly) || items[0];
+
+    const master: MediaFormatItem =
+      items.length > 1 && earliest
+        ? {
+            ...masterBase,
+            deadline: earliest.deadline,
+            deadlineIso: earliest.deadlineIso,
+            deadlinePrecision: earliest.deadlinePrecision,
+          }
+        : masterBase;
+
+    return {
+      master,
+      items,
+      earliestDeadlineIso: earliest?.deadlineIso,
+      earliestDeadline: earliest?.deadline || "TBD",
+    };
+  });
 }

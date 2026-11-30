@@ -1,0 +1,1560 @@
+[
+  {
+    "id": "atracta-arlanda-legs-216x432",
+    "schemaVersion": 1,
+    "publisher": "Atracta",
+    "publisherAliases": [
+      "atracta",
+      "atracta.se",
+      "atracta dooh"
+    ],
+    "country": "SE",
+    "formatName": "Arlanda E4 - ben/statistikdel 216x432",
+    "formatAliases": [
+      "arlanda ben",
+      "216x432"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 216,
+    "height": 432,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Helskarm - inget utfall, leverera exakt pixelmatt",
+    "fileType": "mp4 / JPG",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 0,
+    "specsLabel": "atracta.se (Materialspec Arlanda)",
+    "specsUrl": "https://www.atracta.se/wp-content/uploads/2017/04/Materialspec_Arlanda.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: Arlanda E4 = mainscreen 1800x576 + 2 ben 216x432.",
+    "durationSec": [
+      10,
+      15
+    ]
+  },
+  {
+    "id": "atracta-arlanda-mainscreen-1800x576",
+    "schemaVersion": 1,
+    "publisher": "Atracta",
+    "publisherAliases": [
+      "atracta",
+      "atracta.se",
+      "atracta dooh"
+    ],
+    "country": "SE",
+    "formatName": "Arlanda E4 twin screens – mainscreen",
+    "formatAliases": [
+      "arlanda",
+      "1800x576",
+      "14400x4600"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1800,
+    "height": 576,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Mega-widescreen; screen legs 216x432 px delivered separately",
+    "fileType": "mp4 (After Effects template)",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "atracta.se/arlanda",
+    "specsUrl": "https://www.atracta.se/wp-content/uploads/2017/04/Materialspec_Arlanda.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Physical 14.40 x 4.60 m per screen (70 m² each, 140 m² twin). 72 PPI for digital. Legs 6x36x432 px = 216x432 px."
+  },
+  {
+    "id": "atracta-katarinahissen-the-elevator-2320x480",
+    "schemaVersion": 1,
+    "publisher": "Atracta",
+    "publisherAliases": [
+      "atracta",
+      "atracta.se",
+      "atracta dooh"
+    ],
+    "country": "SE",
+    "formatName": "Katarinahissen 'The Elevator' (Slussen)",
+    "formatAliases": [
+      "katarinahissen",
+      "the elevator",
+      "2320x480"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 2320,
+    "height": 480,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Main screen deliverable as one video 2320x480 (left 720x480 + center 880x480 + right 720x480); walkway banner 5040x120 px",
+    "fileType": "mp4 (After Effects template)",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "atracta.se/katarinahissen",
+    "specsUrl": "https://www.atracta.se/wp-content/uploads/2017/04/Materialspec_Katarinahissen-1.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "96 m² LED at 30 m height above Slussen; visible in three directions. Two walkway banners 5040x120 px each."
+  },
+  {
+    "id": "atracta-katarinahissen-walkway-5040x120",
+    "schemaVersion": 1,
+    "publisher": "Atracta",
+    "publisherAliases": [
+      "atracta",
+      "atracta.se",
+      "atracta dooh"
+    ],
+    "country": "SE",
+    "formatName": "Katarinahissen - walkway 5040x120",
+    "formatAliases": [
+      "walkway",
+      "5040x120"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 5040,
+    "height": 120,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Helskarm - inget utfall, leverera exakt pixelmatt",
+    "fileType": "mp4 / ProRes",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 0,
+    "specsLabel": "atracta.se (Materialspec Katarinahissen)",
+    "specsUrl": "https://www.atracta.se/wp-content/uploads/2017/04/Materialspec_Katarinahissen-1.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: Katarinahissen = The Elevator 2320x480 + gangbana 5040x120.",
+    "durationSec": [
+      10,
+      15
+    ]
+  },
+  {
+    "id": "atracta-kungsgatan-facade-208x360",
+    "schemaVersion": 1,
+    "publisher": "Atracta",
+    "publisherAliases": [
+      "atracta",
+      "atracta.se",
+      "atracta dooh"
+    ],
+    "country": "SE",
+    "formatName": "Kungsgatan LED façade (140 m² mesh)",
+    "formatAliases": [
+      "kungsgatan",
+      "208x360"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 208,
+    "height": 360,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Window rows 31-35 px tall; place text in rows 38-67, 118-150, 202-234, 286-316",
+    "fileType": "mp4 (After Effects template)",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "atracta.se/kungsgatan",
+    "specsUrl": "https://www.atracta.se/wp-content/uploads/2017/04/Materialspec_Kungsgatan-1.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Large LED net over façade (windows uncovered), low resolution 208x360 px, wide viewing distance. 140 m²."
+  },
+  {
+    "id": "atracta-stureplan-corner-2688x1152",
+    "schemaVersion": 1,
+    "publisher": "Atracta",
+    "publisherAliases": [
+      "atracta",
+      "atracta.se",
+      "atracta dooh"
+    ],
+    "country": "SE",
+    "formatName": "Stureplan - corner screen (full 90° yta)",
+    "formatAliases": [
+      "stureplan corner",
+      "2688x1152"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 2688,
+    "height": 1152,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Helskarm - inget utfall, leverera exakt pixelmatt",
+    "fileType": "mp4 / ProRes (AE-mall fran Atracta)",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 0,
+    "specsLabel": "atracta.se/stureplansskarmen",
+    "specsUrl": "https://www.atracta.se/wp-content/uploads/2017/04/Materialspec_Stureplan_261013.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: Stureplansskarmen = mainscreen 2048x1152 + corner 640x1152 = 2688x1152. Ticker 4736x384, stripes 1152x4096 (18x64).",
+    "durationSec": [
+      10,
+      15
+    ]
+  },
+  {
+    "id": "atracta-stureplan-stripes-1152x4096",
+    "schemaVersion": 1,
+    "publisher": "Atracta",
+    "publisherAliases": [
+      "atracta",
+      "atracta.se",
+      "atracta dooh"
+    ],
+    "country": "SE",
+    "formatName": "Stureplan - stripes (18x64 modul)",
+    "formatAliases": [
+      "stripes"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1152,
+    "height": 4096,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Helskarm - inget utfall, leverera exakt pixelmatt",
+    "fileType": "mp4 / ProRes",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 0,
+    "specsLabel": "atracta.se/stureplansskarmen",
+    "specsUrl": "https://www.atracta.se/wp-content/uploads/2017/04/Materialspec_Stureplan_261013.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Vertikala ljuslister, 18x64 px modul.",
+    "durationSec": [
+      10,
+      15
+    ]
+  },
+  {
+    "id": "atracta-stureplan-ticker-4736x384",
+    "schemaVersion": 1,
+    "publisher": "Atracta",
+    "publisherAliases": [
+      "atracta",
+      "atracta.se",
+      "atracta dooh"
+    ],
+    "country": "SE",
+    "formatName": "Stureplan - ticker",
+    "formatAliases": [
+      "ticker"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 4736,
+    "height": 384,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Helskarm - inget utfall, leverera exakt pixelmatt",
+    "fileType": "mp4 / ProRes",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 0,
+    "specsLabel": "atracta.se/stureplansskarmen",
+    "specsUrl": "https://www.atracta.se/wp-content/uploads/2017/04/Materialspec_Stureplan_261013.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Rullande textband, separat element fran mainscreen.",
+    "durationSec": [
+      10,
+      15
+    ]
+  },
+  {
+    "id": "atracta-stureplan-mainscreen-2048x1152",
+    "schemaVersion": 1,
+    "publisher": "Atracta",
+    "publisherAliases": [
+      "atracta",
+      "atracta.se",
+      "atracta dooh"
+    ],
+    "country": "SE",
+    "formatName": "Stureplan mainscreen (16:9)",
+    "formatAliases": [
+      "stureplan",
+      "2048x1152",
+      "2688x1152"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 2048,
+    "height": 1152,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Full-screen; ticker, corner and stripes separate elements",
+    "fileType": "mp4/ProRes (After Effects template provided)",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "atracta.se/stureplansskarmen",
+    "specsUrl": "https://www.atracta.se/wp-content/uploads/2017/04/Materialspec_Stureplan_261013.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Mainscreen 2048x1152 px at 90° corner. Full size with corner screen: 2688x1152. Ticker 4736x384 px, stripes 1152x4096 px (18x64)."
+  },
+  {
+    "id": "bauer-billboard-national-xl",
+    "schemaVersion": 1,
+    "publisher": "Bauer Media Outdoor",
+    "publisherAliases": [
+      "bauer",
+      "bauer media outdoor",
+      "bmo"
+    ],
+    "country": "SE",
+    "formatName": "Billboard National XL",
+    "formatAliases": [
+      "billboard national xl",
+      "national xl"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 4130,
+    "height": 2903,
+    "unit": "mm",
+    "bleedMm": 3,
+    "safeMarginMm": 0,
+    "safeZone": "Combines Billboard National + Billboard Move",
+    "fileType": "PDF (tryckfärdig) / PDF/X-4:2008",
+    "colorProfile": "Coated FOGRA39",
+    "minDpi": 70,
+    "maxFileSizeMb": null,
+    "specsLabel": "bauermediaoutdoor.se/specifikationer/billboard-national-xl",
+    "specsUrl": "https://www.bauermediaoutdoor.se/specifikationer/billboard-national-xl",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: XL billboard combining Billboard National (4202x2938, visible 4130x2903) and Billboard Move (2440x2580) into one dominant roadside structure. Values recorded are the National part."
+  },
+  {
+    "id": "bauer-move-domination-bus",
+    "schemaVersion": 1,
+    "publisher": "Bauer Media Outdoor",
+    "publisherAliases": [
+      "bauer",
+      "bauer media outdoor",
+      "bmo"
+    ],
+    "country": "SE",
+    "formatName": "Move Domination Bus (helt bussöverdrag)",
+    "formatAliases": [
+      "move domination bus"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 0,
+    "height": 0,
+    "unit": "mm",
+    "bleedMm": 100,
+    "safeMarginMm": 0,
+    "safeZone": "Follow separate export guide; pages at 10% scale, backside 100%",
+    "fileType": "PDF/X-4:2008 (10% scale pages)",
+    "colorProfile": "FOGRA39",
+    "minDpi": 75,
+    "maxFileSizeMb": null,
+    "specsLabel": "bauermediaoutdoor.se/specifikationer/move-domination-bus",
+    "specsUrl": "https://www.bauermediaoutdoor.se/specifikationer/move-domination-bus",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: Full bus wrap (all four sides). Utfall 100 mm; 75 ppi at 1:1, 750 ppi for 10% pages. Surface dimensions template-based, not on page."
+  },
+  {
+    "id": "bauer-move-domination-metro",
+    "schemaVersion": 1,
+    "publisher": "Bauer Media Outdoor",
+    "publisherAliases": [
+      "bauer",
+      "bauer media outdoor",
+      "bmo"
+    ],
+    "country": "SE",
+    "formatName": "Move Domination Metro (helt tågöverdrag)",
+    "formatAliases": [
+      "move domination metro",
+      "tunnelbana domination"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 0,
+    "height": 0,
+    "unit": "mm",
+    "bleedMm": 50,
+    "safeMarginMm": 0,
+    "safeZone": "50 mm above/below vehicle outside template",
+    "fileType": "PDF/X",
+    "colorProfile": "FOGRA39 + Adobe RGB 98 + Pantone Solid Coated",
+    "minDpi": 75,
+    "maxFileSizeMb": null,
+    "specsLabel": "bauermediaoutdoor.se/specifikationer/move-domination-metro",
+    "specsUrl": "https://www.bauermediaoutdoor.se/specifikationer/move-domination-metro",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: Full interior+exterior take-over of a tunnelbana trainset; specs apply per template."
+  },
+  {
+    "id": "bauer-station-domination",
+    "schemaVersion": 1,
+    "publisher": "Bauer Media Outdoor",
+    "publisherAliases": [
+      "bauer",
+      "bauer media outdoor",
+      "bmo"
+    ],
+    "country": "SE",
+    "formatName": "Station Domination (tunnelbana/hållplats station takeover)",
+    "formatAliases": [
+      "station domination",
+      "stationsdominering"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 0,
+    "height": 0,
+    "unit": "mm",
+    "bleedMm": 5,
+    "safeMarginMm": 0,
+    "safeZone": "5 mm (skala 1:1) utanför mall; separate template per station",
+    "fileType": "PDF/X (template InDesign)",
+    "colorProfile": "Coated FOGRA39 + Adobe RGB 98 + Pantone Solid Coated",
+    "minDpi": 75,
+    "maxFileSizeMb": null,
+    "specsLabel": "bauermediaoutdoor.se/specifikationer/station-domination",
+    "specsUrl": "https://www.bauermediaoutdoor.se/specifikationer/station-domination",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: Multi-surface takeover of a station/hållplats (template defines exact station-specific surfaces). Min 75 dpi at 1:1. Dimensions not published on page – template-based."
+  },
+  {
+    "id": "bauer-transit-inside-domination",
+    "schemaVersion": 1,
+    "publisher": "Bauer Media Outdoor",
+    "publisherAliases": [
+      "bauer",
+      "bauer media outdoor",
+      "bmo"
+    ],
+    "country": "SE",
+    "formatName": "Transit Inside Domination (forms/vehicle takeover)",
+    "formatAliases": [
+      "transit inside domination",
+      "inside domination"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 0,
+    "height": 0,
+    "unit": "mm",
+    "bleedMm": 3,
+    "safeMarginMm": 0,
+    "safeZone": "Per component: Streamer 1000x240, Wall 310x500, Wall+ 500x700, Window 500x320",
+    "fileType": "PDF (tryckfärdig)",
+    "colorProfile": "Coated FOGRA39",
+    "minDpi": 150,
+    "maxFileSizeMb": null,
+    "specsLabel": "bauermediaoutdoor.se/specifikationer/transit-inside-domination",
+    "specsUrl": "https://www.bauermediaoutdoor.se/specifikationer/transit-inside-domination",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: Bundle of Streamer + Wall + Wall+ + Window covering inside of a vehicle; dimensions per component format."
+  },
+  {
+    "id": "dooh-bauer-play",
+    "schemaVersion": 1,
+    "publisher": "Bauer Media Outdoor / Clear Channel",
+    "publisherAliases": [
+      "bauer",
+      "clear channel",
+      "clearchannel",
+      "play",
+      "digital adshel"
+    ],
+    "country": "SE",
+    "formatName": "Play Digital Portrait",
+    "formatAliases": [
+      "clear channel play",
+      "bauer play",
+      "digital adshel",
+      "play digital"
+    ],
+    "categoryTag": "DOOH",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1080,
+    "height": 1920,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Full canvas 1080 × 1920 px · No safe margin",
+    "fileType": "MP4 (H.264), JPG, PNG",
+    "colorProfile": "sRGB",
+    "specsLabel": "bauermediaoutdoor.se/play",
+    "specsUrl": "https://bauermediaoutdoor.se/specifikationer",
+    "verifiedAt": "2026-11",
+    "source": "curated"
+  },
+  {
+    "id": "jcdecaux-digisize-1080x1920",
+    "schemaVersion": 1,
+    "publisher": "JCDecaux Sverige",
+    "publisherAliases": [
+      "jcdecaux",
+      "jcd",
+      "jcdecaux.se",
+      "jcdecaux sverige"
+    ],
+    "country": "SE",
+    "formatName": "Digisize (digital citylight 9:16)",
+    "formatAliases": [
+      "digisize",
+      "1080x1920",
+      "9:16"
+    ],
+    "categoryTag": "DOOH",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1080,
+    "height": 1920,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Full-frame; keep logo visible; no separate safe area published",
+    "fileType": "mp4/mov, jpg, png (H.264)",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 30,
+    "specsLabel": "jcdecaux.se/kampanjverkyg/materialspecifikationer (Digisize PDF)",
+    "specsUrl": "https://jcdecaux.se/wp-content/uploads/2025/08/Digisize-Materialspecifikation-Staende-SV-2025.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Bitrate max 8000 Kbps, max 25 fps. 5 or 10 s. Stockholm Stad limits motion amount.",
+    "durationSec": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "jcdecaux-metro-digisize-1080x1920",
+    "schemaVersion": 1,
+    "publisher": "JCDecaux Sverige",
+    "publisherAliases": [
+      "jcdecaux",
+      "jcd",
+      "jcdecaux.se",
+      "jcdecaux sverige"
+    ],
+    "country": "SE",
+    "formatName": "Metro Digisize (tunnelbana 9:16)",
+    "formatAliases": [
+      "metro digisize",
+      "1080x1920",
+      "9:16"
+    ],
+    "categoryTag": "DOOH",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1080,
+    "height": 1920,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Full-frame; 3- and 5-screen groups have 180 px gap between screens",
+    "fileType": "mp4, jpg, png (H.264)",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 30,
+    "specsLabel": "jcdecaux.se/kampanjverktyg/materialspecifikationer (Metro Digisize PDF)",
+    "specsUrl": "https://jcdecaux.se/wp-content/uploads/2026/06/Metro-Digisize-Materialspecifikation-SV-27maj2026-1.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Metro (tunnelbana) portrait screens; single, 3-screen or 5-screen sync groups. Max 8000 Kbps, 25 fps, 30 MB.",
+    "durationSec": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "jcdecaux-metro-escalator-ultrawide",
+    "schemaVersion": 1,
+    "publisher": "JCDecaux Sverige",
+    "publisherAliases": [
+      "jcdecaux",
+      "jcd",
+      "jcdecaux.se",
+      "jcdecaux sverige"
+    ],
+    "country": "SE",
+    "formatName": "Metro Escalator (rulltrappa) - ultrabred",
+    "formatAliases": [
+      "metro escalator"
+    ],
+    "categoryTag": "DOOH",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 2880,
+    "height": 384,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Helskarm - inget utfall, leverera exakt pixelmatt",
+    "fileType": "mp4, jpg, png (H.264)",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 30,
+    "specsLabel": "jcdecaux.se/kampanjverktyg/materialspecifikationer (Metro Escalator)",
+    "specsUrl": "https://jcdecaux.se/kampanjverktyg/materialspecifikationer/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Kompletterande ultrabred rulltrappsformat (verifiera exakt matt mot JCDecaux mall). 8000 kbps, 25 fps, 5-10 s.",
+    "durationSec": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "jcdecaux-metro-escalator-digital-1080x1920",
+    "schemaVersion": 1,
+    "publisher": "JCDecaux Sverige",
+    "publisherAliases": [
+      "jcdecaux",
+      "jcd",
+      "jcdecaux.se",
+      "jcdecaux sverige"
+    ],
+    "country": "SE",
+    "formatName": "Metro Escalator Digital (rulltrappstavla 9:16)",
+    "formatAliases": [
+      "metro escalator",
+      "1080x1920",
+      "9:16"
+    ],
+    "categoryTag": "DOOH",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1080,
+    "height": 1920,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Screens grouped in 2/3/4 sets; keep logo visible",
+    "fileType": "mp4, jpg, png (H.264)",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 30,
+    "specsLabel": "jcdecaux.se/kampanjverktyg/materialspecifikationer (Metro Escalator PDF)",
+    "specsUrl": "https://jcdecaux.se/wp-content/uploads/2026/10/Metro-Escalator-Digital-Artwork-Specification-ENG-JCDecaux-28sept2026.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Digital escalator panel inside tunnelbana. Max 8000 Kbps, 25 fps, 30 MB. Deliver 5 or 10 working days ahead.",
+    "durationSec": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "jcdecaux-metro-impact-oestermalmstorg-1600x1000",
+    "schemaVersion": 1,
+    "publisher": "JCDecaux Sverige",
+    "publisherAliases": [
+      "jcdecaux",
+      "jcd",
+      "jcdecaux.se",
+      "jcdecaux sverige"
+    ],
+    "country": "SE",
+    "formatName": "Metro Impact Östermalmstorg",
+    "formatAliases": [
+      "metro impact",
+      "1600x1000",
+      "16:10"
+    ],
+    "categoryTag": "DOOH",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1600,
+    "height": 1000,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Full-frame; no safe area published",
+    "fileType": "mp4, jpg, png (H.264)",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 30,
+    "specsLabel": "jcdecaux.se/kampanjverktyg/materialspecifikationer (MetroVision/Metro Impact PDF)",
+    "specsUrl": "https://jcdecaux.se/wp-content/uploads/2026/10/MetroVision-MetroImpact-Artwork-Specification-ENG-JCDecaux-1oct2026.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Tunnelbana Impact screen 16:10, max 8000 Kbps, 25 fps.",
+    "durationSec": [
+      10
+    ]
+  },
+  {
+    "id": "jcdecaux-metro-supersize-stockholm-city-2880x648",
+    "schemaVersion": 1,
+    "publisher": "JCDecaux Sverige",
+    "publisherAliases": [
+      "jcdecaux",
+      "jcd",
+      "jcdecaux.se"
+    ],
+    "country": "SE",
+    "formatName": "Metro Supersize – Stockholm City / Odenplan (40:9)",
+    "formatAliases": [
+      "metro supersize",
+      "2880x648",
+      "40:9"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 2880,
+    "height": 648,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Full-frame; keep logo visible",
+    "fileType": "mp4, jpg, png (H.264)",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 30,
+    "specsLabel": "jcdecaux.se/kampanjverktyg/materialspecifikationer (Metro Supersize Digital PDF)",
+    "specsUrl": "https://jcdecaux.se/wp-content/uploads/2026/06/Metro-Supersize-Digital-Materialspecifikation-SV-22juni2026.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: Wide tunnelbana mega-bands (40:9), max 20000 Kbps, 25 fps, 30 MB, 10 s.",
+    "durationSec": [
+      10
+    ]
+  },
+  {
+    "id": "jcdecaux-metro-supersize-tcentralen-curved-2880x648",
+    "schemaVersion": 1,
+    "publisher": "JCDecaux Sverige",
+    "publisherAliases": [
+      "jcdecaux",
+      "jcd",
+      "jcdecaux.se"
+    ],
+    "country": "SE",
+    "formatName": "Metro Supersize – T-Centralen curved (40:9)",
+    "formatAliases": [
+      "t-centralen",
+      "metro supersize t-centralen"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 2880,
+    "height": 648,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Full-frame; curved screen",
+    "fileType": "mp4, jpg, png (H.264)",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 30,
+    "specsLabel": "jcdecaux.se/kampanjverktyg/materialspecifikationer (Metro Supersize Digital PDF)",
+    "specsUrl": "https://jcdecaux.se/wp-content/uploads/2026/06/Metro-Supersize-Digital-Materialspecifikation-SV-22juni2026.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: Curved wide LED in T-Centralen concourse, 40:9 (2880x648).",
+    "durationSec": [
+      10
+    ]
+  },
+  {
+    "id": "jcdecaux-metro-supersize-oestermalmstorg-3968x864",
+    "schemaVersion": 1,
+    "publisher": "JCDecaux Sverige",
+    "publisherAliases": [
+      "jcdecaux",
+      "jcd",
+      "jcdecaux.se"
+    ],
+    "country": "SE",
+    "formatName": "Metro Supersize – Östermalmstorg curved (124:27)",
+    "formatAliases": [
+      "metro supersize östermalmstorg",
+      "3968x864"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 3968,
+    "height": 864,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Full-frame; curved screen",
+    "fileType": "mp4, jpg, png (H.264)",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 30,
+    "specsLabel": "jcdecaux.se/kampanjverktyg/materialspecifikationer (Metro Supersize Digital PDF)",
+    "specsUrl": "https://jcdecaux.se/wp-content/uploads/2026/06/Metro-Supersize-Digital-Materialspecifikation-SV-22juni2026.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: Curved tunnelbana band at Östermalmstorg, 124:27, max 20000 Kbps.",
+    "durationSec": [
+      10
+    ]
+  },
+  {
+    "id": "jcdecaux-metrovision-2520x840",
+    "schemaVersion": 1,
+    "publisher": "JCDecaux Sverige",
+    "publisherAliases": [
+      "jcdecaux",
+      "jcd",
+      "jcdecaux.se",
+      "jcdecaux sverige"
+    ],
+    "country": "SE",
+    "formatName": "MetroVision (tunnelbana, curved band)",
+    "formatAliases": [
+      "metrovision",
+      "2520x840",
+      "3:1"
+    ],
+    "categoryTag": "DOOH",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 2520,
+    "height": 840,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Full-frame; no safe area published",
+    "fileType": "mp4, jpg, png (H.264)",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 30,
+    "specsLabel": "jcdecaux.se/kampanjverktyg/materialspecifikationer (MetroVision PDF)",
+    "specsUrl": "https://jcdecaux.se/wp-content/uploads/2026/10/MetroVision-MetroImpact-Artwork-Specification-ENG-JCDecaux-1oct2026.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Ratio 3:1, max 8000 Kbps, 60 fps allowed. Harding test required.",
+    "durationSec": [
+      10
+    ]
+  },
+  {
+    "id": "jcdecaux-station-domination",
+    "schemaVersion": 1,
+    "publisher": "JCDecaux Sverige",
+    "publisherAliases": [
+      "jcdecaux",
+      "jcd",
+      "jcdecaux.se"
+    ],
+    "country": "SE",
+    "formatName": "Station Domination (tunnelbana station)",
+    "formatAliases": [
+      "station domination",
+      "stationsdominering"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 0,
+    "height": 0,
+    "unit": "mm",
+    "bleedMm": 5,
+    "safeMarginMm": 0,
+    "safeZone": "Bleed 5 mm outside the template (scale 1:1); InDesign template per station",
+    "fileType": "Packaged InDesign + low-res PDF",
+    "colorProfile": "Coated FOGRA39 (RGB Adobe RGB 98, Pantone Solid Coated)",
+    "minDpi": 75,
+    "maxFileSizeMb": null,
+    "specsLabel": "jcdecaux.se/kampanjverktyg/materialspecifikationer (Station Domination PDF)",
+    "specsUrl": "https://en.jcdecaux.se/wp-content/uploads/sites/2/2026/09/Station-Domination-Artwork-Specification-ENG-JCDecaux.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: Whole-station domination in tunnelbana (e.g. T-Centralen, Slussen, Odenplan, Tekniska högskolan – station-specific templates; surface count/dims in template not on page). Sketches 4 wks prior, final 15 working days prior; SL approval required."
+  },
+  {
+    "id": "jcdecaux-supersize-analogue-12200x2940",
+    "schemaVersion": 1,
+    "publisher": "JCDecaux Sverige",
+    "publisherAliases": [
+      "jcdecaux",
+      "jcd",
+      "jcdecaux.se",
+      "jcdecaux sverige"
+    ],
+    "country": "SE",
+    "formatName": "Supersize (analog storvägg 36 m²)",
+    "formatAliases": [
+      "supersize",
+      "12200x2940",
+      "12100x3080"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 12200,
+    "height": 2940,
+    "unit": "mm",
+    "bleedMm": 5,
+    "safeMarginMm": 0,
+    "safeZone": "Synlig yta 12010x2760 mm, safe synlig yta 11920x2670 mm (Sisjön)",
+    "fileType": "PDF/X (PDF 1.6+)",
+    "colorProfile": "Coated FOGRA39",
+    "minDpi": 30,
+    "maxFileSizeMb": null,
+    "specsLabel": "jcdecaux.se/kampanjverktyg/materialspecifikationer (Supersize PDF)",
+    "specsUrl": "https://jcdecaux.se/wp-content/uploads/2026/06/Supersize-Materialspecifikation-Staende-SV-2025.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Very large road-side wall (Sisjön 36 m²: 12200x2940 original, visible 12010x2760, safe 11920x2670). Huddingevägen variant 12100x3080 original / 12070x3050 visible / 12000x3000 safe. Min 30 dpi, 1:1 or 10% scale."
+  },
+  {
+    "id": "jcdecaux-supersize-digital-1408x384",
+    "schemaVersion": 1,
+    "publisher": "JCDecaux Sverige",
+    "publisherAliases": [
+      "jcdecaux",
+      "jcd",
+      "jcdecaux.se",
+      "jcdecaux sverige"
+    ],
+    "country": "SE",
+    "formatName": "Supersize Digital (analogue-sized road side, static)",
+    "formatAliases": [
+      "supersize digital",
+      "1408x384"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1408,
+    "height": 384,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Full-frame JPG/PNG; no safe area published",
+    "fileType": "jpg, png",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 30,
+    "specsLabel": "jcdecaux.se/kampanjverktyg/materialspecifikationer (Supersize Digital PDF)",
+    "specsUrl": "https://jcdecaux.se/wp-content/uploads/2026/09/Supersize-Digital-Materialspecifikation-SV-2sept2026.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Horisontell, stillbild (ad length '15 Min' = show 15 min). Ekvivalent storvägg (36 m²) i digital form. 30 MB max."
+  },
+  {
+    "id": "dooh-vertical-1080x1920",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor / Clear Channel",
+    "publisherAliases": [
+      "ocean",
+      "clear channel",
+      "clearchannel",
+      "bauer",
+      "jcdecaux",
+      "dooh",
+      "play"
+    ],
+    "country": "SE",
+    "formatName": "Digital OOH Portrait",
+    "formatAliases": [
+      "ocean digital",
+      "play",
+      "dooh",
+      "digital ooh",
+      "digital eurosize",
+      "digital portrait"
+    ],
+    "categoryTag": "DOOH",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1080,
+    "height": 1920,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Full canvas / No safe zone needed",
+    "fileType": "MP4, MOV (H.264), JPG",
+    "colorProfile": "sRGB",
+    "specsLabel": "oceanoutdoor.se/specs",
+    "specsUrl": "https://oceanoutdoor.se/tekniska-specifikationer",
+    "verifiedAt": "2026-11",
+    "source": "curated"
+  },
+  {
+    "id": "dooh-landscape-1920x1080",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor / JCDecaux",
+    "publisherAliases": [
+      "ocean",
+      "jcdecaux",
+      "bauer",
+      "clear channel",
+      "dooh"
+    ],
+    "country": "SE",
+    "formatName": "Digital OOH Landscape",
+    "formatAliases": [
+      "dooh landscape",
+      "digital landscape",
+      "landscape screen"
+    ],
+    "categoryTag": "DOOH",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Full canvas / 16:9 sRGB",
+    "fileType": "MP4, MOV (H.264), JPG",
+    "colorProfile": "sRGB",
+    "specsLabel": "oceanoutdoor.se/specs",
+    "specsUrl": "https://oceanoutdoor.se/tekniska-specifikationer",
+    "verifiedAt": "2026-11",
+    "source": "curated"
+  },
+  {
+    "id": "ocean-botkyrka-n-898x576",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor Sverige",
+    "publisherAliases": [
+      "ocean",
+      "ocean outdoor",
+      "ocean outdoor sverige",
+      "ocean outdoor se"
+    ],
+    "country": "SE",
+    "formatName": "Botkyrka (N) – Impact",
+    "formatAliases": [
+      "botkyrka",
+      "898x576",
+      "449:288"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 898,
+    "height": 576,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Exact pixel size – no bleed/safe area",
+    "fileType": "jpg/jpeg, mp4, html (H.264)",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "oceanoutdoor.com/se/digital-production-specs (Botkyrka N PDF)",
+    "specsUrl": "https://oceanoutdoor.s3.eu-west-2.amazonaws.com/website/wp-content/uploads/2026/03/OceanOutdoor_MaterialSpecification_Botkyrka-N_mars26.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Ratio 449:288 (approx 1.56:1 since 449:288 is 1.559), 25 fps, 5-30 s allowed (5/10 recommended).",
+    "durationSec": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "ocean-dooh-horizontal-1920x1080",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor Sverige",
+    "publisherAliases": [
+      "ocean",
+      "ocean outdoor",
+      "ocean outdoor sverige",
+      "ocean outdoor se"
+    ],
+    "country": "SE",
+    "formatName": "DOOH Horizontal (liggande skärm)",
+    "formatAliases": [
+      "dooh horizontal",
+      "liggande",
+      "1920x1080",
+      "16:9"
+    ],
+    "categoryTag": "DOOH",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "No trim, bleed or safe-area required – exact pixel size",
+    "fileType": "jpg/jpeg, mp4, html (H.264)",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "oceanoutdoor.com/se/materialspecifikationer",
+    "specsUrl": "https://oceanoutdoor.s3.eu-west-2.amazonaws.com/website/wp-content/uploads/2026/01/OOSE_MaterialSpecification_DOOH-Horizontal_2026.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Generic landscape screen spec (The Grid / Fusion). 25 fps, 5 s recommended.",
+    "durationSec": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "ocean-dooh-vertical-1080x1920",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor Sverige",
+    "publisherAliases": [
+      "ocean",
+      "ocean outdoor",
+      "ocean outdoor sverige",
+      "ocean outdoor se"
+    ],
+    "country": "SE",
+    "formatName": "DOOH Vertical (stående skärm)",
+    "formatAliases": [
+      "dooh vertical",
+      "stående",
+      "1080x1920",
+      "9:16"
+    ],
+    "categoryTag": "DOOH",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1080,
+    "height": 1920,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "No trim, bleed or safe-area required – deliver exact pixel size",
+    "fileType": "jpg/jpeg, mp4, html (H.264)",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "oceanoutdoor.com/se/materialspecifikationer",
+    "specsUrl": "https://oceanoutdoor.s3.eu-west-2.amazonaws.com/website/wp-content/uploads/2026/01/OOSE_MaterialSpecification_DOOH-Vertical_2026.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Generic vertical screen spec for The Fusion network (train stations, malls). 25 fps. 5 s recommended.",
+    "durationSec": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "ocean-essingeleden-lindhagen-1440x1008",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor Sverige",
+    "publisherAliases": [
+      "ocean",
+      "ocean outdoor",
+      "ocean outdoor sverige",
+      "ocean outdoor se"
+    ],
+    "country": "SE",
+    "formatName": "Essingeleden / Lindhagen – Impact",
+    "formatAliases": [
+      "essingeleden",
+      "lindhagen",
+      "1440x1008",
+      "10:7"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1440,
+    "height": 1008,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Exact pixel size – no bleed/safe area",
+    "fileType": "png or html (H.264)",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "oceanoutdoor.com/se/digital-production-specs (Essingeleden PDF)",
+    "specsUrl": "https://oceanoutdoor.s3.eu-west-2.amazonaws.com/wp-content/uploads/2024/05/OOSE_MaterialSpecification_Essingeleden_2022.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Highway large-format LED, ratio 10:7, 25 fps. HTML links 10 business days ahead.",
+    "durationSec": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "ocean-globen-n-s-1296x720",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor Sverige",
+    "publisherAliases": [
+      "ocean",
+      "ocean outdoor",
+      "ocean outdoor sverige",
+      "ocean outdoor se"
+    ],
+    "country": "SE",
+    "formatName": "Globen N + S – Impact (Ericsson Globe)",
+    "formatAliases": [
+      "globen",
+      "1296x720",
+      "9:5"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1296,
+    "height": 720,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Exact pixel size – no bleed/safe area",
+    "fileType": "mp4, png, html (H.264)",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "oceanoutdoor.com/se/digital-production-specs (Globen Impact PDF)",
+    "specsUrl": "https://oceanoutdoor.s3.eu-west-2.amazonaws.com/website/wp-content/uploads/2025/09/OceanOutdoor_MaterialSpecification_sep25.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Two Globen screens (N och S), 9:5, 25 fps.",
+    "durationSec": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "ocean-icons-sergels-torg-1792x640",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor Sverige",
+    "publisherAliases": [
+      "ocean",
+      "ocean outdoor",
+      "ocean outdoor sverige",
+      "ocean outdoor se"
+    ],
+    "country": "SE",
+    "formatName": "ICON Sergels Torg",
+    "formatAliases": [
+      "icon sergels torg",
+      "1792x640",
+      "14:5"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1792,
+    "height": 640,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Two surfaces rendered as a single video file",
+    "fileType": "mp4 or html (video) / jpg (still)",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "oceanoutdoor.com/se/materialspecifikationer (ICONS)",
+    "specsUrl": "https://oceanoutdoor.s3.eu-west-2.amazonaws.com/website/wp-content/uploads/2025/11/SE_Materialspecar_Icons_Sergel_2025.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Large ICON screen at Sergels Torg, physical size 17 m², ratio 14:5. Video 6 Mbps, 25 fps; still jpg at 72 dpi RGB.",
+    "durationSec": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "ocean-kungsgatan-banner-6000x8000",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor Sverige",
+    "publisherAliases": [
+      "ocean",
+      "ocean outdoor",
+      "ocean outdoor sverige",
+      "ocean outdoor se"
+    ],
+    "country": "SE",
+    "formatName": "Kungsgatan banner (48 m²)",
+    "formatAliases": [
+      "kungsgatan banner",
+      "6000x8000",
+      "600x800 cm"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 6000,
+    "height": 8000,
+    "unit": "mm",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "No trimming/bleed; artwork without crop marks and bleed",
+    "fileType": "high-res print-ready PDF (CMYK, layered)",
+    "colorProfile": "ISO Coated v2 (if required); save without profile preferred",
+    "minDpi": 23,
+    "maxFileSizeMb": null,
+    "specsLabel": "oceanoutdoor.com/se/materialspecifikationer (Banners)",
+    "specsUrl": "https://oceanoutdoor.s3.eu-west-2.amazonaws.com/website/wp-content/uploads/2025/11/Banners-SE-Kungsgatan-webb.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "48 m² (6x8 m). Min 23 ppi at 100% (230 ppi at 10%). Include PMS refs; deliver 14 days before start via oo-se.wetransfer.com."
+  },
+  {
+    "id": "ocean-kungsgatan-mural",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor Sverige",
+    "publisherAliases": [
+      "ocean",
+      "ocean outdoor",
+      "ocean outdoor sverige",
+      "ocean outdoor se"
+    ],
+    "country": "SE",
+    "formatName": "Kungsgatan mural (hand-painted, 100 m²)",
+    "formatAliases": [
+      "mural",
+      "kungsgatan mural"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 8480,
+    "height": 11800,
+    "unit": "mm",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Artist-painted; no safe area specified",
+    "fileType": "artwork file to labs@oceanoutdoor.se (layered)",
+    "colorProfile": "null",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "oceanoutdoor.com/se/materialspecifikationer (Murals)",
+    "specsUrl": "https://oceanoutdoor.s3.eu-west-2.amazonaws.com/website/wp-content/uploads/2025/12/Murals-Kungsgatan-SE.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Hand-painted wall mural 100 m², 11.8 m high x 8.48 m wide. Colour profile not specified. 3 weeks lead time."
+  },
+  {
+    "id": "ocean-solna-ankdammskrysset-768x432",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor Sverige",
+    "publisherAliases": [
+      "ocean",
+      "ocean outdoor",
+      "ocean outdoor sverige",
+      "ocean outdoor se"
+    ],
+    "country": "SE",
+    "formatName": "Solna Ankdammskrysset (Ö+V) – Impact",
+    "formatAliases": [
+      "ankdammskrysset",
+      "768x432",
+      "16:9"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 768,
+    "height": 432,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Exact pixel size – no bleed/safe area",
+    "fileType": "mp4, png, html (H.264)",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "oceanoutdoor.com/se/digital-production-specs (Solna Ankdammskrysset PDF)",
+    "specsUrl": "https://oceanoutdoor.s3.eu-west-2.amazonaws.com/wp-content/uploads/2024/05/OOSE_MaterialSpecification_SolnaAnkdammskrysset_2022.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Two screens Ö och V in Solna, 16:9, 25 fps.",
+    "durationSec": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "ocean-stockholm-centralstation-vertex-3x",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor Sverige",
+    "publisherAliases": [
+      "ocean",
+      "ocean outdoor",
+      "ocean outdoor sverige",
+      "ocean outdoor se"
+    ],
+    "country": "SE",
+    "formatName": "Stockholm Centralstation - Vertex/Impact 3-i-1",
+    "formatAliases": [
+      "centralstation impact"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Helskarm - inget utfall, leverera exakt pixelmatt",
+    "fileType": "jpg/jpeg, mp4 (H.264), html",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": 0,
+    "specsLabel": "oceanoutdoor.com/se/materialspecifikationer",
+    "specsUrl": "https://oceanoutdoor.s3.eu-west-2.amazonaws.com/website/wp-content/uploads/2026/01/OOSE_MaterialSpecification_DOOH-Horizontal_2026.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: Centralstationen byggs ofta som Fusion (97 skarmar 1080x1920) + Impact (4x 1920x1080). Leverera bada ytorna i samma paket.",
+    "durationSec": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "ocean-stockholm-centralstation-97-screens",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor Sverige",
+    "publisherAliases": [
+      "ocean",
+      "ocean outdoor",
+      "ocean outdoor sverige"
+    ],
+    "country": "SE",
+    "formatName": "Stockholm Centralstation – Fusion station network (97 screens)",
+    "formatAliases": [
+      "stockholm centralstation",
+      "97 skärmar"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1080,
+    "height": 1920,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Exact pixel size; no bleed/safe area",
+    "fileType": "jpg/jpeg, mp4, html",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "oceanoutdoor.com/se/digital-production-specs",
+    "specsUrl": "https://oceanoutdoor.com/se/digital-production-specs/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: 97 digital screens at Stockholm Centralstation under The Fusion network (dominance possible); main screen size 1080x1920 per generic DOOH Vertical spec.",
+    "durationSec": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "ocean-stockholm-centralstation-impact-4x-1920x1080",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor Sverige",
+    "publisherAliases": [
+      "ocean",
+      "ocean outdoor",
+      "ocean outdoor sverige"
+    ],
+    "country": "SE",
+    "formatName": "Stockholm Centralstation – Impact (4 screens 16:9)",
+    "formatAliases": [
+      "centralstation impact",
+      "4x1920x1080"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 1920,
+    "height": 1080,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Exact pixel size",
+    "fileType": "mp4, jpg, html",
+    "colorProfile": "sRGB",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "oceanoutdoor.com/se/digital-production-specs",
+    "specsUrl": "https://oceanoutdoor.com/se/digital-production-specs/",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "MULTI-YTA: 4 large 16:9 screens at Stockholm Centralstation (Impact). Delivery per DOOH Horizontal spec.",
+    "durationSec": [
+      5,
+      10
+    ]
+  },
+  {
+    "id": "ocean-stureplan-15-banner-10000x7500",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor Sverige",
+    "publisherAliases": [
+      "ocean",
+      "ocean outdoor",
+      "ocean outdoor sverige",
+      "ocean outdoor se"
+    ],
+    "country": "SE",
+    "formatName": "Stureplan 15 banner (75 m²)",
+    "formatAliases": [
+      "stureplan 15",
+      "10000x7500",
+      "1000x750 cm"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 10000,
+    "height": 7500,
+    "unit": "mm",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Artwork without crop marks and bleed",
+    "fileType": "high-res print-ready PDF (CMYK, layered)",
+    "colorProfile": "ISO Coated v2 (if required)",
+    "minDpi": 23,
+    "maxFileSizeMb": null,
+    "specsLabel": "oceanoutdoor.com/se/materialspecifikationer (Banners)",
+    "specsUrl": "https://oceanoutdoor.s3.eu-west-2.amazonaws.com/website/wp-content/uploads/2025/11/Banners-SE-Stureplan15-webb.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "75 m² (10x7.5 m), min 23 ppi 1:1 / 230 ppi 10%. 14 days prior delivery."
+  },
+  {
+    "id": "ocean-the-eyes-hoetorget-896x896",
+    "schemaVersion": 1,
+    "publisher": "Ocean Outdoor Sverige",
+    "publisherAliases": [
+      "ocean",
+      "ocean outdoor",
+      "ocean outdoor sverige",
+      "ocean outdoor se"
+    ],
+    "country": "SE",
+    "formatName": "The Eyes (Hötorget), per screen",
+    "formatAliases": [
+      "the eyes",
+      "896x896",
+      "1:1"
+    ],
+    "categoryTag": "High-Impact",
+    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "width": 896,
+    "height": 896,
+    "unit": "px",
+    "bleedMm": 0,
+    "safeMarginMm": 0,
+    "safeZone": "Exact pixel size per screen – no bleed/safe area",
+    "fileType": "mp4, jpg, jpeg, png, html (H.264)",
+    "colorProfile": "RGB",
+    "minDpi": 0,
+    "maxFileSizeMb": null,
+    "specsLabel": "oceanoutdoor.com/se/materialspecifikationer (Konserthuset/The Eyes)",
+    "specsUrl": "https://oceanoutdoor.s3.eu-west-2.amazonaws.com/website/wp-content/uploads/2025/01/SE_Materialspec_The-Eyes_Nov2023.pdf",
+    "verifiedAt": "2026-11",
+    "source": "agent-discovered",
+    "notes": "Square 1:1 LED screens (Hötorget/Stockholm Konserthuset), 25 fps.",
+    "durationSec": [
+      5,
+      10
+    ]
+  }
+]
