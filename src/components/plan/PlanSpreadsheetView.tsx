@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { GroupedFormatEntry, MediaFormatItem } from "@/types/mediaPlan";
-import { CATEGORY_SECTIONS } from "@/lib/plan/categoryStyles";
+import { CATEGORY_SECTIONS, getSectionStyle } from "@/lib/plan/categoryStyles";
 import { isIdmlEligible } from "@/lib/plan/idmlGenerator";
 import { formatNeedsAttention, showsAspectRatio } from "@/lib/plan/formatHelpers";
 import { FormatThumbnail } from "@/components/plan/FormatThumbnail";
@@ -24,6 +24,13 @@ interface PlanSpreadsheetViewProps {
 }
 
 const NO_DATE = "9999-12-31";
+
+/** Left edge marker so a row always says which medium it belongs to. */
+const ROW_CATEGORY_MARKER = "border-l-[3px]";
+
+function rowClass(format: MediaFormatItem, base: string): string {
+  return `${ROW_CATEGORY_MARKER} ${getSectionStyle(format.sectionCategory).leftBorder} ${base}`;
+}
 
 function hasSize(format: MediaFormatItem): boolean {
   return format.width > 0 && format.height > 0;
@@ -73,6 +80,16 @@ function SizeCell({ format, note }: { format: MediaFormatItem; note: string | nu
         </div>
       )}
     </div>
+  );
+}
+
+function CategoryMarker({ format }: { format: MediaFormatItem }) {
+  const section = getSectionStyle(format.sectionCategory);
+  return (
+    <span className="inline-flex items-center gap-1 shrink-0" title={section.title}>
+      <span className={`w-2 h-2 rounded-full ${section.dot}`} aria-hidden="true" />
+      <span className="sr-only">{section.title}</span>
+    </span>
   );
 }
 
@@ -150,17 +167,19 @@ export function PlanSpreadsheetView({
     window.setTimeout(() => setDownloadedId((id) => (id === format.id ? null : id)), 2000);
   };
 
-  const rowProps = (formatId: string) => ({
-    onClick: () => onSelectFormat(formatId),
+  const ROW_BASE =
+    "border-t border-black/[0.05] hover:bg-black/[0.025] focus:bg-black/[0.04] focus:outline-none cursor-pointer";
+
+  const rowProps = (format: MediaFormatItem) => ({
+    onClick: () => onSelectFormat(format.id),
     onKeyDown: (event: React.KeyboardEvent) => {
       if (event.key === "Enter" || event.key === " ") {
         event.preventDefault();
-        onSelectFormat(formatId);
+        onSelectFormat(format.id);
       }
     },
     tabIndex: 0,
-    className:
-      "border-t border-black/[0.05] hover:bg-black/[0.025] focus:bg-black/[0.04] focus:outline-none cursor-pointer",
+    className: rowClass(format, ROW_BASE),
   });
 
   const templateCell = (format: MediaFormatItem) =>
@@ -236,7 +255,7 @@ export function PlanSpreadsheetView({
                   </tr>
                   {!isCollapsed &&
                     rows.map((format) => (
-                      <tr key={format.id} {...rowProps(format.id)}>
+                      <tr key={format.id} {...rowProps(format)}>
                         {showSourceRow && (
                           <td
                             className={`${cell} text-[#191A1C]/45 tabular-nums`}
@@ -250,7 +269,10 @@ export function PlanSpreadsheetView({
                           </td>
                         )}
                         <td className={cell}>
-                          <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
+                          <div className="flex items-center gap-2">
+                            <CategoryMarker format={format} />
+                            <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
+                          </div>
                         </td>
                         <td className={`${cell} font-medium`}>{format.formatName}</td>
                         <td className={`${cell} text-[#191A1C]/65`}>{format.publisher}</td>
@@ -289,9 +311,12 @@ export function PlanSpreadsheetView({
                 const flagged = entry.items.find(formatNeedsAttention);
                 const names = Array.from(new Set(entry.items.map((item) => item.formatName)));
                 return (
-                  <tr key={format.id} {...rowProps(format.id)}>
+                  <tr key={format.id} {...rowProps(format)}>
                     <td className={cell}>
-                      <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
+                      <div className="flex items-center gap-2">
+                        <CategoryMarker format={format} />
+                        <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
+                      </div>
                     </td>
                     <td className={cell}>
                       <SizeCell
@@ -347,9 +372,12 @@ export function PlanSpreadsheetView({
 
                 if (!isSet) {
                   return (
-                    <tr key={master.id} {...rowProps(master.id)}>
+                    <tr key={master.id} {...rowProps(master)}>
                       <td className={cell}>
-                        <FormatThumbnail format={master} boxWidth={28} boxHeight={20} />
+                        <div className="flex items-center gap-2">
+                          <CategoryMarker format={master} />
+                          <FormatThumbnail format={master} boxWidth={28} boxHeight={20} />
+                        </div>
                       </td>
                       <td className={`${cell} font-medium`}>{master.formatName}</td>
                       <td className={`${cell} text-[#191A1C]/65`}>{master.publisher}</td>
@@ -368,7 +396,7 @@ export function PlanSpreadsheetView({
                 return (
                   <React.Fragment key={master.id}>
                     <tr
-                      {...rowProps(master.id)}
+                      {...rowProps(master)}
                       onClick={() => toggleSet(master.id)}
                       onKeyDown={(event: React.KeyboardEvent) => {
                         if (event.key === "Enter" || event.key === " ") {
@@ -376,7 +404,7 @@ export function PlanSpreadsheetView({
                           toggleSet(master.id);
                         }
                       }}
-                      className="border-t border-black/[0.05] hover:bg-black/[0.025] focus:bg-black/[0.04] focus:outline-none cursor-pointer"
+                      className={rowClass(master, ROW_BASE)}
                     >
                       <td className={cell}>
                         <div className="flex items-center gap-2">
@@ -386,6 +414,7 @@ export function PlanSpreadsheetView({
                             }`}
                           />
                           <FormatThumbnail format={master} boxWidth={22} boxHeight={16} />
+                          <CategoryMarker format={master} />
                         </div>
                       </td>
                       <td className={`${cell} font-medium`}>
@@ -425,12 +454,16 @@ export function PlanSpreadsheetView({
                       entry.items.map((variant) => (
                         <tr
                           key={variant.id}
-                          {...rowProps(variant.id)}
-                          className="bg-black/[0.015] border-t border-black/[0.04] hover:bg-black/[0.04] focus:bg-black/[0.04] focus:outline-none cursor-pointer"
+                          {...rowProps(variant)}
+                          className={rowClass(
+                            variant,
+                            "bg-black/[0.015] border-t border-black/[0.04] hover:bg-black/[0.04] focus:bg-black/[0.04] focus:outline-none cursor-pointer"
+                          )}
                         >
                           <td className={cell}>
-                            <span className="pl-[22px] block">
+                            <span className="pl-[22px] flex items-center gap-2">
                               <FormatThumbnail format={variant} boxWidth={22} boxHeight={16} />
+                              <CategoryMarker format={variant} />
                             </span>
                           </td>
                           <td className={`${cell} pl-10 text-[#191A1C]/70`}>{variant.formatName}</td>
