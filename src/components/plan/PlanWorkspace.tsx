@@ -10,6 +10,7 @@ import {
   MediaFormatItem,
   MediaPlanDocument,
   PlanEditInfo,
+  groupFormatsByCreative,
   groupFormatsBySize,
   normalizePlanDocument,
 } from "@/types/mediaPlan";
@@ -627,6 +628,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
   );
 
   const sizeGroups = useMemo(() => groupFormatsBySize(plan.formats), [plan.formats]);
+  const creativeGroups = useMemo(() => groupFormatsByCreative(plan.formats), [plan.formats]);
 
   const firstDeadline = useMemo(() => {
     const dated = plan.formats
@@ -949,6 +951,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                     {(
                       [
                         { id: "all", label: "All placements" },
+                        { id: "creatives", label: "Creative sets" },
                         { id: "unique", label: "Unique sizes" },
                       ] as const
                     ).map((option) => (
@@ -1034,6 +1037,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 <PlanSpreadsheetView
                   formats={plan.formats}
                   sizeGroups={sizeGroups}
+                  creativeGroups={creativeGroups}
                   mode={listMode}
                   canEdit={canEdit}
                   onSelectFormat={handleSelectFormat}
