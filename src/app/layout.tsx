@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     template: "%s | Finali",
   },
   description:
-    "Simple tools that help agencies go from messy Excel media plans to print-ready files without the stress. Launching Finali Plan in Q1 2027 and Finali Check in Q2 2027.",
+    "Finali is the bridge between media planning and creative production. Drop your Excel schedule, strip pricing in your browser, verify sizes against publisher specs, and get ready-to-build InDesign templates and one clean link, with zero sign-up friction.",
 };
 
 export default function RootLayout({

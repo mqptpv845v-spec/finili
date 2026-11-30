@@ -18,11 +18,11 @@ export default function Home() {
       <section className="w-full px-0 py-10 sm:py-14 bg-white flex flex-col items-start justify-start">
         <FadeIn immediate delay={0.05} duration={0.95} y={16} className="w-full">
           <h1 className="w-full text-[#191A1C] max-w-full">
-            From media plan
+            One messy media plan.
             <br />
-            to ready artwork,
+            84 formats across every medium.
             <br />
-            without the chaos.
+            Stop the guesswork.
           </h1>
         </FadeIn>
 
@@ -30,11 +30,10 @@ export default function Home() {
 
         <FadeIn immediate delay={0.22} duration={0.95} y={14}>
           <p className="text-lead text-[#191A1C]/85 max-w-4xl">
-            Finali is a set of simple tools that help project managers and designers go from a messy
-            Excel sheet to print-ready files, calmly and without mistakes. We are launching step by
-            step, starting with{" "}
-            <strong className="font-semibold text-[#191A1C]">Finali Plan</strong> in Q1 2027 and{" "}
-            <strong className="font-semibold text-[#191A1C]">Finali Check</strong> in Q2 2027.
+            Finali is the bridge between media planning and creative production. Drop your Excel
+            schedule, strip pricing in your browser, verify sizes against publisher specs, and give
+            your team ready-to-build InDesign templates and one clean link, with zero sign-up
+            friction.
           </p>
         </FadeIn>
 
