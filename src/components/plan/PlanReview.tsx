@@ -71,7 +71,7 @@ export function PlanReview({
           <h2 className="text-[24px] sm:text-[28px] font-bold text-[#191A1C] tracking-tight leading-none">
             {remaining === 0
               ? "Everything looks good."
-              : `${remaining} of ${total} format${total === 1 ? "" : "s"} need a quick check`}
+              : `${remaining} of ${total} ${total === 1 ? "format" : "formats"} ${remaining === 1 ? "needs" : "need"} a check`}
           </h2>
           <p className="text-[12.5px] text-[#191A1C]/65 max-w-2xl">
             {remaining === 0

@@ -328,14 +328,35 @@ export function computeAspectRatio(
 }
 
 export function groupIdenticalFormats(formats: MediaFormatItem[]): GroupedFormatEntry[] {
+  return groupFormats(formats, (fmt) =>
+    `${fmt.publisher.toLowerCase().trim()}|${fmt.width}|${fmt.height}|${fmt.unit}|${fmt.bleedMm}|${fmt.sectionCategory}`
+  );
+}
+
+/**
+ * One entry per artwork size, across publishers and channels: a Meta story
+ * and a Snapchat ad at 1080 × 1920 px share one master. Bleed only splits
+ * print sizes, since it changes the InDesign template. Sorted by earliest deadline.
+ */
+export function groupFormatsBySize(formats: MediaFormatItem[]): GroupedFormatEntry[] {
+  return groupFormats(
+    formats,
+    (fmt) => `${fmt.width}|${fmt.height}|${fmt.unit}|${fmt.unit === "mm" ? fmt.bleedMm : 0}`
+  ).sort((a, b) =>
+    (a.earliestDeadlineIso || "9999-12-31").localeCompare(b.earliestDeadlineIso || "9999-12-31")
+  );
+}
+
+function groupFormats(
+  formats: MediaFormatItem[],
+  keyFor: (fmt: MediaFormatItem) => string
+): GroupedFormatEntry[] {
   const groups = new Map<string, MediaFormatItem[]>();
   const orderedKeys: string[] = [];
 
   for (const fmt of formats) {
     const hasDims = fmt.width > 0 && fmt.height > 0;
-    const key = hasDims
-      ? `${fmt.publisher.toLowerCase().trim()}|${fmt.width}|${fmt.height}|${fmt.unit}|${fmt.bleedMm}|${fmt.sectionCategory}`
-      : `__unique__:${fmt.id}`;
+    const key = hasDims ? keyFor(fmt) : `__unique__:${fmt.id}`;
 
     let bucket = groups.get(key);
     if (!bucket) {

@@ -1,420 +1,321 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import {
-  ArrowUpDown,
-  Check,
-  Code2,
-  Copy,
-  Download,
-  ExternalLink,
-  FileDown,
-  Search,
-} from "lucide-react";
-import { MediaFormatItem, MediaPlanDocument } from "@/types/mediaPlan";
-import { downloadFormatIdml, isIdmlEligible } from "@/lib/plan/idmlGenerator";
-import { downloadPlanCsv } from "@/lib/plan/planExport";
-import {
-  CATEGORY_SECTIONS,
-  getSectionStyle,
-  getTagBadgeStyle,
-} from "@/lib/plan/categoryStyles";
-import { showsAspectRatio } from "@/lib/plan/formatHelpers";
+import { ChevronDown } from "lucide-react";
+import { GroupedFormatEntry, MediaFormatItem } from "@/types/mediaPlan";
+import { CATEGORY_SECTIONS } from "@/lib/plan/categoryStyles";
+import { isIdmlEligible } from "@/lib/plan/idmlGenerator";
+import { formatNeedsAttention, showsAspectRatio } from "@/lib/plan/formatHelpers";
+import { FormatThumbnail } from "@/components/plan/FormatThumbnail";
+
+export type PlanListMode = "all" | "unique";
+
+type SortField = "deadline" | "formatName" | "publisher" | "size";
 
 interface PlanSpreadsheetViewProps {
-  plan: MediaPlanDocument;
   formats: MediaFormatItem[];
+  sizeGroups: GroupedFormatEntry[];
+  mode: PlanListMode;
+  canEdit: boolean;
   onSelectFormat: (formatId: string) => void;
+  onDownloadTemplate: (format: MediaFormatItem) => void;
+  onAddFormat?: () => void;
 }
 
-type SortField = "deadline" | "formatName" | "publisher" | "category" | "dimensions";
+const NO_DATE = "9999-12-31";
+
+function hasSize(format: MediaFormatItem): boolean {
+  return format.width > 0 && format.height > 0;
+}
+
+function compareFormats(a: MediaFormatItem, b: MediaFormatItem, field: SortField): number {
+  if (field === "formatName") return a.formatName.localeCompare(b.formatName);
+  if (field === "publisher") return a.publisher.localeCompare(b.publisher);
+  if (field === "size") {
+    if (a.unit !== b.unit) return a.unit === "mm" ? -1 : 1;
+    return b.width * b.height - a.width * a.height;
+  }
+  return (a.deadlineIso || NO_DATE).localeCompare(b.deadlineIso || NO_DATE);
+}
+
+/** Short note under the size when a format needs a human decision. */
+function attentionNote(format: MediaFormatItem): string | null {
+  if (format.anomaly && !format.anomaly.resolved) {
+    return `Spec: ${format.anomaly.standardDimensions}`;
+  }
+  if (!hasSize(format) && format.categoryTag !== "Audio") return "Size missing";
+  if (format.parseWarning) return format.parseWarning;
+  return null;
+}
+
+function SizeCell({ format, note }: { format: MediaFormatItem; note: string | null }) {
+  let size: React.ReactNode = null;
+  if (hasSize(format)) {
+    size = (
+      <>
+        {format.dimensions}
+        {showsAspectRatio(format) && (
+          <span className="text-[#191A1C]/45"> {format.ratioLabel}</span>
+        )}
+      </>
+    );
+  } else if (format.categoryTag === "Audio") {
+    size = format.durationSec ? `Audio · ${format.durationSec} s` : "Audio";
+  }
+
+  return (
+    <div className="min-w-0">
+      {size && <div className="whitespace-nowrap">{size}</div>}
+      {note && (
+        <div className="text-[#7C705A] font-medium truncate" title={note}>
+          {note}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DeadlineCell({ label }: { label?: string }) {
+  if (!label || label === "TBD") return <span className="text-[#191A1C]/35">TBD</span>;
+  return <span className="whitespace-nowrap">{label}</span>;
+}
 
 export function PlanSpreadsheetView({
-  plan,
   formats,
+  sizeGroups,
+  mode,
+  canEdit,
   onSelectFormat,
+  onDownloadTemplate,
+  onAddFormat,
 }: PlanSpreadsheetViewProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [sortField, setSortField] = useState<SortField>("deadline");
   const [sortAsc, setSortAsc] = useState(true);
-  const [copiedAll, setCopiedAll] = useState(false);
-  const [copiedJson, setCopiedJson] = useState(false);
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+  const [downloadedId, setDownloadedId] = useState<string | null>(null);
 
-  const filteredFormats = useMemo(() => {
-    return formats
-      .filter((f) => {
-        const matchesCategory =
-          selectedCategory === "all" || f.sectionCategory === selectedCategory;
-        const q = searchQuery.toLowerCase();
-        const matchesSearch =
-          f.formatName.toLowerCase().includes(q) ||
-          f.publisher.toLowerCase().includes(q) ||
-          f.dimensions.toLowerCase().includes(q) ||
-          f.fileType.toLowerCase().includes(q);
-        return matchesCategory && matchesSearch;
-      })
-      .sort((a, b) => {
-        if (sortField === "deadline") {
-          const isoA = a.deadlineIso || "9999-12-31";
-          const isoB = b.deadlineIso || "9999-12-31";
-          const cmp = isoA.localeCompare(isoB);
-          return sortAsc ? cmp : -cmp;
-        }
-        let valA = "";
-        let valB = "";
-        if (sortField === "formatName") {
-          valA = a.formatName;
-          valB = b.formatName;
-        } else if (sortField === "publisher") {
-          valA = a.publisher;
-          valB = b.publisher;
-        } else if (sortField === "category") {
-          valA = `${a.sectionCategory}|${a.categoryTag}`;
-          valB = `${b.sectionCategory}|${b.categoryTag}`;
-        } else if (sortField === "dimensions") {
-          valA = a.dimensions;
-          valB = b.dimensions;
-        }
-        return sortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
-      });
-  }, [formats, searchQuery, selectedCategory, sortField, sortAsc]);
+  const showSourceRow = formats.some((f) => typeof f.sourceRow === "number");
+
+  const groups = useMemo(() => {
+    const direction = sortAsc ? 1 : -1;
+    return CATEGORY_SECTIONS.map((section, order) => {
+      const rows = formats
+        .filter((f) => f.sectionCategory === section.category)
+        .sort((a, b) => direction * compareFormats(a, b, sortField));
+      const firstDeadline = rows.reduce(
+        (min, f) => ((f.deadlineIso || NO_DATE) < min ? f.deadlineIso || NO_DATE : min),
+        NO_DATE
+      );
+      return { section, order, rows, firstDeadline };
+    })
+      .filter((group) => group.rows.length > 0)
+      .sort((a, b) => a.firstDeadline.localeCompare(b.firstDeadline) || a.order - b.order);
+  }, [formats, sortField, sortAsc]);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
-      setSortAsc(!sortAsc);
+      setSortAsc((asc) => !asc);
     } else {
       setSortField(field);
       setSortAsc(true);
     }
   };
 
-  const handleExportCSV = () => {
-    downloadPlanCsv(plan);
+  const toggleGroup = (id: string) => {
+    setCollapsed((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   };
 
-  const handleCopyTable = () => {
-    const textData = formats
-      .map(
-        (f) =>
-          `${f.formatName}\t${f.publisher}\t${f.dimensions}${showsAspectRatio(f) ? ` (${f.ratioLabel})` : ""}\t${f.bleedMm}mm bleed\t${f.safeZone}\t${f.fileType}\t${f.deadline}`
-      )
-      .join("\n");
-    navigator.clipboard?.writeText?.(
-      "Format\tPublisher\tDimensions\tBleed\tSafe Zone\tFile Type\tDeadline\n" + textData
-    );
-    setCopiedAll(true);
-    setTimeout(() => setCopiedAll(false), 2000);
+  const downloadTemplate = (event: React.MouseEvent, format: MediaFormatItem) => {
+    event.stopPropagation();
+    onDownloadTemplate(format);
+    setDownloadedId(format.id);
+    window.setTimeout(() => setDownloadedId((id) => (id === format.id ? null : id)), 2000);
   };
 
-  const handleCopyJson = () => {
-    navigator.clipboard?.writeText?.(JSON.stringify(plan, null, 2));
-    setCopiedJson(true);
-    setTimeout(() => setCopiedJson(false), 2000);
-  };
+  const rowProps = (formatId: string) => ({
+    onClick: () => onSelectFormat(formatId),
+    onKeyDown: (event: React.KeyboardEvent) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        onSelectFormat(formatId);
+      }
+    },
+    tabIndex: 0,
+    className:
+      "border-t border-black/[0.05] hover:bg-black/[0.025] focus:bg-black/[0.04] focus:outline-none cursor-pointer",
+  });
 
-  const categoryCounts = formats.reduce((acc, f) => {
-    acc[f.sectionCategory] = (acc[f.sectionCategory] || 0) + 1;
-    return acc;
-  }, {} as Record<string, number>);
+  const templateCell = (format: MediaFormatItem) =>
+    isIdmlEligible(format) ? (
+      <button
+        type="button"
+        onClick={(event) => downloadTemplate(event, format)}
+        className="font-semibold text-[#191A1C] underline-offset-2 hover:underline cursor-pointer whitespace-nowrap"
+        title="Download the blank InDesign template (.idml)"
+      >
+        {downloadedId === format.id ? "Downloaded" : "Template"}
+      </button>
+    ) : null;
+
+  const sortHeader = (field: SortField, label: string, className = "") => (
+    <th className={`py-2 px-3 font-medium ${className}`}>
+      <button
+        type="button"
+        onClick={() => handleSort(field)}
+        className="hover:text-[#191A1C] cursor-pointer"
+      >
+        {label}
+        {sortField === field && <span aria-hidden="true"> {sortAsc ? "↑" : "↓"}</span>}
+      </button>
+    </th>
+  );
+
+  const cell = "py-2 px-3 align-middle";
 
   return (
-    <div className="w-full bg-white flex flex-col gap-6">
-      <div className="flex flex-col gap-4 pb-2">
-        <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-4">
-          <div>
-            <h2 className="text-[28px] sm:text-[30px] font-bold text-black tracking-tight leading-none">
-              Spreadsheet View
-            </h2>
-            <p className="text-[14px] font-normal text-black mt-1">
-              All {formats.length} campaign formats structured in clean production table
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={handleCopyTable}
-              className="px-3 py-1.5 text-[11px] font-bold text-black bg-black/5 hover:bg-black/10 transition-colors flex items-center gap-1.5 cursor-pointer rounded-xs"
-            >
-              {copiedAll ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span className="text-emerald-700">Copied</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-3.5 h-3.5 text-black" />
-                  <span>Copy table</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleCopyJson}
-              className="px-3 py-1.5 text-[11px] font-bold text-black bg-black/5 hover:bg-black/10 transition-colors flex items-center gap-1.5 cursor-pointer rounded-xs"
-            >
-              {copiedJson ? (
-                <>
-                  <Check className="w-3.5 h-3.5 text-emerald-600" />
-                  <span className="text-emerald-700">JSON copied</span>
-                </>
-              ) : (
-                <>
-                  <Code2 className="w-3.5 h-3.5 text-black" />
-                  <span>Copy JSON</span>
-                </>
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              className="px-3 py-1.5 text-[11px] font-bold text-black bg-black/5 hover:bg-black/10 transition-colors flex items-center gap-1.5 cursor-pointer rounded-xs"
-            >
-              <Download className="w-3.5 h-3.5 text-black" />
-              <span>Export CSV</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSelectedCategory("all")}
-              className={`px-2.5 py-1 text-[11px] font-bold rounded-xs transition-colors cursor-pointer ${
-                selectedCategory === "all"
-                  ? "bg-black text-white"
-                  : "bg-black/5 text-black hover:bg-black/10"
-              }`}
-            >
-              All ({formats.length})
-            </button>
-
-            {CATEGORY_SECTIONS.map((sec) => {
-              const count = categoryCounts[sec.category] || 0;
-              if (count === 0) return null;
-              const isSelected = selectedCategory === sec.category;
+    <div className="w-full flex flex-col gap-2">
+      <div className="w-full border border-black/[0.08] overflow-x-auto">
+        {mode === "all" ? (
+          <table className="w-full min-w-[760px] text-left border-collapse text-[12px] text-[#191A1C]">
+            <thead>
+              <tr className="text-[#191A1C]/55">
+                {showSourceRow && (
+                  <th className="py-2 px-3 font-medium w-12" title="Row in the uploaded spreadsheet">
+                    Row
+                  </th>
+                )}
+                <th className="w-12" aria-label="Shape" />
+                {sortHeader("formatName", "Format")}
+                {sortHeader("publisher", "Publisher")}
+                {sortHeader("size", "Size", "w-44")}
+                <th className="py-2 px-3 font-medium w-16">Bleed</th>
+                {sortHeader("deadline", "Deadline", "w-24")}
+                <th className="w-28" aria-label="Template" />
+              </tr>
+            </thead>
+            {groups.map(({ section, rows }) => {
+              const isCollapsed = collapsed.has(section.id);
               return (
-                <button
-                  key={sec.id}
-                  type="button"
-                  onClick={() => setSelectedCategory(sec.category)}
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded-xs transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-                    isSelected
-                      ? sec.activePill
-                      : "bg-black/5 text-black hover:bg-black/10"
-                  }`}
-                >
-                  <span
-                    className={`w-2 h-2 rounded-full shrink-0 ${
-                      isSelected ? "bg-current" : sec.dot
-                    }`}
-                  />
-                  <span>
-                    {sec.shortLabel} ({count})
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="relative w-full sm:w-56">
-            <Search className="w-3.5 h-3.5 text-black absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Filter format or publisher..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-1 text-[11px] bg-black/[0.03] border border-black/[0.08] focus:border-black focus:outline-none rounded-xs placeholder:text-black/60 text-black font-medium"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div className="w-full border border-black/[0.08] bg-white overflow-x-auto shadow-xs">
-        <table className="w-full text-left border-collapse min-w-[900px]">
-          <thead>
-            <tr className="border-b border-black/[0.08] bg-black/[0.02] text-[11px] font-bold text-black select-none">
-              <th className="py-2.5 px-3 w-10 text-center font-normal text-black">#</th>
-              <th
-                onClick={() => handleSort("formatName")}
-                className="py-2.5 px-3 cursor-pointer hover:text-black transition-colors"
-              >
-                <div className="flex items-center gap-1">
-                  <span>Format</span>
-                  <ArrowUpDown className="w-3 h-3 text-black" />
-                </div>
-              </th>
-              <th
-                onClick={() => handleSort("category")}
-                className="py-2.5 px-3 cursor-pointer hover:text-black transition-colors"
-              >
-                <div className="flex items-center gap-1">
-                  <span>Channel</span>
-                  <ArrowUpDown className="w-3 h-3 text-black" />
-                </div>
-              </th>
-              <th
-                onClick={() => handleSort("publisher")}
-                className="py-2.5 px-3 cursor-pointer hover:text-black transition-colors"
-              >
-                <div className="flex items-center gap-1">
-                  <span>Publisher</span>
-                  <ArrowUpDown className="w-3 h-3 text-black" />
-                </div>
-              </th>
-              <th
-                onClick={() => handleSort("dimensions")}
-                className="py-2.5 px-3 cursor-pointer hover:text-black transition-colors"
-              >
-                <div className="flex items-center gap-1">
-                  <span>Dimensions (Ratio)</span>
-                  <ArrowUpDown className="w-3 h-3 text-black" />
-                </div>
-              </th>
-              <th className="py-2.5 px-3">Safe zone / Bleed</th>
-              <th className="py-2.5 px-3">File type</th>
-              <th
-                onClick={() => handleSort("deadline")}
-                className="py-2.5 px-3 cursor-pointer hover:text-black transition-colors"
-              >
-                <div className="flex items-center gap-1">
-                  <span>Deadline</span>
-                  <ArrowUpDown className="w-3 h-3 text-black" />
-                </div>
-              </th>
-              <th className="py-2.5 px-3 text-right">Template</th>
-              <th className="py-2.5 px-3 text-right">Spec</th>
-            </tr>
-          </thead>
-
-          <tbody className="divide-y divide-black/[0.05] text-[12px] font-normal text-black">
-            {filteredFormats.map((f, idx) => {
-              const sectionStyle = getSectionStyle(f.sectionCategory);
-              const tagStyle = getTagBadgeStyle(f.categoryTag);
-              const hasValidUrl = /^https?:\/\//i.test(f.specsUrl || "");
-
-              return (
-                <tr
-                  key={f.id}
-                  onClick={() => onSelectFormat(f.id)}
-                  className={`${sectionStyle.hoverRow} transition-colors cursor-pointer group`}
-                >
-                  <td
-                    className={`py-2.5 px-3 text-center text-[10px] text-black select-none border-l-4 ${tagStyle.leftBorder}`}
-                  >
-                    {idx + 1}
-                  </td>
-
-                  <td className="py-2.5 px-3 font-semibold text-black group-hover:underline">
-                    <span className="truncate block">{f.formatName}</span>
-                  </td>
-
-                  <td className="py-2.5 px-3">
-                    <span
-                      className={`inline-block px-2 py-0.5 text-[10.5px] font-bold rounded-[2px] whitespace-nowrap ${tagStyle.badgeClass}`}
-                    >
-                      {f.categoryTag}
-                    </span>
-                  </td>
-
-                  <td className="py-2.5 px-3 font-normal text-black">{f.publisher}</td>
-
-                  <td className="py-2.5 px-3 font-normal text-black whitespace-nowrap">
-                    <span>{f.dimensions}</span>
-                    {showsAspectRatio(f) && (
-                      <span className="text-[10px] font-normal text-black/70 ml-1">
-                        ({f.ratioLabel})
-                      </span>
-                    )}
-                    {f.anomaly && !f.anomaly.resolved && (
-                      <span
-                        className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-[#FFFFA8]/70 border border-[#7C705A]/30 text-[9px] font-bold text-black rounded-xs ml-2"
-                        title={f.anomaly.message}
-                      >
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#7C705A]" />
-                        <span>Verify spec</span>
-                      </span>
-                    )}
-                  </td>
-
-                  <td
-                    className="py-2.5 px-3 text-[11px] text-black max-w-[200px] truncate"
-                    title={f.safeZone}
-                  >
-                    {f.safeZone}
-                  </td>
-
-                  <td className="py-2.5 px-3 text-[11px] text-black">{f.fileType}</td>
-
-                  <td className="py-2.5 px-3 text-[11px] font-normal text-black whitespace-nowrap">
-                    {f.deadline}
-                  </td>
-
-                  <td className="py-2.5 px-3 text-right">
-                    {isIdmlEligible(f) ? (
+                <tbody key={section.id}>
+                  <tr className="border-t border-black/[0.08]">
+                    <td colSpan={showSourceRow ? 8 : 7} className="px-3 pt-4 pb-1.5">
                       <button
                         type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          downloadFormatIdml(f, {
-                            clientName: plan.clientName,
-                            campaignName: plan.campaignName,
-                          });
-                        }}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-[10.5px] font-bold bg-[#F7F7F7] hover:bg-[#191A1C] hover:text-white border border-black/10 text-[#191A1C] transition-colors cursor-pointer"
-                        title="Download InDesign (.idml) template"
+                        onClick={() => toggleGroup(section.id)}
+                        aria-expanded={!isCollapsed}
+                        className="inline-flex items-center gap-2 cursor-pointer"
                       >
-                        <FileDown className="w-3 h-3" />
-                        <span>.idml</span>
+                        <ChevronDown
+                          className={`w-3.5 h-3.5 text-[#191A1C]/45 transition-transform ${
+                            isCollapsed ? "-rotate-90" : ""
+                          }`}
+                        />
+                        <span className={`w-[3px] h-3 ${section.stripe}`} aria-hidden="true" />
+                        <span className="font-semibold">{section.title}</span>
+                        <span className="text-[#191A1C]/45">{rows.length}</span>
                       </button>
-                    ) : (
-                      <span className="text-[11px] text-black/35">—</span>
-                    )}
-                  </td>
-
-                  <td className="py-2.5 px-3 text-right">
-                    {hasValidUrl ? (
-                      <a
-                        href={f.specsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
-                        className="text-[#0066CC] hover:text-[#004499] inline-flex items-center gap-1 text-[11px] font-normal underline"
-                        title={f.specsLabel}
-                      >
-                        <span>Spec</span>
-                        <ExternalLink className="w-3 h-3 text-[#0066CC]" />
-                      </a>
-                    ) : (
-                      <span className="text-[11px] text-black/40">—</span>
-                    )}
-                  </td>
-                </tr>
+                    </td>
+                  </tr>
+                  {!isCollapsed &&
+                    rows.map((format) => (
+                      <tr key={format.id} {...rowProps(format.id)}>
+                        {showSourceRow && (
+                          <td
+                            className={`${cell} text-[#191A1C]/45 tabular-nums`}
+                            title={
+                              format.sourceRow
+                                ? `${format.sourceSheet ? `${format.sourceSheet}, ` : ""}row ${format.sourceRow}`
+                                : undefined
+                            }
+                          >
+                            {format.sourceRow ?? ""}
+                          </td>
+                        )}
+                        <td className={cell}>
+                          <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
+                        </td>
+                        <td className={`${cell} font-medium`}>{format.formatName}</td>
+                        <td className={`${cell} text-[#191A1C]/65`}>{format.publisher}</td>
+                        <td className={cell}>
+                          <SizeCell format={format} note={attentionNote(format)} />
+                        </td>
+                        <td className={`${cell} text-[#191A1C]/65 whitespace-nowrap`}>
+                          {format.unit === "mm" && hasSize(format) ? `${format.bleedMm} mm` : ""}
+                        </td>
+                        <td className={cell}>
+                          <DeadlineCell label={format.deadline} />
+                        </td>
+                        <td className={`${cell} text-right`}>{templateCell(format)}</td>
+                      </tr>
+                    ))}
+                </tbody>
               );
             })}
-
-            {filteredFormats.length === 0 && (
-              <tr>
-                <td colSpan={10} className="py-8 text-center text-black text-[12px]">
-                  {searchQuery.trim()
-                    ? `No formats matched your search “${searchQuery}”`
-                    : "No formats in this category"}
-                </td>
+          </table>
+        ) : (
+          <table className="w-full min-w-[760px] text-left border-collapse text-[12px] text-[#191A1C]">
+            <thead>
+              <tr className="text-[#191A1C]/55">
+                <th className="w-12" aria-label="Shape" />
+                <th className="py-2 px-3 font-medium w-44">Size</th>
+                <th className="py-2 px-3 font-medium w-16">Bleed</th>
+                <th className="py-2 px-3 font-medium">Used for</th>
+                <th className="py-2 px-3 font-medium w-16 text-right">Count</th>
+                <th className="py-2 px-3 font-medium w-28">First deadline</th>
+                <th className="w-28" aria-label="Template" />
               </tr>
-            )}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sizeGroups.map((entry) => {
+                const format = entry.master;
+                const flagged = entry.items.find(formatNeedsAttention);
+                const names = Array.from(new Set(entry.items.map((item) => item.formatName)));
+                return (
+                  <tr key={format.id} {...rowProps(format.id)}>
+                    <td className={cell}>
+                      <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
+                    </td>
+                    <td className={cell}>
+                      <SizeCell
+                        format={format}
+                        note={flagged ? attentionNote(flagged) : attentionNote(format)}
+                      />
+                    </td>
+                    <td className={`${cell} text-[#191A1C]/65 whitespace-nowrap`}>
+                      {format.unit === "mm" && hasSize(format) ? `${format.bleedMm} mm` : ""}
+                    </td>
+                    <td className={`${cell} text-[#191A1C]/65 max-w-0`}>
+                      <div className="truncate" title={names.join(", ")}>
+                        {names.join(", ")}
+                      </div>
+                    </td>
+                    <td className={`${cell} text-right tabular-nums`}>{entry.items.length}</td>
+                    <td className={cell}>
+                      <DeadlineCell label={entry.earliestDeadline} />
+                    </td>
+                    <td className={`${cell} text-right`}>{templateCell(format)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
       </div>
 
-      <div className="flex items-center justify-between text-[11px] text-black pt-1">
-        <span>
-          Showing {filteredFormats.length} of {formats.length} formats
-        </span>
-      </div>
+      {canEdit && onAddFormat && (
+        <button
+          type="button"
+          onClick={onAddFormat}
+          className="self-start px-3 py-1.5 text-[12px] font-medium text-[#191A1C]/65 hover:text-[#191A1C] cursor-pointer"
+        >
+          + Add format
+        </button>
+      )}
     </div>
   );
 }

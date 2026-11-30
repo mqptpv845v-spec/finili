@@ -3,32 +3,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  AlertTriangle,
-  Calendar as CalendarIcon,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Edit2,
-  Layers,
-  LayoutGrid,
-  Link2,
-  Plus,
-  Printer,
-  Ruler,
-  Table as TableIcon,
-  Upload,
-} from "lucide-react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { CropFrame } from "@/components/CropFrame";
 import {
   GroupedFormatEntry,
   MediaFormatItem,
   MediaPlanDocument,
   PlanEditInfo,
-  groupIdenticalFormats,
+  groupFormatsBySize,
   normalizePlanDocument,
 } from "@/types/mediaPlan";
-import { CATEGORY_SECTIONS } from "@/lib/plan/categoryStyles";
 import { parseMediaPlanHybrid } from "@/lib/plan/excelParser";
 import { SAMPLE_CAMPAIGN_PLAN } from "@/lib/plan/sampleCampaign";
 import {
@@ -36,14 +20,13 @@ import {
   downloadFormatIdml,
   isIdmlEligible,
 } from "@/lib/plan/idmlGenerator";
+import { downloadPlanIcs } from "@/lib/plan/calendarExport";
 import { DropzoneView } from "@/components/plan/DropzoneView";
 import { ExportMenu } from "@/components/plan/ExportMenu";
 import { PreflightLoader } from "@/components/plan/PreflightLoader";
-import { FormatCardItem } from "@/components/plan/FormatCardItem";
 import { FormatDetailDrawer } from "@/components/plan/FormatDetailDrawer";
 import { SpatialScaleView } from "@/components/plan/SpatialScaleView";
-import { PlanCalendarView } from "@/components/plan/PlanCalendarView";
-import { PlanSpreadsheetView } from "@/components/plan/PlanSpreadsheetView";
+import { PlanSpreadsheetView, type PlanListMode } from "@/components/plan/PlanSpreadsheetView";
 import { SharePlanModal } from "@/components/plan/SharePlanModal";
 import { PlanSummaryView } from "@/components/plan/PlanSummaryView";
 import { PlanReview } from "@/components/plan/PlanReview";
@@ -61,6 +44,7 @@ import {
 import {
   formatNeedsAttention,
   keepFormatAsCustom,
+  planDocumentTitle,
   resolveFormatToStandard,
 } from "@/lib/plan/formatHelpers";
 import { downloadPlanCsv } from "@/lib/plan/planExport";
@@ -85,18 +69,13 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
   const [viewState, setViewState] = useState<"dropzone" | "loading" | "workspace">(
     initialPlan ? "workspace" : "dropzone"
   );
-  const [activeTab, setActiveTab] = useState<
-    "cards" | "scale" | "calendar" | "list" | "summary"
-  >("cards");
+  const [activeTab, setActiveTab] = useState<"plan" | "scale">("plan");
+  const [listMode, setListMode] = useState<PlanListMode>("all");
   const [selectedFormatId, setSelectedFormatId] = useState<string | null>(null);
   const [editingNewId, setEditingNewId] = useState<string | null>(null);
   const [parseError, setParseError] = useState<string | null>(null);
   const [loaderProgress, setLoaderProgress] = useState<number | undefined>(undefined);
   const [deliveryNotesOpen, setDeliveryNotesOpen] = useState(true);
-
-  // Filters & Grouping
-  const [categoryFilter, setCategoryFilter] = useState<string>("all");
-  const [groupIdentical, setGroupIdentical] = useState<boolean>(false);
   const [isReviewing, setIsReviewing] = useState<boolean>(false);
   const [showImportFeedback, setShowImportFeedback] = useState<boolean>(false);
 
@@ -123,9 +102,6 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
   const [clockTick, setClockTick] = useState(0);
   const [remoteVersion, setRemoteVersion] = useState<number | null>(null);
   const pendingRemoteRef = useRef<PlanConflict | null>(null);
-  const [printSummaryToken, setPrintSummaryToken] = useState(0);
-  const activeTabRef = useRef(activeTab);
-  activeTabRef.current = activeTab;
 
   // Saved local draft preview
   const [savedDraftMeta, setSavedDraftMeta] = useState<{
@@ -233,17 +209,6 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     return () => window.clearInterval(timer);
   }, []);
 
-  // Print once, after Summary has mounted. Resetting the token keeps a later
-  // visit to Summary from opening the dialog again.
-  useEffect(() => {
-    if (printSummaryToken === 0) return;
-    const id = window.setTimeout(() => {
-      if (activeTabRef.current === "summary") window.print();
-      setPrintSummaryToken(0);
-    }, 60);
-    return () => window.clearTimeout(id);
-  }, [printSummaryToken]);
-
   // Watch the shared link for saves made elsewhere while this editor is open.
   useEffect(() => {
     if (!sharedPlanId) return;
@@ -350,8 +315,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
       setHasUnsavedChanges(false);
     }
     setHasLoadedPlan(true);
-    setActiveTab("cards");
-    setCategoryFilter("all");
+    setActiveTab("plan");
     setShowImportFeedback(true);
     setIsReviewing(false);
     setViewState("workspace");
@@ -648,46 +612,36 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     [plan.formats]
   );
 
-  const groupedEntries = useMemo<GroupedFormatEntry[]>(() => {
-    if (groupIdentical) {
-      return groupIdenticalFormats(plan.formats);
-    }
-    return plan.formats.map((f) => ({
-      master: f,
-      items: [f],
-      earliestDeadlineIso: f.deadlineIso,
-      earliestDeadline: f.deadline,
-    }));
-  }, [plan.formats, groupIdentical]);
+  const singleEntries = useMemo<GroupedFormatEntry[]>(
+    () =>
+      plan.formats.map((f) => ({
+        master: f,
+        items: [f],
+        earliestDeadlineIso: f.deadlineIso,
+        earliestDeadline: f.deadline,
+      })),
+    [plan.formats]
+  );
 
-  const visibleSections = useMemo(() => {
-    return CATEGORY_SECTIONS.filter(
-      (sec) => categoryFilter === "all" || sec.id === categoryFilter
-    )
-      .map((sec) => {
-        const entries = groupedEntries.filter(
-          (entry) => entry.master.sectionCategory === sec.category
-        );
-        return { ...sec, entries };
-      })
-      .filter((sec) => sec.entries.length > 0);
-  }, [groupedEntries, categoryFilter]);
+  const sizeGroups = useMemo(() => groupFormatsBySize(plan.formats), [plan.formats]);
 
+  const firstDeadline = useMemo(() => {
+    const dated = plan.formats
+      .filter((f) => f.deadlineIso && /^\d{4}-\d{2}-\d{2}$/.test(f.deadlineIso))
+      .sort((a, b) => (a.deadlineIso || "").localeCompare(b.deadlineIso || ""));
+    return dated[0]?.deadline || null;
+  }, [plan.formats]);
+
+  const datedCount = useMemo(
+    () => plan.formats.filter((f) => f.deadlineIso && /^\d{4}-\d{2}-\d{2}$/.test(f.deadlineIso)).length,
+    [plan.formats]
+  );
+
+  // In "Unique sizes" the drawer also lists every placement that shares the size.
   const selectedEntry = useMemo(() => {
-    if (!selectedFormatId) return null;
-    const direct = groupedEntries.find(
-      (e) => e.master.id === selectedFormatId || e.items.some((i) => i.id === selectedFormatId)
-    );
-    if (direct) return direct;
-    const raw = plan.formats.find((f) => f.id === selectedFormatId);
-    if (!raw) return null;
-    return {
-      master: raw,
-      items: [raw],
-      earliestDeadlineIso: raw.deadlineIso,
-      earliestDeadline: raw.deadline,
-    };
-  }, [selectedFormatId, groupedEntries, plan.formats]);
+    if (!selectedFormatId || listMode !== "unique") return null;
+    return sizeGroups.find((e) => e.items.some((i) => i.id === selectedFormatId)) ?? null;
+  }, [selectedFormatId, listMode, sizeGroups]);
 
   const selectedFormat = useMemo(() => {
     if (!selectedFormatId) return null;
@@ -698,6 +652,22 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     () => plan.formats.filter(isIdmlEligible).length,
     [plan.formats]
   );
+
+  const handlePrintSummary = () => {
+    const previousTitle = document.title;
+    document.title = planDocumentTitle(plan.clientName, plan.campaignName);
+    let restored = false;
+    const restore = () => {
+      if (restored) return;
+      restored = true;
+      document.title = previousTitle;
+      window.removeEventListener("afterprint", restore);
+    };
+    window.addEventListener("afterprint", restore);
+    window.print();
+    // Safari and Firefox do not always fire afterprint.
+    window.setTimeout(restore, 1500);
+  };
 
   return (
     <div className="w-full min-h-screen bg-white text-[#191A1C] font-sans flex flex-col justify-between selection:bg-[#FFFE7D] selection:text-[#191A1C]">
@@ -741,10 +711,9 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                         setParseError(null);
                         setViewState("dropzone");
                       }}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 text-[12px] font-semibold text-[#191A1C] border border-black/15 hover:border-black cursor-pointer"
+                      className="px-3.5 py-2 text-[12px] font-semibold text-[#191A1C] border border-black/15 hover:border-black cursor-pointer"
                     >
-                      <Upload className="w-3.5 h-3.5" />
-                      <span>{sharedPlanId ? "Update Excel" : "New upload"}</span>
+                      {sharedPlanId ? "Update Excel" : "New upload"}
                     </button>
                   )}
                 </>
@@ -813,11 +782,8 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 ) : (
                   <div className="flex items-center gap-2.5 min-w-0">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h1 className="text-[20px] sm:text-[22px] font-bold text-[#191A1C] tracking-tight leading-none truncate">
-                          {plan.clientName}
-                        </h1>
-                        {canEdit && (
+                      <h1 className="text-[20px] sm:text-[22px] font-bold text-[#191A1C] tracking-tight leading-none truncate">
+                        {canEdit ? (
                           <button
                             type="button"
                             onClick={() => {
@@ -825,20 +791,17 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                               setDraftCampaign(plan.campaignName);
                               setIsEditingMeta(true);
                             }}
-                            className="p-1 text-black/40 hover:text-black cursor-pointer"
-                            title="Rename client & campaign"
-                            aria-label="Rename client and campaign"
+                            className="max-w-full truncate text-left underline-offset-4 decoration-1 hover:underline cursor-pointer"
+                            title="Rename client and campaign"
                           >
-                            <Edit2 className="w-3.5 h-3.5" />
+                            {plan.clientName}
                           </button>
+                        ) : (
+                          plan.clientName
                         )}
-                      </div>
+                      </h1>
                       <div className="flex items-center gap-2 mt-1 text-[12px] text-[#191A1C]/65">
                         <span className="truncate">{plan.campaignName}</span>
-                        <span>·</span>
-                        <span className="text-[11px] shrink-0">
-                          {plan.formats.length} formats
-                        </span>
                         {shareId && (
                           <span
                             className="text-[10px] font-bold px-1.5 py-0.5 bg-[#F7F7F7] border border-black/10 text-[#191A1C] shrink-0"
@@ -869,85 +832,59 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 )}
               </div>
 
-              {/* Center: View Mode Switcher */}
-              <div className="flex w-full lg:w-auto max-w-full overflow-x-auto p-0.5 bg-[#F7F7F7] border border-black/[0.06]">
+              {/* Center: the plan itself, or the same formats at true scale */}
+              <div className="flex self-start lg:self-auto p-0.5 bg-[#F7F7F7] border border-black/[0.06]">
                 {(
                   [
-                    { id: "cards", label: "Cards", icon: LayoutGrid },
-                    { id: "scale", label: "Scale", icon: Ruler },
-                    { id: "calendar", label: "Calendar", icon: CalendarIcon },
-                    { id: "list", label: "List", icon: TableIcon },
-                    { id: "summary", label: "Summary", icon: Printer },
+                    { id: "plan", label: "Plan" },
+                    { id: "scale", label: "Scale" },
                   ] as const
-                ).map((tab) => {
-                  const Icon = tab.icon;
-                  const active = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`shrink-0 px-2.5 sm:px-3 py-1.5 text-[12px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors ${
-                        active
-                          ? "bg-white text-[#191A1C]"
-                          : "text-[#191A1C]/60 hover:text-[#191A1C]"
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5 hidden sm:block" />
-                      <span>{tab.label}</span>
-                    </button>
-                  );
-                })}
+                ).map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveTab(tab.id);
+                      setIsReviewing(false);
+                    }}
+                    aria-pressed={activeTab === tab.id && !isReviewing}
+                    className={`px-3 py-1.5 text-[12px] font-semibold cursor-pointer ${
+                      activeTab === tab.id && !isReviewing
+                        ? "bg-white text-[#191A1C]"
+                        : "text-[#191A1C]/60 hover:text-[#191A1C]"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
               </div>
 
-              {/* Right: Primary Actions (Download .idml + Share link) */}
+              {/* Right: Export and Share */}
               <div className="flex items-center gap-2">
                 <ExportMenu
                   idmlCount={idmlEligibleCount}
+                  datedCount={datedCount}
                   onDownloadIdml={() => downloadAllIdmlZip(plan)}
-                  onDownloadPdf={() => {
-                    if (activeTab === "summary") {
-                      window.print();
-                      return;
-                    }
-                    setPrintSummaryToken((token) => token + 1);
-                    setActiveTab("summary");
-                  }}
+                  onPrintSummary={handlePrintSummary}
                   onDownloadCsv={() => downloadPlanCsv(plan)}
+                  onDownloadIcs={() => downloadPlanIcs(plan)}
                 />
 
                 {canEdit ? (
                   <button
                     type="button"
                     onClick={handleCreateOrOpenShare}
-                    className="btn-morph px-5 py-2 bg-[#191A1C] text-white text-[12px] font-semibold hover:bg-black inline-flex items-center gap-1.5 cursor-pointer"
+                    className="btn-morph px-5 py-2 bg-[#191A1C] text-white text-[12px] font-semibold hover:bg-black cursor-pointer"
                   >
-                    <Link2 className="w-3.5 h-3.5" />
-                    <span>
-                      {shareId
-                        ? hasUnsavedChanges
-                          ? "Save & share"
-                          : "Share link"
-                        : "Share link"}
-                    </span>
+                    {shareId && hasUnsavedChanges ? "Save & share" : "Share link"}
                   </button>
                 ) : (
                   <button
                     type="button"
                     onClick={handleCopyPublicLink}
-                    className="btn-morph px-5 py-2 bg-[#191A1C] text-white text-[12px] font-semibold hover:bg-black inline-flex items-center gap-1.5 cursor-pointer"
+                    className="btn-morph px-5 py-2 bg-[#191A1C] text-white text-[12px] font-semibold hover:bg-black cursor-pointer"
                   >
-                    {copiedPublicLink ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-[#84CCEF]" />
-                        <span>Link copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Link2 className="w-3.5 h-3.5" />
-                        <span>Copy link</span>
-                      </>
-                    )}
+                    {copiedPublicLink ? "Link copied" : "Copy link"}
                   </button>
                 )}
               </div>
@@ -970,57 +907,70 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
               <ImportFeedback plan={plan} onDismiss={() => setShowImportFeedback(false)} />
             )}
 
-            {/* Quiet Contextual Status Row (only shown when checks are needed) */}
-            {attentionCount > 0 && !isReviewing && (
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab("cards");
-                    setShowImportFeedback(false);
-                    setIsReviewing(true);
-                  }}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 text-[12px] font-semibold border cursor-pointer transition-colors bg-[#FFFFA8]/70 text-[#191A1C] border-[#7C705A]/30 hover:bg-[#FFFFA8]"
-                >
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  <span>
-                    {attentionCount} format{attentionCount === 1 ? "" : "s"} need a quick check
-                  </span>
-                  <span className="underline ml-1">Review</span>
-                </button>
-              </div>
-            )}
+            {/* One sentence instead of banners and stat boxes */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-[12px] text-[#191A1C]/65">
+                <span className="font-semibold text-[#191A1C]">
+                  {plan.formats.length} {plan.formats.length === 1 ? "placement" : "placements"}
+                </span>
+                {" · "}
+                <span className="font-semibold text-[#191A1C]">
+                  {sizeGroups.length} unique {sizeGroups.length === 1 ? "size" : "sizes"}
+                </span>
+                {firstDeadline && (
+                  <>
+                    {" · First deadline "}
+                    <span className="font-semibold text-[#191A1C]">{firstDeadline}</span>
+                  </>
+                )}
+                {attentionCount > 0 && (
+                  <>
+                    {" · "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowImportFeedback(false);
+                        setIsReviewing(true);
+                      }}
+                      className="font-semibold text-[#191A1C] underline underline-offset-4 decoration-1 cursor-pointer"
+                    >
+                      {attentionCount} {attentionCount === 1 ? "needs" : "need"} a check
+                    </button>
+                  </>
+                )}
+              </p>
+
+              {activeTab === "plan" && !isReviewing && (
+                <div className="flex p-0.5 bg-[#F7F7F7] border border-black/[0.06]">
+                  {(
+                    [
+                      { id: "all", label: "All placements" },
+                      { id: "unique", label: "Unique sizes" },
+                    ] as const
+                  ).map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => setListMode(option.id)}
+                      aria-pressed={listMode === option.id}
+                      className={`px-3 py-1.5 text-[12px] font-semibold cursor-pointer ${
+                        listMode === option.id
+                          ? "bg-white text-[#191A1C]"
+                          : "text-[#191A1C]/60 hover:text-[#191A1C]"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {/* Active Workspace View */}
-            {activeTab === "summary" ? (
-              <div data-print="plan-summary">
-                <PlanSummaryView
-                  plan={plan}
-                  isSharedView={Boolean(sharedPlanId)}
-                  onOpenFormat={(id) => {
-                    handleSelectFormat(id);
-                  }}
-                />
-              </div>
-            ) : activeTab === "scale" ? (
-              <SpatialScaleView formats={plan.formats} onSelectFormat={handleSelectFormat} />
-            ) : activeTab === "calendar" ? (
-              <PlanCalendarView
-                key={plan.id}
-                plan={plan}
-                formats={plan.formats}
-                onSelectFormat={handleSelectFormat}
-              />
-            ) : activeTab === "list" ? (
-              <PlanSpreadsheetView
-                plan={plan}
-                formats={plan.formats}
-                onSelectFormat={handleSelectFormat}
-              />
-            ) : isReviewing ? (
+            {isReviewing ? (
               <PlanReview
                 plan={plan}
-                entries={groupedEntries}
+                entries={singleEntries}
                 canEdit={canEdit}
                 onOpenFormat={(id) => handleSelectFormat(id)}
                 onSnapToStandard={(fmt) => handleUpdateFormat(resolveFormatToStandard(fmt))}
@@ -1046,129 +996,24 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 }}
                 onBackToCards={() => setIsReviewing(false)}
               />
+            ) : activeTab === "scale" ? (
+              <SpatialScaleView formats={plan.formats} onSelectFormat={handleSelectFormat} />
             ) : (
               <div className="flex flex-col gap-6">
-                {/* Lightweight Cards Filter Row */}
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setCategoryFilter("all")}
-                      className={`px-3 py-1.5 text-[11.5px] font-semibold cursor-pointer transition-colors ${
-                        categoryFilter === "all"
-                          ? "bg-[#191A1C] text-white"
-                          : "bg-[#F7F7F7] text-[#191A1C]/75 hover:text-[#191A1C]"
-                      }`}
-                    >
-                      All ({groupedEntries.length})
-                    </button>
-
-                    {CATEGORY_SECTIONS.map((sec) => {
-                      const count = groupedEntries.filter(
-                        (e) => e.master.sectionCategory === sec.category
-                      ).length;
-                      if (count === 0) return null;
-                      const active = categoryFilter === sec.id;
-                      return (
-                        <button
-                          key={sec.id}
-                          type="button"
-                          onClick={() => setCategoryFilter(sec.id)}
-                          className={`px-3 py-1.5 text-[11.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
-                            active
-                              ? sec.activePill
-                              : "bg-[#F7F7F7] text-[#191A1C]/75 hover:text-[#191A1C]"
-                          }`}
-                        >
-                          <span
-                            className={`w-2 h-2 rounded-full ${active ? "bg-current" : sec.dot}`}
-                          />
-                          <span>
-                            {sec.shortLabel} ({count})
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setGroupIdentical((v) => !v)}
-                      className={`px-3 py-1.5 text-[11.5px] font-semibold inline-flex items-center gap-1.5 border cursor-pointer transition-colors ${
-                        groupIdentical
-                          ? "bg-[#173537] text-[#84CCEF] border-[#173537]"
-                          : "bg-white text-[#191A1C]/80 border-black/15 hover:border-black"
-                      }`}
-                      title="Collapse placements that share the same size and publisher"
-                    >
-                      <Layers className="w-3.5 h-3.5" />
-                      <span>Group identical</span>
-                    </button>
-
-                    {canEdit && (
-                      <button
-                        type="button"
-                        onClick={handleAddFormat}
-                        className="px-3 py-1.5 text-[11.5px] font-semibold bg-white border border-black/15 hover:border-black text-[#191A1C] inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Plus className="w-3.5 h-3.5" />
-                        <span>Add format</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Editorial Channel Sections */}
-                {visibleSections.length === 0 ? (
-                  <div className="w-full bg-[#F7F7F7] border border-black/10 p-12 flex flex-col items-center justify-center text-center gap-3">
-                    <h3 className="text-[18px] font-bold text-[#191A1C]">No matching formats</h3>
-                    <p className="text-[13px] text-[#191A1C]/65 max-w-md">
-                      Add a custom format or upload a new media spreadsheet.
-                    </p>
-                  </div>
-                ) : (
-                  <div className="flex flex-col gap-7">
-                    {visibleSections.map((sec) => (
-                      <section
-                        key={sec.id}
-                        id={sec.id}
-                        className="w-full bg-[#F7F7F7] border border-black/[0.06] overflow-hidden"
-                      >
-                        <div className={`w-full h-1.5 ${sec.stripe}`} />
-                        <div className="p-5 sm:p-6 flex flex-col gap-5">
-                          <div className="flex items-baseline justify-between gap-4">
-                            <h2 className="text-[20px] sm:text-[24px] font-bold text-[#191A1C] tracking-tight leading-none">
-                              {sec.title}
-                            </h2>
-                            <span className="text-[11px] font-semibold text-[#191A1C]/55">
-                              {sec.entries.length} {sec.entries.length === 1 ? "format" : "formats"}
-                            </span>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-stretch">
-                            {sec.entries.map((entry) => (
-                              <FormatCardItem
-                                key={entry.master.id}
-                                format={entry.master}
-                                sectionFormats={sec.entries.map((item) => item.master)}
-                                groupCount={entry.items.length}
-                                onSelect={handleSelectFormat}
-                                onDownloadIdml={(fmt) =>
-                                  downloadFormatIdml(fmt, {
-                                    clientName: plan.clientName,
-                                    campaignName: plan.campaignName,
-                                  })
-                                }
-                                onOpenTemplate={handleSelectFormat}
-                              />
-                            ))}
-                          </div>
-                        </div>
-                      </section>
-                    ))}
-                  </div>
-                )}
+                <PlanSpreadsheetView
+                  formats={plan.formats}
+                  sizeGroups={sizeGroups}
+                  mode={listMode}
+                  canEdit={canEdit}
+                  onSelectFormat={handleSelectFormat}
+                  onDownloadTemplate={(fmt) =>
+                    downloadFormatIdml(fmt, {
+                      clientName: plan.clientName,
+                      campaignName: plan.campaignName,
+                    })
+                  }
+                  onAddFormat={handleAddFormat}
+                />
 
                 {/* Collapsible Delivery Notes & Instructions (extracted from sheet footnotes) */}
                 {plan.deliveryNotes && plan.deliveryNotes.length > 0 && (
@@ -1224,6 +1069,11 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 )}
               </div>
             )}
+
+            {/* Only visible when printing: Export → Plan summary, or the browser's own print */}
+            <div data-print="plan-summary" className="hidden">
+              <PlanSummaryView plan={plan} isSharedView={Boolean(sharedPlanId)} />
+            </div>
           </div>
         )}
       </main>

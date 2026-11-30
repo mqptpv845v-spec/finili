@@ -1,20 +1,24 @@
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, Download, FileDown, Printer } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 
 interface ExportMenuProps {
   idmlCount: number;
+  datedCount: number;
   onDownloadIdml: () => void;
-  onDownloadPdf: () => void;
+  onPrintSummary: () => void;
   onDownloadCsv: () => void;
+  onDownloadIcs: () => void;
 }
 
 export function ExportMenu({
   idmlCount,
+  datedCount,
   onDownloadIdml,
-  onDownloadPdf,
+  onPrintSummary,
   onDownloadCsv,
+  onDownloadIcs,
 }: ExportMenuProps) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -43,6 +47,17 @@ export function ExportMenu({
     action();
   };
 
+  const items = [
+    idmlCount > 0 && {
+      label: "InDesign templates",
+      detail: `${idmlCount} .idml`,
+      action: onDownloadIdml,
+    },
+    { label: "Plan summary", detail: "PDF", action: onPrintSummary },
+    { label: "Spreadsheet", detail: "CSV", action: onDownloadCsv },
+    datedCount > 0 && { label: "Deadlines", detail: "Calendar", action: onDownloadIcs },
+  ].filter((item): item is { label: string; detail: string; action: () => void } => Boolean(item));
+
   return (
     <div ref={rootRef} className="relative">
       <button
@@ -62,56 +77,20 @@ export function ExportMenu({
           id={menuId}
           role="menu"
           aria-label="Export plan"
-          className="absolute right-0 top-full z-40 mt-1 w-64 bg-white border border-black/15 py-1"
+          className="absolute right-0 top-full z-40 mt-1 w-56 bg-white border border-black/15 py-1"
         >
-          {idmlCount > 0 && (
+          {items.map((item) => (
             <button
+              key={item.label}
               type="button"
               role="menuitem"
-              onClick={() => choose(onDownloadIdml)}
-              className="w-full px-3 py-2 text-left hover:bg-[#F7F7F7] cursor-pointer flex items-start gap-2"
+              onClick={() => choose(item.action)}
+              className="w-full px-3 py-2 text-left hover:bg-[#F7F7F7] cursor-pointer flex items-center justify-between gap-3 text-[12px]"
             >
-              <FileDown className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-              <span className="min-w-0">
-                <span className="block text-[12px] font-semibold text-[#191A1C]">
-                  InDesign templates
-                </span>
-                <span className="block text-[11px] text-[#191A1C]/60">
-                  {idmlCount} blank .idml {idmlCount === 1 ? "file" : "files"}
-                </span>
-              </span>
+              <span className="font-semibold text-[#191A1C]">{item.label}</span>
+              <span className="text-[#191A1C]/55">{item.detail}</span>
             </button>
-          )}
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => choose(onDownloadPdf)}
-            className="w-full px-3 py-2 text-left hover:bg-[#F7F7F7] cursor-pointer flex items-start gap-2"
-          >
-            <Printer className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-            <span className="min-w-0">
-              <span className="block text-[12px] font-semibold text-[#191A1C]">
-                Plan summary
-              </span>
-              <span className="block text-[11px] text-[#191A1C]/60">
-                Opens the print dialog, save as PDF
-              </span>
-            </span>
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => choose(onDownloadCsv)}
-            className="w-full px-3 py-2 text-left hover:bg-[#F7F7F7] cursor-pointer flex items-start gap-2"
-          >
-            <Download className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-            <span className="min-w-0">
-              <span className="block text-[12px] font-semibold text-[#191A1C]">
-                Spreadsheet
-              </span>
-              <span className="block text-[11px] text-[#191A1C]/60">.csv of every format</span>
-            </span>
-          </button>
+          ))}
         </div>
       )}
     </div>
