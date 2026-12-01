@@ -58,6 +58,7 @@ async function packNumbersDirectoryEntry(dirEntry: FileSystemDirectoryEntry): Pr
 
 interface DropzoneViewProps {
   onFileSelected: (file: File) => void;
+  onTextPasted?: (rawText: string) => void;
   errorMessage?: string | null;
   hasExistingPlan?: boolean;
   onCancelToWorkspace?: () => void;
@@ -69,8 +70,20 @@ interface DropzoneViewProps {
   onLocalOnlyChange?: (value: boolean) => void;
 }
 
+function looksLikeTabularPaste(text: string): boolean {
+  const nonEmptyLines = text
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (nonEmptyLines.length < 2) return false;
+  return nonEmptyLines.some(
+    (l) => l.includes("\t") || (l.match(/[;|]/g)?.length ?? 0) >= 2 || (l.match(/,/g)?.length ?? 0) >= 2
+  );
+}
+
 export function DropzoneView({
   onFileSelected,
+  onTextPasted,
   errorMessage,
   hasExistingPlan = false,
   onCancelToWorkspace,
@@ -83,12 +96,44 @@ export function DropzoneView({
 }: DropzoneViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const onFileSelectedRef = useRef(onFileSelected);
+  const onTextPastedRef = useRef(onTextPasted);
 
   useEffect(() => {
     onFileSelectedRef.current = onFileSelected;
   }, [onFileSelected]);
 
+  useEffect(() => {
+    onTextPastedRef.current = onTextPasted;
+  }, [onTextPasted]);
+
   const [isDragging, setIsDragging] = useState(false);
+  const [showPasteBox, setShowPasteBox] = useState(false);
+  const [pastedText, setPastedText] = useState("");
+
+  useEffect(() => {
+    const handleWindowPaste = (e: ClipboardEvent) => {
+      if (!onTextPastedRef.current) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+      const text = e.clipboardData?.getData("text/plain") || "";
+      if (looksLikeTabularPaste(text)) {
+        e.preventDefault();
+        onTextPastedRef.current(text);
+      }
+    };
+
+    window.addEventListener("paste", handleWindowPaste);
+    return () => {
+      window.removeEventListener("paste", handleWindowPaste);
+    };
+  }, []);
 
   useEffect(() => {
     let dragDepth = 0;
@@ -259,9 +304,9 @@ export function DropzoneView({
               Choose file
             </button>
 
-            {(onTrySample || onDownloadSample) && (
+            {(onTrySample || onDownloadSample || onTextPasted) && (
               <div
-                className="flex flex-wrap items-center justify-center gap-4 text-[12.5px] text-[#191A1C]/70"
+                className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[12.5px] text-[#191A1C]/70"
                 onClick={(e) => e.stopPropagation()}
               >
                 {onTrySample && (
@@ -273,7 +318,19 @@ export function DropzoneView({
                     Try with sample campaign →
                   </button>
                 )}
-                {onTrySample && onDownloadSample && <span aria-hidden="true">·</span>}
+                {onTrySample && (onDownloadSample || onTextPasted) && (
+                  <span aria-hidden="true">·</span>
+                )}
+                {onTextPasted && (
+                  <button
+                    type="button"
+                    onClick={() => setShowPasteBox((v) => !v)}
+                    className="font-semibold text-[#173537] hover:underline underline-offset-4 cursor-pointer"
+                  >
+                    Paste from Excel / Sheets
+                  </button>
+                )}
+                {onTextPasted && onDownloadSample && <span aria-hidden="true">·</span>}
                 {onDownloadSample && (
                   <button
                     type="button"
@@ -287,6 +344,54 @@ export function DropzoneView({
             )}
           </div>
         </CropFrame>
+
+        {showPasteBox && onTextPasted && (
+          <div className="w-full bg-white border border-black/15 p-4 sm:p-5 flex flex-col gap-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[12.5px] font-bold text-[#191A1C]">
+                Paste rows from Excel, Google Sheets, or Notion
+              </span>
+              <span className="text-[11px] text-[#191A1C]/55">Or press Cmd/Ctrl+V anywhere</span>
+            </div>
+            <textarea
+              value={pastedText}
+              onChange={(e) => setPastedText(e.target.value)}
+              placeholder="Paste rows copied from Google Sheets, Excel, or Notion (Cmd+V / Ctrl+V)…"
+              rows={6}
+              className="w-full bg-[#F7F7F7] border border-black/15 p-3 text-[12px] font-mono text-[#191A1C] focus:bg-white focus:border-black focus:outline-none resize-y"
+              autoFocus
+            />
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="text-[11px] text-[#191A1C]/60">
+                Financial columns and personal emails are stripped in your browser before analysis.
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPasteBox(false);
+                    setPastedText("");
+                  }}
+                  className="px-3 py-1.5 text-[12px] font-semibold text-[#191A1C]/70 hover:text-[#191A1C] border border-black/15 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!pastedText.trim()}
+                  onClick={() => {
+                    if (pastedText.trim()) {
+                      onTextPasted(pastedText);
+                    }
+                  }}
+                  className="btn-morph px-4 py-1.5 bg-[#191A1C] text-white text-[12px] font-semibold hover:bg-black disabled:opacity-40 cursor-pointer"
+                >
+                  Import pasted rows
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {onLocalOnlyChange && (
           <label className="w-full bg-white border border-black/10 px-4 py-3 flex items-start gap-3 text-left cursor-pointer hover:border-black/25 transition-colors">

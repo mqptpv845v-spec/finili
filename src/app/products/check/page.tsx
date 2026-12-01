@@ -5,6 +5,8 @@ import { CropFrame, CropSeam } from "@/components/CropFrame";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { RoadmapSuiteList } from "@/components/marketing/RoadmapSuiteList";
+import { QuickPreflightCard } from "@/components/check/QuickPreflightCard";
+import type { PreflightTargetSpec } from "@/lib/check/localPreflight";
 
 export const metadata: Metadata = {
   title: "Finali Check",
@@ -62,6 +64,21 @@ export default async function FinaliCheckProductPage({
   const specDeadline = paramStr(sp.deadline);
   const specFilename = paramStr(sp.filename);
   const hasLoadedSpec = Boolean(specFormat || (specW && specH));
+
+  const targetSpec: PreflightTargetSpec = {
+    publisher: specPublisher || undefined,
+    formatName: specFormat || undefined,
+    width: specW ? Number(specW) || undefined : undefined,
+    height: specH ? Number(specH) || undefined : undefined,
+    unit: specUnit === "px" ? "px" : "mm",
+    bleedMm: specBleed !== "" && Number.isFinite(Number(specBleed)) ? Number(specBleed) : undefined,
+    safeMarginMm:
+      specSafe !== "" && Number.isFinite(Number(specSafe)) ? Number(specSafe) : undefined,
+    colorProfile: specIcc || undefined,
+    fileType: specFileType || undefined,
+    deadline: specDeadline || undefined,
+    filename: specFilename || undefined,
+  };
 
   return (
     <main className="w-full min-h-screen bg-white text-[#191A1C] px-5 pt-5 pb-0 flex flex-col gap-0 overflow-x-hidden font-sans">
@@ -175,10 +192,19 @@ export default async function FinaliCheckProductPage({
               </div>
             )}
 
+            <QuickPreflightCard target={targetSpec} />
+
             <p className="text-[12px] text-[#191A1C]/70">
-              Finali Check PDF preflight is currently onboarding pilot agencies for Q2 — join the
-              waitlist with this spec pre-selected or return to your campaign plan.
+              Finali Check full preflight (ICC color profile, image DPI &amp; font check) is
+              currently onboarding pilot agencies for Q2 — join the waitlist with this spec
+              pre-selected or return to your campaign plan.
             </p>
+          </div>
+        )}
+
+        {!hasLoadedSpec && (
+          <div className="w-full mt-2">
+            <QuickPreflightCard target={targetSpec} />
           </div>
         )}
       </section>

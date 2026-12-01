@@ -405,7 +405,7 @@ function inferUnit(
   }
 
   const isDigitalCtx =
-    /\b(some|social|meta|instagram|facebook|fb|ig|tiktok|snapchat|linkedin|youtube|display|banner|programmatic|iab|dooh|digital|html5|mp4|mov|topscroll|midscroll|adnami|srgb|kb|mb|web|skärm|skarm|megaskärm|megaskarm|bio|cinema|olv|webbtv|twitch|tv4play|radio|podcast|podd|acast)\b/.test(
+    /\b(some|social|meta|instagram|facebook|fb|ig|tiktok|snapchat|linkedin|youtube|display|banner|programmatic|iab|dooh|digital|html5|mp4|mov|topscroll|midscroll|adnami|srgb|kb|mb|web|skärm|skarm|megaskärm|megaskarm|bio|cinema|olv|webbtv|twitch|tv4play|radio|podcast|podd|acast|mobil|mobile|fullscreen|scroll|omni|gif|jpg|jpeg|png|adform|schibsted)\b/.test(
       ctx
     );
   const isPrintCtx =
@@ -438,7 +438,7 @@ const STANDALONE_DIM_REGEX =
   /^\s*((?:\d{1,2}\s\d{3}|\d{1,5})(?:[.,]\d{1,2})?)\s*(?:x|×|\*)\s*((?:\d{1,2}\s\d{3}|\d{1,5})(?:[.,]\d{1,2})?)\s*(mm|cm|m|px|in|inch|inches|")?\s*$/i;
 
 const INLINE_DIM_REGEX =
-  /(?:^|[^\d])(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:x|×|\*)\s*(\d{1,5}(?:[.,]\d{1,2})?)\s*(mm|cm|m|px|in|inch|inches|")?(?=$|[^a-zåäö0-9])/i;
+  /(?:^|[^\d])((?:\d{1,2}\s\d{3}|\d{1,5})(?:[.,]\d{1,2})?)\s*(?:x|×|\*)\s*((?:\d{1,2}\s\d{3}|\d{1,5})(?:[.,]\d{1,2})?)\s*(mm|cm|m|px|in|inch|inches|")?(?=$|[^a-zåäö0-9])/i;
 
 function isImplicitCmPosterPair(w: number, h: number): boolean {
   return (

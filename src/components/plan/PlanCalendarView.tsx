@@ -140,6 +140,25 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
     return visibleFormats.filter((f) => f.deadlineIso?.startsWith(prefix)).length;
   }, [visibleFormats, viewYear, viewMonth]);
 
+  const monthAgendaDays = useMemo(() => {
+    const prefix = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-`;
+    return Array.from(formatsByIso.entries())
+      .filter(([iso]) => iso.startsWith(prefix))
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([iso, items]) => {
+        const [y, m, d] = iso.split("-").map(Number);
+        const dt = new Date(y, m - 1, d);
+        const weekdayLabel = WEEKDAYS[(dt.getDay() + 6) % 7];
+        return {
+          iso,
+          dayNumber: d,
+          weekdayLabel,
+          weekNum: getIsoWeekNumber(dt),
+          items,
+        };
+      });
+  }, [formatsByIso, viewYear, viewMonth]);
+
   const handlePrevMonth = () => {
     if (viewMonth === 0) {
       setViewYear((y) => y - 1);
@@ -218,8 +237,80 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
         </p>
       )}
 
-      {/* Month grid */}
-      <div className="w-full border border-black/[0.08] bg-white overflow-x-auto">
+      {/* Mobile chronological agenda (hidden on md+ where full month grid fits) */}
+      <div className="md:hidden flex flex-col gap-2.5">
+        {monthAgendaDays.length === 0 ? (
+          <div className="w-full bg-[#F7F7F7] border border-black/[0.08] p-5 flex flex-col items-start gap-2.5 text-[12.5px] text-[#191A1C]/70">
+            <span>
+              No deadlines in {MONTH_NAMES[viewMonth]} {viewYear}.
+            </span>
+            {earliestIso && (
+              <button
+                type="button"
+                onClick={handleJumpFirstDeadline}
+                className="px-3 py-1.5 bg-[#191A1C] text-white text-[11.5px] font-semibold cursor-pointer"
+              >
+                Jump to first deadline
+              </button>
+            )}
+          </div>
+        ) : (
+          monthAgendaDays.map((day) => {
+            const isFirst = earliestIso === day.iso;
+            return (
+              <div
+                key={day.iso}
+                className="w-full bg-white border border-black/[0.08] flex flex-col"
+              >
+                <div className="px-3.5 py-2.5 bg-[#F7F7F7] border-b border-black/[0.06] flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[12.5px] font-bold text-[#191A1C]">
+                      {day.weekdayLabel} {day.dayNumber} {MONTH_NAMES[viewMonth].slice(0, 3)}
+                    </span>
+                    <span className="text-[10.5px] font-semibold text-[#191A1C]/50">
+                      W{day.weekNum}
+                    </span>
+                  </div>
+                  {isFirst && (
+                    <span className="text-[10px] font-bold px-2 py-0.5 bg-[#FFFFA8] text-[#4A4232] border border-[#7C705A]/30">
+                      First deadline
+                    </span>
+                  )}
+                </div>
+                <div className="divide-y divide-black/[0.06]">
+                  {day.items.map((f) => {
+                    const theme = getSectionStyle(f.sectionCategory);
+                    return (
+                      <button
+                        key={f.id}
+                        type="button"
+                        onClick={() => onSelectFormat(f.id)}
+                        className="w-full px-3.5 py-2.5 text-left hover:bg-[#F7F7F7] flex items-center gap-2.5 cursor-pointer"
+                      >
+                        <span
+                          className={`w-[3px] h-7 rounded-full ${theme.calendarBar} shrink-0`}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <span className="text-[12.5px] font-semibold text-[#191A1C] block truncate">
+                            {f.formatName}
+                          </span>
+                          <span className="text-[11px] text-[#191A1C]/60 block truncate">
+                            {f.publisher} · {f.dimensions}
+                            {f.deadlineTime ? ` · kl ${f.deadlineTime}` : ""}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* Month grid (desktop / tablet) */}
+      <div className="hidden md:block w-full border border-black/[0.08] bg-white overflow-x-auto">
         <div className="min-w-[680px]">
           <div className="grid grid-cols-[34px_repeat(7,1fr)] border-b border-black/[0.08] bg-white text-[11px] text-[#191A1C]">
             <div className="py-2.5 text-center text-[#191A1C]/50">W</div>

@@ -746,10 +746,12 @@ export function FormatDetailDrawer({
             </div>
           )}
 
-          {format.unit === "mm" && hasDims && (
+          {(format.unit === "mm" || format.unit === "px") && hasDims && (
             <div className="border border-[#520037]/15 bg-[#FFADEB]/15 px-4 py-3 flex items-center justify-between gap-3 text-[12px]">
               <span className="text-[#191A1C]/80">
-                Have a finished PDF? Validate bleed &amp; print colors against this spec.
+                {format.unit === "mm"
+                  ? "Have a finished PDF? Check trim size & bleed against this spec."
+                  : "Have a finished image? Check pixel size & ratio against this spec."}
               </span>
               <Link
                 href={buildFinaliCheckHref(format, { clientName, campaignName })}

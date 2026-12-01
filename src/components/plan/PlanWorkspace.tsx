@@ -340,7 +340,10 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     setRefiningFormats(`${partial.formats.length} formats found`);
   };
 
-  const handleFileSelected = async (file: File) => {
+  const runHybridImport = async (
+    input: { file: File } | { text: string; sourceName: string },
+    displayLabel: string
+  ) => {
     clearFormatQueryParam();
     setParseError(null);
     setLoaderProgress(8);
@@ -357,7 +360,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
 
     try {
       const { plan: nextPlan, sanitized } = await parseMediaPlanHybrid({
-        file,
+        ...input,
         mode: localOnlyMode ? "local" : "hybrid",
         onProgress: (update) => {
           if (typeof update.progress === "number") setLoaderProgress(update.progress);
@@ -375,7 +378,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
         setRefiningFormats(null);
         setViewState(wasUpdatingExisting ? "workspace" : "dropzone");
         setParseError(
-          `We couldn't find any media formats in "${file.name}". Make sure the file includes format names, publishers, or dimensions.`
+          `We couldn't find any media formats in ${displayLabel}. Make sure it includes format names, publishers, or dimensions.`
         );
         return;
       }
@@ -423,8 +426,19 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
         return;
       }
       setViewState(wasUpdatingExisting ? "workspace" : "dropzone");
-      setParseError(err instanceof Error ? err.message : "Failed to read spreadsheet file.");
+      setParseError(err instanceof Error ? err.message : "Failed to read spreadsheet data.");
     }
+  };
+
+  const handleFileSelected = async (file: File) => {
+    await runHybridImport({ file }, `"${file.name}"`);
+  };
+
+  const handleTextPasted = async (rawText: string) => {
+    await runHybridImport(
+      { text: rawText, sourceName: "Pasted Media Plan" },
+      "the pasted rows"
+    );
   };
 
   const mutatePlan = (updater: (prev: MediaPlanDocument) => MediaPlanDocument) => {
@@ -788,6 +802,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
         {viewState === "dropzone" && (
           <DropzoneView
             onFileSelected={handleFileSelected}
+            onTextPasted={handleTextPasted}
             errorMessage={parseError}
             hasExistingPlan={hasLoadedPlan}
             onCancelToWorkspace={() => setViewState("workspace")}

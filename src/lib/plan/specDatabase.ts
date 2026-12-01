@@ -121,7 +121,16 @@ export function classifyFormat(input: {
     return { categoryTag: "SoMe", sectionCategory: "Social Media (SoMe)" };
   }
 
-  // 4. DOOH / Digital Screens BEFORE printed OOH
+  // 4. Explicit large-format printed OOH (e.g. Storvepa / meshduk / frontlit) before DOOH
+  const isExplicitPrintedOoh =
+    /\b(tryckt\s+utomhus|storvepa|gigantvepa|meshduk|frontlit|keder|fasadvägg|fasadvagg|affisch|pvc-fri)\b/.test(
+      hay
+    ) && !/\b(dooh|digital\s+ooh|skärm|skarm|led-?skylt|mp4|mov)\b/.test(hay);
+  if (isExplicitPrintedOoh) {
+    return { categoryTag: "OOH", sectionCategory: "Out of Home (OOH)" };
+  }
+
+  // 5. DOOH / Digital Screens BEFORE printed OOH
   if (
     /\b(dooh|digital ooh|digital utomhus|ocean outdoor|play digital|clear channel play|digital eurosize|screen|skärm|skarm|megaskärm|megaskarm|led-?skylt|digital skylt|digitalskylt)\b/.test(
       hay

@@ -44,11 +44,16 @@ const {
   parseDimensionValue,
   parseMultipleDimensionValues,
   parseMediaPlanBufferLocal,
+  parseMediaPlanTextLocal,
 } = require("@/lib/plan/excelParser");
 const { buildPlanBriefText } = require("@/lib/plan/planExport");
 const { SAMPLE_CAMPAIGN_PLAN } = require("@/lib/plan/sampleCampaign");
 const { computePlanCacheKey } = require("@/lib/plan/agents/orchestrator");
 const { tryBuildFastSingleTableLayout } = require("@/lib/plan/agents/layoutAgent");
+const {
+  parsePdfPageBoxesMm,
+  evaluateLocalPreflight,
+} = require("@/lib/check/localPreflight");
 
 let passed = 0;
 
@@ -307,7 +312,21 @@ if (fs.existsSync(mediaplanDir)) {
       7,
       "Digitala Medier multi-format cells should expand to 7 deliverables"
     );
+    const omni = res.plan.formats.find((f) => /Fullscreen scroll/i.test(f.formatName));
+    assert.ok(omni && omni.width === 640 && omni.height === 1136 && omni.unit === "px", "Omni mobile scroll must resolve to 640x1136 px");
     assert.ok((res.plan.deliveryNotes?.length ?? 0) >= 1);
+  });
+
+  check("Mediaplan golden: ScanBygg 18000x9000 mm Storvepa OOH", () => {
+    const scan = parseLocalFile(
+      "Spec-mockups/Materialspec_ScanBygg_Entreprenad_Print_Fackpress2027_INGEN_VIDEO_AUDIO.xlsx"
+    );
+    assert.equal(scan.plan.parseReport?.warningCount, 0);
+    const vepa = scan.plan.formats.find((f) => /Storvepa/i.test(f.formatName));
+    assert.ok(
+      vepa && vepa.width === 18000 && vepa.height === 9000 && vepa.unit === "mm" && vepa.categoryTag === "OOH",
+      "Storvepa should parse 18000x9000 mm as printed OOH"
+    );
   });
 
   check("Mediaplan golden: NordicCraft & BergStrom local deliveryNotes", () => {
@@ -351,5 +370,65 @@ if (fs.existsSync(mediaplanDir)) {
     assert.equal(tryBuildFastSingleTableLayout(res.sanitized), null);
   });
 }
+
+// 7. Pasted TSV plan parsing & Local Finali Check preflight
+check("Pasted TSV parser strips Netto SEK and keeps booking #", () => {
+  const tsv = [
+    "Publicist\tFormat\tMått (BxH)\tBokningsnummer\tNetto SEK\tDeadline",
+    "Dagens Nyheter\tHelsida\t248x372 mm\tDN-771\t52000\t2027-03-01",
+    "Meta\tStory\t1080x1920 px\tMETA-2\t19000\t2027-03-02",
+  ].join("\n");
+  const parsed = parseMediaPlanTextLocal(tsv, "Pasted Test");
+  assert.equal(parsed.plan.formats.length, 2);
+  assert.equal(parsed.plan.formats[0].bookingNumber, "DN-771");
+  assert.ok(!serializeSanitizedForAI(parsed.sanitized).includes("52000"));
+});
+
+check("Local Finali Check PDF boxes & image evaluation", () => {
+  const mmToPt = (mm) => ((mm * 72) / 25.4).toFixed(2);
+  const makePdf = (trimW, trimH, bleedEachSide) => {
+    const mediaW = trimW + bleedEachSide * 2;
+    const mediaH = trimH + bleedEachSide * 2;
+    const src = `%PDF-1.4\n1 0 obj << /Type /Page /MediaBox [0 0 ${mmToPt(mediaW)} ${mmToPt(mediaH)}] /TrimBox [${mmToPt(bleedEachSide)} ${mmToPt(bleedEachSide)} ${mmToPt(bleedEachSide + trimW)} ${mmToPt(bleedEachSide + trimH)}] >> endobj\n%%EOF`;
+    return new TextEncoder().encode(src);
+  };
+
+  // Valid +3mm bleed PDF
+  const goodPdf = parsePdfPageBoxesMm(makePdf(215, 280, 3));
+  const goodRes = evaluateLocalPreflight(
+    { fileName: "mag_215x280.pdf", fileSizeBytes: 240_000, mimeType: "application/pdf", pdf: goodPdf },
+    { publisher: "Di Weekend", formatName: "Helsida", width: 215, height: 280, unit: "mm", bleedMm: 3 }
+  );
+  assert.equal(goodRes.verdict, "pass");
+
+  // Missing bleed PDF
+  const noBleedPdf = parsePdfPageBoxesMm(makePdf(215, 280, 0));
+  const badRes = evaluateLocalPreflight(
+    { fileName: "mag_no_bleed.pdf", fileSizeBytes: 240_000, mimeType: "application/pdf", pdf: noBleedPdf },
+    { publisher: "Di Weekend", formatName: "Helsida", width: 215, height: 280, unit: "mm", bleedMm: 3 }
+  );
+  assert.equal(badRes.verdict, "fail");
+
+  // 1:10 scaled Stortavla (400x200 mm trim, 401x201 mm media = 0.5 mm bleed at 1:10 -> 5 mm full scale)
+  const scaledPdf = parsePdfPageBoxesMm(makePdf(400, 200, 0.5));
+  const scaledRes = evaluateLocalPreflight(
+    { fileName: "stortavla_1to10.pdf", fileSizeBytes: 800_000, mimeType: "application/pdf", pdf: scaledPdf },
+    { publisher: "JCDecaux", formatName: "Stortavla", width: 4000, height: 2000, unit: "mm", bleedMm: 5 }
+  );
+  assert.equal(scaledRes.verdict, "pass");
+
+  // Pixel image checks
+  const okImg = evaluateLocalPreflight(
+    { fileName: "story.jpg", fileSizeBytes: 120_000, mimeType: "image/jpeg", imageDims: { width: 1080, height: 1920 } },
+    { formatName: "Meta Story", width: 1080, height: 1920, unit: "px" }
+  );
+  assert.equal(okImg.verdict, "pass");
+
+  const wrongImg = evaluateLocalPreflight(
+    { fileName: "square.jpg", fileSizeBytes: 120_000, mimeType: "image/jpeg", imageDims: { width: 1080, height: 1080 } },
+    { formatName: "Meta Story", width: 1080, height: 1920, unit: "px" }
+  );
+  assert.equal(wrongImg.verdict, "fail");
+});
 
 console.log(`\nAll ${passed} pipeline verification checks passed.`);
