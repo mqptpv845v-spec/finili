@@ -71,7 +71,7 @@ export function PreflightLoader({
   return (
     <div className="w-full max-w-lg mx-auto bg-transparent p-6 sm:p-10 flex flex-col items-center justify-center text-center gap-6">
       <div className="flex flex-col items-center gap-2">
-        <h2 className="text-[26px] sm:text-[30px] font-bold text-black tracking-tight leading-tight">
+        <h2 className="text-[24px] sm:text-[30px] font-bold text-black tracking-tight leading-tight">
           {title}
         </h2>
         <span className="text-[16px] font-bold text-black/75">{activeProgress}%</span>

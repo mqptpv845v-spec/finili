@@ -146,7 +146,7 @@ export function PlanCardsView({
                 sections.map(({ section, rows }) => (
                   <div key={section.id} className="flex flex-col gap-2.5">
                     {sections.length > 1 && (
-                      <div className="flex items-center gap-2 text-[11.5px] font-semibold text-[#191A1C]/70 pt-1">
+                      <div className="flex items-center gap-2 text-[12px] font-semibold text-[#191A1C]/70 pt-1">
                         <span className={`w-2 h-2 rounded-full ${section.dot}`} />
                         <span>{section.title}</span>
                         <span className="text-[#191A1C]/40">{rows.length}</span>

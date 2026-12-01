@@ -84,7 +84,7 @@ export function PlanConflictBanner({
           <button
             type="button"
             onClick={onCompare}
-            className="px-3 py-1.5 bg-white border border-black/20 hover:border-black text-[11.5px] font-semibold text-[#191A1C] cursor-pointer"
+            className="px-3 py-1.5 bg-white border border-black/20 hover:border-black text-[12px] font-semibold text-[#191A1C] cursor-pointer"
           >
             Compare
           </button>
@@ -93,7 +93,7 @@ export function PlanConflictBanner({
           type="button"
           onClick={onReloadRemote}
           disabled={isSaving}
-          className="px-3 py-1.5 bg-white border border-black/20 hover:border-black text-[11.5px] font-semibold text-[#191A1C] cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
+          className="px-3 py-1.5 bg-white border border-black/20 hover:border-black text-[12px] font-semibold text-[#191A1C] cursor-pointer disabled:opacity-50 inline-flex items-center gap-1.5"
           title="Discard your unsaved edits and show the latest saved version"
         >
           <RefreshCw className="w-3 h-3" />
@@ -103,7 +103,7 @@ export function PlanConflictBanner({
           type="button"
           onClick={onKeepMine}
           disabled={isSaving}
-          className="px-3 py-1.5 bg-[#191A1C] text-white text-[11.5px] font-semibold cursor-pointer disabled:opacity-50"
+          className="px-3 py-1.5 bg-[#191A1C] text-white text-[12px] font-semibold cursor-pointer disabled:opacity-50"
           title={
             remoteFormatCount > localFormatCount
               ? `Replace their version with yours — the ${remoteFormatCount - localFormatCount} extra format${remoteFormatCount - localFormatCount === 1 ? "" : "s"} they added will be removed.`

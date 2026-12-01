@@ -744,7 +744,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
   };
 
   return (
-    <div className="w-full min-h-screen bg-white text-[#191A1C] font-sans flex flex-col justify-between selection:bg-[#FFFE7D] selection:text-[#191A1C]">
+    <div className="w-full min-h-screen bg-white text-[#191A1C] font-sans flex flex-col justify-between selection:bg-[#FFFFA8] selection:text-[#191A1C]">
       {/* 1. Minimal Header */}
       <div className="w-full px-5 sm:px-8 pt-5">
         <CropFrame className="w-full" hideBottom={true}>
@@ -1072,7 +1072,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                       onClick={() => setShowScale((v) => !v)}
                       aria-pressed={showScale}
                       title="Compare formats side by side at physical scale"
-                      className={`px-2.5 py-1.5 text-[11.5px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                      className={`px-2.5 py-1.5 text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
                         showScale
                           ? "bg-[#191A1C]/10 text-[#191A1C] font-semibold"
                           : "text-[#191A1C]/50 hover:text-[#191A1C]"
@@ -1160,7 +1160,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                         onClick={() =>
                           setQuickFilter((f) => (f === "attention" ? "none" : "attention"))
                         }
-                        className={`px-2.5 py-1.5 text-[11.5px] font-semibold cursor-pointer border ${
+                        className={`px-2.5 py-1.5 text-[12px] font-semibold cursor-pointer border ${
                           quickFilter === "attention"
                             ? "bg-[#FFFFA8] text-[#191A1C] border-[#7C705A]/45"
                             : "bg-white text-[#191A1C]/70 border-black/10 hover:border-black/30"
@@ -1176,7 +1176,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                         onClick={() =>
                           setQuickFilter((f) => (f === "undated" ? "none" : "undated"))
                         }
-                        className={`px-2.5 py-1.5 text-[11.5px] font-semibold cursor-pointer border ${
+                        className={`px-2.5 py-1.5 text-[12px] font-semibold cursor-pointer border ${
                           quickFilter === "undated"
                             ? "bg-[#191A1C] text-white border-[#191A1C]"
                             : "bg-white text-[#191A1C]/70 border-black/10 hover:border-black/30"
@@ -1191,7 +1191,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                         <button
                           type="button"
                           onClick={() => setQuickFilter((f) => (f === "todo" ? "none" : "todo"))}
-                          className={`px-2.5 py-1.5 text-[11.5px] font-semibold cursor-pointer border ${
+                          className={`px-2.5 py-1.5 text-[12px] font-semibold cursor-pointer border ${
                             quickFilter === "todo"
                               ? "bg-[#191A1C] text-white border-[#191A1C]"
                               : "bg-white text-[#191A1C]/70 border-black/10 hover:border-black/30"
@@ -1204,7 +1204,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 </div>
 
                 {isFiltered && (
-                  <div className="flex items-center gap-2 text-[11.5px] text-[#191A1C]/65">
+                  <div className="flex items-center gap-2 text-[12px] text-[#191A1C]/65">
                     <span>
                       Showing <strong className="text-[#191A1C]">{visibleFormats.length}</strong> of{" "}
                       {plan.formats.length} placements
@@ -1289,7 +1289,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
               </span>
             )}
 
-            <div className="flex items-center gap-5 text-[11.5px] font-medium">
+            <div className="flex items-center gap-5 text-[12px] font-medium">
               <Link href="/" className="hover:text-[#191A1C] hover:underline">
                 Home
               </Link>

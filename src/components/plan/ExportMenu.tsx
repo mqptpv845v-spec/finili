@@ -95,7 +95,7 @@ export function ExportMenu({
           id={menuId}
           role="menu"
           aria-label="Export plan"
-          className="absolute left-0 lg:left-auto lg:right-0 top-full z-40 mt-1 w-60 max-w-[calc(100vw-2.5rem)] bg-white border border-black/15 py-1 shadow-lg"
+          className="absolute left-0 lg:left-auto lg:right-0 top-full z-40 mt-1 w-60 max-w-[calc(100vw-2.5rem)] bg-white border border-[#191A1C] py-1"
         >
           {items.map((item) => (
             <button

@@ -139,7 +139,7 @@ export function PlanTimelineView({ formats, onSelectFormat, onDownloadIcs }: Pla
         <SectionFilterBar formats={formats} value={filter} onChange={setFilter} />
 
         <div className="flex items-center gap-4 flex-wrap">
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[11.5px] text-[#191A1C]/75">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[12px] text-[#191A1C]/75">
             {CATEGORY_SECTIONS.map((section) => {
               const count = sectionTotals.get(section.id) ?? 0;
               if (count === 0) return null;
@@ -157,7 +157,7 @@ export function PlanTimelineView({ formats, onSelectFormat, onDownloadIcs }: Pla
             type="button"
             onClick={onDownloadIcs}
             disabled={buckets.length === 0}
-            className={`btn-morph px-3.5 py-2 text-[11.5px] font-semibold inline-flex items-center gap-1.5 ${
+            className={`btn-morph px-3.5 py-2 text-[12px] font-semibold inline-flex items-center gap-1.5 ${
               buckets.length === 0
                 ? "bg-black/5 text-black/35 cursor-not-allowed"
                 : "bg-[#191A1C] text-white hover:bg-black cursor-pointer"
@@ -173,7 +173,7 @@ export function PlanTimelineView({ formats, onSelectFormat, onDownloadIcs }: Pla
       {peakDay && busiestCount > 1 && (
         <div className="flex items-start gap-3 border border-[#520037]/20 bg-[#FFADEB]/15 px-4 py-3">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-[#520037]" />
-          <p className="text-[12.5px] leading-snug text-[#191A1C]/85">
+          <p className="text-[13px] leading-snug text-[#191A1C]/85">
             <span className="font-semibold text-[#191A1C]">
               {busiestCount} of {buckets.reduce((n, b) => n + b.formats.length, 0)} dated placements
             </span>{" "}
@@ -295,7 +295,7 @@ export function PlanTimelineView({ formats, onSelectFormat, onDownloadIcs }: Pla
             aria-expanded={showUndated}
             className="w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-3.5 cursor-pointer hover:bg-black/[0.02]"
           >
-            <span className="text-[12.5px] text-[#191A1C]/80">
+            <span className="text-[13px] text-[#191A1C]/80">
               <span className="font-semibold text-[#191A1C]">
                 {undated.length} {undated.length === 1 ? "placement has" : "placements have"} no deadline
               </span>

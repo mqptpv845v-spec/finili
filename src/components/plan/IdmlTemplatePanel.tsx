@@ -18,7 +18,7 @@ function Row({ label, value, muted }: { label: string; value: React.ReactNode; m
       <span className="text-[11px] text-[#191A1C]/55 shrink-0">{label}</span>
       <span className="text-[12px] font-medium text-[#191A1C] text-right tabular-nums">
         {value}
-        {muted && <span className="block text-[10.5px] font-normal text-[#191A1C]/50">{muted}</span>}
+        {muted && <span className="block text-[11px] font-normal text-[#191A1C]/50">{muted}</span>}
       </span>
     </div>
   );
@@ -60,7 +60,7 @@ export function IdmlTemplatePanel({
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <div className="flex items-center gap-2 flex-wrap">
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#191A1C]/55 flex items-center gap-1.5">
+            <h3 className="text-[11px] font-bold text-[#191A1C]/55 flex items-center gap-1.5">
               <Ruler className="w-3.5 h-3.5" />
               <span>InDesign template</span>
             </h3>

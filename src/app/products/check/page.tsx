@@ -56,7 +56,7 @@ export default function FinaliCheckProductPage() {
           <span>Back to Finali</span>
         </Link>
 
-        <span className="text-[11.5px] font-semibold px-2.5 py-1 bg-[#FFADEB]/35 text-[#520037]">
+        <span className="text-[12px] font-semibold px-2.5 py-1 bg-[#FFADEB]/35 text-[#520037]">
           Up next in the Finali suite
         </span>
 

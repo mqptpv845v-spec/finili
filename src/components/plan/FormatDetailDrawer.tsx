@@ -180,7 +180,7 @@ export function FormatDetailDrawer({
                 <span className="text-[12px] font-semibold text-[#191A1C] mt-1.5">
                   {format.dimensions}
                 </span>
-                <span className="text-[10.5px] text-[#7C705A] mt-1 px-3">{format.safeZone}</span>
+                <span className="text-[11px] text-[#7C705A] mt-1 px-3">{format.safeZone}</span>
               </>
             )}
           </div>
@@ -202,7 +202,7 @@ export function FormatDetailDrawer({
           className="w-full bg-[#FFFFA8]/55 border-b border-dashed border-[#7C705A]/50 flex items-center justify-center px-2"
           style={{ height: topPct }}
         >
-          <span className="text-[9px] text-[#7C705A] truncate">{topLabel}</span>
+          <span className="text-[10px] text-[#7C705A] truncate">{topLabel}</span>
         </div>
 
         <div className="w-full flex-1 flex items-stretch relative min-h-0">
@@ -221,7 +221,7 @@ export function FormatDetailDrawer({
             style={{ width: rightPct }}
           >
             {isTikTok && (
-              <span className="text-[8px] text-[#7C705A] -rotate-90">UI</span>
+              <span className="text-[10px] leading-none text-[#7C705A] -rotate-90">UI</span>
             )}
           </div>
         </div>
@@ -230,7 +230,7 @@ export function FormatDetailDrawer({
           className="w-full bg-[#FFFFA8]/55 border-t border-dashed border-[#7C705A]/50 flex items-center justify-center px-2"
           style={{ height: bottomPct }}
         >
-          <span className="text-[9px] text-[#7C705A] truncate">{bottomLabel}</span>
+          <span className="text-[10px] text-[#7C705A] truncate">{bottomLabel}</span>
         </div>
       </div>
     );
@@ -263,7 +263,7 @@ export function FormatDetailDrawer({
                 {format.categoryTag}
               </span>
             </div>
-            <h2 className="text-[24px] sm:text-[28px] font-bold text-[#191A1C] tracking-tight leading-tight mt-1 truncate">
+            <h2 className="text-[20px] sm:text-[24px] font-bold text-[#191A1C] tracking-tight leading-tight mt-1 truncate">
               {format.formatName}
             </h2>
           </div>
@@ -452,7 +452,7 @@ export function FormatDetailDrawer({
               <div className="py-3 flex items-center justify-center overflow-x-auto">
                 <div className="flex items-start gap-3">
                   <div className="flex flex-col items-center" style={{ width: `${widthPx}px` }}>
-                    <div className="w-full flex items-center justify-between pb-1.5 text-[10.5px] text-[#191A1C]/75">
+                    <div className="w-full flex items-center justify-between pb-1.5 text-[11px] text-[#191A1C]/75">
                       <span className="w-[1px] h-2.5 bg-black/40" />
                       <span className="h-[1px] flex-1 bg-black/20" />
                       <span className="px-2">
@@ -476,7 +476,7 @@ export function FormatDetailDrawer({
                                 <span className="text-[20px] font-bold text-[#191A1C]">
                                   {format.ratioLabel}
                                 </span>
-                                <span className="text-[11.5px] text-[#191A1C] mt-1">
+                                <span className="text-[12px] text-[#191A1C] mt-1">
                                   {format.dimensions}
                                 </span>
                               </>
@@ -491,7 +491,7 @@ export function FormatDetailDrawer({
                                 <span className="text-[20px] font-bold text-[#5C1C0C]">
                                   {format.ratioLabel}
                                 </span>
-                                <span className="text-[11.5px] text-[#191A1C] mt-1">
+                                <span className="text-[12px] text-[#191A1C] mt-1">
                                   {format.dimensions}
                                 </span>
                               </>
@@ -510,7 +510,7 @@ export function FormatDetailDrawer({
                           >
                             {showArtboardLabel && (
                               <>
-                                <span className="text-[9.5px] text-[#191A1C]/65">
+                                <span className="text-[10px] text-[#191A1C]/65">
                                   {format.safeMarginMm
                                     ? `${format.safeMarginMm} mm safe margin`
                                     : "Visible area"}
@@ -518,18 +518,18 @@ export function FormatDetailDrawer({
                                 <div>
                                   <span
                                     className={`font-bold text-[#191A1C] block leading-tight ${
-                                      showsAspectRatio(format) ? "text-[20px]" : "text-[15px]"
+                                      showsAspectRatio(format) ? "text-[20px]" : "text-[14px]"
                                     }`}
                                   >
                                     {showsAspectRatio(format) ? format.ratioLabel : format.dimensions}
                                   </span>
                                   {showsAspectRatio(format) && (
-                                    <span className="text-[11.5px] text-[#191A1C] block mt-1.5">
+                                    <span className="text-[12px] text-[#191A1C] block mt-1.5">
                                       {format.dimensions}
                                     </span>
                                   )}
                                 </div>
-                                <span className="text-[9.5px] text-[#191A1C]/65">
+                                <span className="text-[10px] text-[#191A1C]/65">
                                   {format.unit === "mm"
                                     ? format.bleedMm > 0
                                       ? `+${format.bleedMm} mm bleed`
@@ -545,7 +545,7 @@ export function FormatDetailDrawer({
                   </div>
 
                   <div
-                    className="flex flex-col items-center justify-between text-[10.5px] text-[#191A1C]/75 mt-5"
+                    className="flex flex-col items-center justify-between text-[11px] text-[#191A1C]/75 mt-5"
                     style={{ height: `${heightPx}px` }}
                   >
                     <span className="h-[1px] w-2.5 bg-black/40" />
@@ -579,7 +579,7 @@ export function FormatDetailDrawer({
           {/* Spec Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[13px]">
             <div className="border border-black/[0.08] p-4 flex flex-col gap-3">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#191A1C]/55">
+              <h3 className="text-[11px] font-bold text-[#191A1C]/55">
                 Technical specs
               </h3>
               <div>
@@ -606,7 +606,7 @@ export function FormatDetailDrawer({
             </div>
 
             <div className="border border-black/[0.08] p-4 flex flex-col gap-3">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#191A1C]/55">
+              <h3 className="text-[11px] font-bold text-[#191A1C]/55">
                 Delivery
               </h3>
               <div>
@@ -683,7 +683,7 @@ export function FormatDetailDrawer({
               <div>
                 <span className="text-[11px] text-[#191A1C]/55 block">Suggested delivery filename</span>
                 <div className="mt-1 flex items-center justify-between gap-2 bg-[#F7F7F7] border border-black/[0.08] px-2.5 py-1.5">
-                  <code className="text-[11px] font-mono text-[#191A1C] truncate">
+                  <code className="text-[11px] tabular-nums text-[#191A1C] truncate">
                     {suggestedFilename}
                   </code>
                   <button
@@ -718,10 +718,10 @@ export function FormatDetailDrawer({
           {/* Grouped Placements List */}
           {groupedItems && groupedItems.length > 1 && (
             <div className="border border-black/[0.08] p-4 flex flex-col gap-2.5">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#191A1C]/55">
+              <h3 className="text-[11px] font-bold text-[#191A1C]/55">
                 {groupedItems.length} placements sharing this size
               </h3>
-              <ul className="divide-y divide-black/[0.06] text-[12.5px]">
+              <ul className="divide-y divide-black/[0.06] text-[13px]">
                 {groupedItems.map((item) => (
                   <li key={item.id} className="py-2 flex items-center justify-between gap-3">
                     <div className="min-w-0">

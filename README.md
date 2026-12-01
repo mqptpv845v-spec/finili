@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Finali
+
+**Finali** is the operational layer bridging **media planning** and **creative production** — built for European agencies and in-house teams.
+
+> Current focus: **Finali Plan** (Open Beta → Q1 2027 launch)
+
+---
+
+## Product Suite
+
+Finali rolls out sequentially across five focused modules:
+
+| # | Module | Status | Overview |
+|---|---|---|---|
+| `01` | **Finali Plan** | **Live (Open Beta)** | Drop any `.xlsx`, `.numbers`, `.csv`, or pasted Google Sheet to strip prices locally in your browser, view scale-accurate visual format cards, cross-check verified Nordic & European publisher specs, download 1:10 `.idml` & `.svg` templates, track deadlines, and share one clean link (`/p/[id]`) with zero login friction. |
+| `02` | **Finali Check** | Up next | Calm, plain-language PDF preflight tied directly to the specs organized in Finali Plan. |
+| `03` | **Finali Approve** | Up next | Timestamped client artwork review and legally traceable sign-off (eIDAS + European agency/print terms). |
+| `04` | **Finali Route** | Later | Package, rename, and route approved deliverables to printers and publishers. |
+| `05` | **Finali Automate** | Future | Deterministic master-layout-to-multi-format resizing engine. |
+
+---
 
 ## Getting Started
 
-First, run the development server:
+1. **Install dependencies**:
+   ```bash
+   npm install
+   ```
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+2. **Configure environment** (copy `.env.example` to `.env.local`):
+   - `GEMINI_API_KEY` (or `DEEPSEEK_API_KEY`) — optional for the multi-agent spreadsheet parser; local deterministic parsing works offline without keys.
+   - `BLOB_STORE_ID` / `PLANS_BLOB_STORE_ID` — optional Vercel Blob store for `/p/[id]` shared links; falls back to `./.data/plans/` in local development.
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+3. **Run development server**:
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000) (marketing site) or [http://localhost:3000/plan](http://localhost:3000/plan) (Finali Plan workspace).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+---
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+- `npm run dev` — Start Next.js development server
+- `npm run test:plan` — Run deterministic pipeline, Spec Hub, privacy sanitizer, golden workbook, and brand/design invariant checks
+- `npm run lint` — Run ESLint
+- `npm run build` — Build production bundle
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Documentation
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [`AGENTS.md`](AGENTS.md) — Shared rules and architecture guide for all coding agents
+- [`CLAUDE.md`](CLAUDE.md) — Quick-start instructions for Claude Code
+- [`docs/STRATEGY.md`](docs/STRATEGY.md) — Product roadmap, European positioning, and brand guardrails
+- [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) — Prepress visual language, Tone-on-Tone color tokens, and typography scale
+- [`docs/PLAN-IMPORT-SPEED.md`](docs/PLAN-IMPORT-SPEED.md) — AI import pipeline latency measurements and architecture notes

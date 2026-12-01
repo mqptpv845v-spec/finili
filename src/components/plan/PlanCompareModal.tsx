@@ -210,7 +210,7 @@ export function PlanCompareModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[85vh] overflow-y-auto bg-white border border-black/15 shadow-2xl p-6 sm:p-7 flex flex-col gap-4"
+        className="w-full max-w-2xl max-h-[85vh] overflow-y-auto bg-white border border-[#191A1C] p-6 sm:p-7 flex flex-col gap-4"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -241,7 +241,7 @@ export function PlanCompareModal({
 
         <div className="grid grid-cols-2 gap-3 text-center">
           <div className="border border-black/10 bg-[#F7F7F7] px-3 py-2.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#191A1C]/60">
+            <div className="text-[11px] font-bold text-[#191A1C]/60">
               {remoteLabel}
             </div>
             <div className="text-[18px] font-bold text-[#191A1C]">
@@ -249,7 +249,7 @@ export function PlanCompareModal({
             </div>
           </div>
           <div className="border border-black/10 bg-[#F7F7F7] px-3 py-2.5">
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#191A1C]/60">
+            <div className="text-[11px] font-bold text-[#191A1C]/60">
               {localLabel}
             </div>
             <div className="text-[18px] font-bold text-[#191A1C]">
@@ -259,7 +259,7 @@ export function PlanCompareModal({
         </div>
 
         {total === 0 && !metaChanged ? (
-          <div className="border border-black/10 bg-[#F7F7F7] px-4 py-3 text-[12.5px] text-[#191A1C]/75">
+          <div className="border border-black/10 bg-[#F7F7F7] px-4 py-3 text-[13px] text-[#191A1C]/75">
             Both versions have the same formats and details.
           </div>
         ) : (

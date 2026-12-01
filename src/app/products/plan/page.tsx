@@ -58,7 +58,7 @@ export default function FinaliPlanProductPage() {
           <span>Back to Finali</span>
         </Link>
 
-        <span className="text-[11.5px] font-semibold px-2.5 py-1 bg-[#84CCEF]/30 text-[#173537]">
+        <span className="text-[12px] font-semibold px-2.5 py-1 bg-[#84CCEF]/30 text-[#173537]">
           Open beta · No login required
         </span>
 

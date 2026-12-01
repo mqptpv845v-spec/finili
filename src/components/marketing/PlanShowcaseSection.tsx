@@ -30,7 +30,7 @@ export function PlanShowcaseSection({
             <span className="text-[11px] font-bold text-black/60">
               Before · The usual agency spreadsheet
             </span>
-            <span className="text-[10.5px] font-semibold px-2 py-0.5 bg-[#84CCEF]/25 text-[#173537]">
+            <span className="text-[11px] font-semibold px-2 py-0.5 bg-[#84CCEF]/25 text-[#173537]">
               Netto SEK stripped in browser
             </span>
           </div>
@@ -91,7 +91,7 @@ export function PlanShowcaseSection({
             <span className="text-[11px] font-bold text-[#84CCEF]">
               After · Clean Finali Plan cards
             </span>
-            <span className="text-[10.5px] font-semibold text-[#84CCEF]/80">
+            <span className="text-[11px] font-semibold text-[#84CCEF]/80">
               Verified specs + .idml / .svg
             </span>
           </div>
@@ -105,7 +105,7 @@ export function PlanShowcaseSection({
                 </div>
               </div>
               <div>
-                <div className="flex items-center justify-between gap-1 text-[9px] font-bold text-black/60">
+                <div className="flex items-center justify-between gap-1 text-[10px] font-bold text-black/60">
                   <span>JCDecaux · OOH</span>
                   <span className="px-1 bg-[#F7F7F7] border border-black/10 text-[#191A1C]">
                     .idml
@@ -126,7 +126,7 @@ export function PlanShowcaseSection({
                 </div>
               </div>
               <div>
-                <div className="flex items-center justify-between gap-1 text-[9px] font-bold text-black/60">
+                <div className="flex items-center justify-between gap-1 text-[10px] font-bold text-black/60">
                   <span>Dagens Nyheter · Print</span>
                   <span className="px-1 bg-[#F7F7F7] border border-black/10 text-[#191A1C]">
                     .idml
@@ -144,12 +144,12 @@ export function PlanShowcaseSection({
               <div className="h-20 bg-[#FAFAFA] border border-black/10 flex items-center justify-center p-2">
                 <div className="w-7 h-12 border border-black/75 bg-[#FFFFA8]/45 flex flex-col justify-between overflow-hidden">
                   <div className="h-1.5 bg-[#7C705A]/25" />
-                  <span className="text-[8px] font-bold text-center text-[#191A1C]">9:16</span>
+                  <span className="text-[10px] leading-none font-bold text-center text-[#191A1C]">9:16</span>
                   <div className="h-2 bg-[#7C705A]/25" />
                 </div>
               </div>
               <div>
-                <div className="flex items-center justify-between gap-1 text-[9px] font-bold text-black/60">
+                <div className="flex items-center justify-between gap-1 text-[10px] font-bold text-black/60">
                   <span>Meta · SoMe</span>
                   <span className="px-1 bg-[#F7F7F7] border border-black/10 text-[#191A1C]">
                     .svg

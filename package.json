@@ -10,11 +10,9 @@
     "test:plan": "node scripts/verify-plan-pipeline.mjs"
   },
   "dependencies": {
-    "@gsap/react": "^2.1.2",
     "@vercel/blob": "^2.9.0",
     "clsx": "^2.1.1",
     "framer-motion": "^12.34.3",
-    "gsap": "^3.14.2",
     "lucide-react": "^0.575.0",
     "next": "16.1.6",
     "react": "19.2.3",

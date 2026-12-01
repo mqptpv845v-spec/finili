@@ -34,7 +34,7 @@ export function FormatThumbnail({
   if (!size) {
     return (
       <div
-        className={`inline-flex items-center justify-center border border-dashed border-black/30 text-[8px] font-bold text-black/40 ${className}`}
+        className={`inline-flex items-center justify-center border border-dashed border-black/30 text-[10px] font-bold text-black/40 ${className}`}
         style={{ width: boxWidth, height: boxHeight }}
       >
         ?

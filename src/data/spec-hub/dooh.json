@@ -484,7 +484,7 @@
   {
     "id": "dooh-bauer-play",
     "schemaVersion": 1,
-    "publisher": "Bauer Media Outdoor / Clear Channel",
+    "publisher": "Bauer Media Outdoor",
     "publisherAliases": [
       "bauer",
       "clear channel",
@@ -959,7 +959,7 @@
   {
     "id": "dooh-vertical-1080x1920",
     "schemaVersion": 1,
-    "publisher": "Ocean Outdoor / Clear Channel",
+    "publisher": "Ocean Outdoor / Bauer Media Outdoor",
     "publisherAliases": [
       "ocean",
       "clear channel",

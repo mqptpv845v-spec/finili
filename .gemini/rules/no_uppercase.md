@@ -1,3 +1,3 @@
 # Rule: No Uppercase
 
-Never use `uppercase` CSS classes or ALL CAPS formatting on any headers, buttons, navigation items, tags, or body copy for Finali. Always use standard Sentence case or Title case.
+Never use the `uppercase` CSS class or ALL CAPS formatting on headers, buttons, table headers, navigation items, badges, or body copy in Finali. Always use standard Sentence case or Title case.

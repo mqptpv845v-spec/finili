@@ -54,3 +54,5 @@ next-env.d.ts
 
 # Local Finali Plan storage
 /.data/
+/.tmp/
+/public/output/

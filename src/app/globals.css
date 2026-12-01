@@ -20,7 +20,15 @@
     --color-yellow: #FFFFA8;
 
     /* ==========================================================================
-       2. TYPOGRAFISYSTEM & STORLEKAR (Gyllene snittet φ = 1.618)
+       2. TYPOGRAPHY SYSTEM (Marketing Golden Ratio φ = 1.618 + Workspace Scale)
+       ==========================================================================
+       - Marketing & editorial pages use the fluid φ classes below (.h1-.h4,
+         .text-lead, .text-body, .text-ui).
+       - Application workspace (/plan, /p/[id]) uses crisp integer pixel steps:
+         Headings: 30px / 24px / 20px / 18px / 16px / 14px (48px dropzone hero)
+         Body & UI: 13px / 12px / 11px
+         Miniature artboard & diagram labels: 10px
+       - Never use fractional pixel sizes (e.g. 11.5px, 10.5px, 9.5px) or <10px.
        ========================================================================== */
     
     /* H1 — φ^4 */

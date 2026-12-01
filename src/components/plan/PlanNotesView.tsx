@@ -86,7 +86,7 @@ export function PlanNotesView({ notes, canEdit, onChange }: PlanNotesViewProps) 
     <div className="w-full flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-[20px] sm:text-[22px] font-bold text-[#191A1C] tracking-tight leading-none">
+          <h2 className="text-[20px] sm:text-[24px] font-bold text-[#191A1C] tracking-tight leading-none">
             Delivery notes &amp; instructions
           </h2>
           <p className="text-[12px] text-[#191A1C]/60 mt-1.5 max-w-2xl">
@@ -234,7 +234,7 @@ export function PlanNotesView({ notes, canEdit, onChange }: PlanNotesViewProps) 
 
               {isConfirming && (
                 <div className="flex flex-wrap items-center gap-2 bg-[#FFADEB]/15 border border-[#520037]/20 px-3 py-2">
-                  <span className="text-[11.5px] text-[#191A1C]/80">Delete this note?</span>
+                  <span className="text-[12px] text-[#191A1C]/80">Delete this note?</span>
                   <button
                     type="button"
                     onClick={() => remove(note.id)}
@@ -252,18 +252,18 @@ export function PlanNotesView({ notes, canEdit, onChange }: PlanNotesViewProps) 
                 </div>
               )}
 
-              <p className="text-[12.5px] text-[#191A1C]/80 leading-relaxed whitespace-pre-wrap">
+              <p className="text-[13px] text-[#191A1C]/80 leading-relaxed whitespace-pre-wrap">
                 {note.body}
               </p>
 
               <div className="flex flex-wrap items-center gap-2 mt-auto pt-1">
                 {note.appliesTo && (
-                  <span className="text-[10.5px] font-semibold px-2 py-0.5 bg-[#F7F7F7] text-[#191A1C]/70">
+                  <span className="text-[11px] font-semibold px-2 py-0.5 bg-[#F7F7F7] text-[#191A1C]/70">
                     {note.appliesTo}
                   </span>
                 )}
                 {note.sourceSheet && (
-                  <span className="text-[10.5px] text-[#191A1C]/40">
+                  <span className="text-[11px] text-[#191A1C]/40">
                     from {note.sourceSheet}
                     {note.sourceRow ? `, row ${note.sourceRow}` : ""}
                   </span>

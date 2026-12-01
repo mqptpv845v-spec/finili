@@ -142,7 +142,7 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
                 key={item.id}
                 type="button"
                 onClick={() => setFilter(item.id)}
-                className={`px-3 py-1.5 text-[11.5px] font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
+                className={`px-3 py-1.5 text-[12px] font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5 ${
                   active
                     ? secStyle
                       ? secStyle.activePill
@@ -168,10 +168,10 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
             <button
               type="button"
               onClick={() => setScaleMode("true")}
-              className={`px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+              className={`px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors border ${
                 scaleMode === "true"
-                  ? "bg-white text-[#191A1C] shadow-xs"
-                  : "text-black/55 hover:text-black"
+                  ? "bg-white text-[#191A1C] border-black/15"
+                  : "text-black/55 hover:text-black border-transparent"
               }`}
             >
               <Ruler className="w-3.5 h-3.5" />
@@ -180,10 +180,10 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
             <button
               type="button"
               onClick={() => setScaleMode("compare")}
-              className={`px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-all ${
+              className={`px-3 py-1.5 text-[11px] font-bold flex items-center gap-1.5 cursor-pointer transition-colors border ${
                 scaleMode === "compare"
-                  ? "bg-white text-[#191A1C] shadow-xs"
-                  : "text-black/55 hover:text-black"
+                  ? "bg-white text-[#191A1C] border-black/15"
+                  : "text-black/55 hover:text-black border-transparent"
               }`}
             >
               <Maximize2 className="w-3.5 h-3.5" />
@@ -198,10 +198,10 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
                   key={z}
                   type="button"
                   onClick={() => setZoomFactor(z)}
-                  className={`px-2.5 py-1.5 text-[11px] font-bold cursor-pointer ${
+                  className={`px-2.5 py-1.5 text-[11px] font-bold cursor-pointer border ${
                     zoomFactor === z
-                      ? "bg-white text-[#191A1C] shadow-xs"
-                      : "text-black/55 hover:text-black"
+                      ? "bg-white text-[#191A1C] border-black/15"
+                      : "text-black/55 hover:text-black border-transparent"
                   }`}
                 >
                   {z === 1 ? "Fit" : `${z}×`}
@@ -290,7 +290,7 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
                       style={{ width: `${a4W}px`, height: `${a4H}px` }}
                     >
                       {a4W >= 24 && (
-                        <span className="text-[9px] text-black/60">A4</span>
+                        <span className="text-[10px] text-black/60">A4</span>
                       )}
                     </div>
                     <div className="text-center">
@@ -316,7 +316,7 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
                       className="group flex flex-col items-center gap-2.5 text-left cursor-pointer shrink-0 focus:outline-none"
                     >
                       <div
-                        className={`relative transition-transform duration-200 group-hover:-translate-y-1 ${
+                        className={`relative transition-opacity group-hover:opacity-85 ${
                           bleedPadPx > 0
                             ? "border border-dashed border-[#520037]/50 bg-[#FFADEB]/20"
                             : ""
@@ -324,7 +324,7 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
                         style={bleedPadPx > 0 ? { padding: `${bleedPadPx}px` } : undefined}
                       >
                         <div
-                          className={`border ${style.scaleBorder} ${style.scaleFill} relative overflow-hidden shadow-xs group-hover:shadow-md`}
+                          className={`border ${style.scaleBorder} ${style.scaleFill} relative overflow-hidden`}
                           style={{ width: `${drawW}px`, height: `${drawH}px` }}
                         />
                       </div>
@@ -391,7 +391,7 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
                       <div
                         className={`border ${
                           isDooh ? "border-dashed border-[#173537]" : style.scaleBorder
-                        } ${style.scaleFill} relative flex items-center justify-center overflow-hidden shadow-xs group-hover:shadow-md transition-transform duration-200 group-hover:-translate-y-1`}
+                        } ${style.scaleFill} relative flex items-center justify-center overflow-hidden transition-opacity group-hover:opacity-85`}
                         style={{ width: `${drawW}px`, height: `${drawH}px` }}
                       >
                         {drawW >= 42 && drawH >= 24 && (

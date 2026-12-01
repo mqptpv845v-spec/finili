@@ -83,7 +83,7 @@ export function SharePlanModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg max-h-[88vh] overflow-y-auto bg-white border border-black/15 shadow-2xl p-6 sm:p-7 flex flex-col gap-5"
+        className="w-full max-w-lg max-h-[88vh] overflow-y-auto bg-white border border-[#191A1C] p-6 sm:p-7 flex flex-col gap-5"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -132,7 +132,7 @@ export function SharePlanModal({
                 }`}
                 data-testid="last-edited"
               >
-                <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-[#191A1C]">
+                <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#191A1C]">
                   <Clock className="w-3.5 h-3.5 text-[#173537]" />
                   <span>{describeLastEdit(lastEdit)}</span>
                 </div>
@@ -143,7 +143,7 @@ export function SharePlanModal({
                     : ""}
                 </div>
                 {isStale && (
-                  <div className="mt-1 text-[11.5px] font-medium text-[#8A3410] leading-snug">
+                  <div className="mt-1 text-[12px] font-medium text-[#8A3410] leading-snug">
                     The shared link is now at version v{remoteVersion} — newer than the v
                     {currentVersion} open here. Reload it before your next save, or your save will
                     ask you to choose.
@@ -249,7 +249,7 @@ export function SharePlanModal({
                     {copiedEdit ? "Copied editor link" : "Copy editor link"}
                   </button>
                 </div>
-                <p className="text-[11.5px] text-[#191A1C]/65 leading-snug">
+                <p className="text-[12px] text-[#191A1C]/65 leading-snug">
                   Saved in this browser. Keep the editor link if you want to update formats from
                   another device later.
                 </p>
@@ -263,7 +263,7 @@ export function SharePlanModal({
                       maxLength={60}
                       onChange={(e) => onEditorNameChange(e.target.value)}
                       placeholder="Your name (optional)"
-                      className="flex-1 min-w-0 px-2 py-1 text-[11.5px] bg-white border border-black/15 text-[#191A1C] focus:outline-none focus:border-black/40"
+                      className="flex-1 min-w-0 px-2 py-1 text-[12px] bg-white border border-black/15 text-[#191A1C] focus:outline-none focus:border-black/40"
                     />
                   </label>
                 )}

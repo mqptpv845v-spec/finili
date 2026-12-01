@@ -183,7 +183,7 @@ export const SAMPLE_FORMATS: MediaFormatItem[] = [
   {
     id: "ooh-5",
     categoryTag: "OOH",
-    publisher: "JCDecaux / Clear Channel",
+    publisher: "JCDecaux / Bauer Media Outdoor",
     formatName: "Stortavla (4×2 m)",
     sectionCategory: "Out of Home (OOH)",
     width: 4000,
@@ -690,7 +690,7 @@ export function downloadSampleExcelFile(): void {
       "Transit shelters · traffic@agency.se",
     ],
     [
-      "JCDecaux / Clear Channel",
+      "JCDecaux / Bauer Media Outdoor",
       "Stortavla (4×2 m)",
       "4000 x 2000 mm",
       "5 mm",

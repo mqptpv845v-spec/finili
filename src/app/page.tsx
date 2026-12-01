@@ -19,7 +19,7 @@ export default function Home() {
       {/* 2. Hero Section */}
       <section className="w-full px-0 py-10 sm:py-14 bg-white flex flex-col items-start justify-start">
         <FadeIn immediate delay={0.02} duration={0.75} y={10}>
-          <span className="inline-block text-[11.5px] font-semibold px-2.5 py-1 bg-[#84CCEF]/30 text-[#173537] mb-4 sm:mb-5">
+          <span className="inline-block text-[12px] font-semibold px-2.5 py-1 bg-[#84CCEF]/30 text-[#173537] mb-4 sm:mb-5">
             Finali Plan · Open beta
           </span>
         </FadeIn>
@@ -162,7 +162,7 @@ export default function Home() {
               y={12}
               className="h-16 sm:h-auto sm:aspect-square w-full"
             >
-              <div className="w-full h-full bg-[#FFFE7D]" />
+              <div className="w-full h-full bg-[#FFFFA8]" />
             </FadeIn>
 
             {/* Tile 8: Transparent Window (desktop only to prevent mobile voids) */}

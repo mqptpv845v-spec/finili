@@ -54,7 +54,7 @@ export function SectionFilterBar({ formats, value, onChange }: SectionFilterBarP
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`px-3 py-1.5 text-[11.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+      className={`px-3 py-1.5 text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
         active ? activeClass : "bg-[#F7F7F7] text-[#191A1C]/70 hover:text-[#191A1C]"
       }`}
     >

@@ -215,7 +215,7 @@ export function DropzoneView({
       {isDragging && (
         <div className="fixed inset-0 z-50 bg-[#173537]/90 text-[#84CCEF] flex flex-col items-center justify-center p-6 pointer-events-none">
           <div className="border-2 border-dashed border-[#84CCEF] px-10 py-12 flex flex-col items-center gap-3 text-center">
-            <p className="text-[28px] sm:text-[36px] font-bold tracking-tight text-white">
+            <p className="text-[24px] sm:text-[30px] font-bold tracking-tight text-white">
               Release to open media plan
             </p>
           </div>
@@ -255,7 +255,7 @@ export function DropzoneView({
         ) : null}
 
         {errorMessage && (
-          <div className="w-full bg-[#FFADEB]/30 border border-[#520037]/25 text-[#520037] px-4 py-3 text-left flex items-start gap-2.5 text-[12.5px]">
+          <div className="w-full bg-[#FFADEB]/30 border border-[#520037]/25 text-[#520037] px-4 py-3 text-left flex items-start gap-2.5 text-[13px]">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{errorMessage}</span>
           </div>
@@ -285,10 +285,10 @@ export function DropzoneView({
             />
 
             <div className="flex flex-col gap-2.5 max-w-lg">
-              <h1 className="text-[36px] sm:text-[52px] font-bold text-[#191A1C] tracking-tight leading-[1.02]">
+              <h1 className="text-[30px] sm:text-[48px] font-bold text-[#191A1C] tracking-tight leading-[1.02]">
                 Drop your media plan.
               </h1>
-              <p className="text-[15px] sm:text-[17px] font-normal text-[#191A1C]/75 leading-relaxed">
+              <p className="text-[16px] sm:text-[18px] font-normal text-[#191A1C]/75 leading-relaxed">
                 Turn messy Excel sheets into visual format cards and a shareable link.
               </p>
             </div>
@@ -306,7 +306,7 @@ export function DropzoneView({
 
             {(onTrySample || onDownloadSample || onTextPasted) && (
               <div
-                className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[12.5px] text-[#191A1C]/70"
+                className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[13px] text-[#191A1C]/70"
                 onClick={(e) => e.stopPropagation()}
               >
                 {onTrySample && (
@@ -348,7 +348,7 @@ export function DropzoneView({
         {showPasteBox && onTextPasted && (
           <div className="w-full bg-white border border-black/15 p-4 sm:p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[12.5px] font-bold text-[#191A1C]">
+              <span className="text-[13px] font-bold text-[#191A1C]">
                 Paste rows from Excel, Google Sheets, or Notion
               </span>
               <span className="text-[11px] text-[#191A1C]/55">Or press Cmd/Ctrl+V anywhere</span>
@@ -358,7 +358,7 @@ export function DropzoneView({
               onChange={(e) => setPastedText(e.target.value)}
               placeholder="Paste rows copied from Google Sheets, Excel, or Notion (Cmd+V / Ctrl+V)…"
               rows={6}
-              className="w-full bg-[#F7F7F7] border border-black/15 p-3 text-[12px] font-mono text-[#191A1C] focus:bg-white focus:border-black focus:outline-none resize-y"
+              className="w-full bg-[#F7F7F7] border border-black/15 p-3 text-[12px] text-[#191A1C] focus:bg-white focus:border-black focus:outline-none resize-y"
               autoFocus
             />
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -399,7 +399,7 @@ export function DropzoneView({
               <span className="w-2.5 h-2.5 bg-[#84CCEF] border border-[#173537] shrink-0" />
               <span>01 · Prices stay local</span>
             </div>
-            <p className="text-[11.5px] text-[#191A1C]/65 leading-snug">
+            <p className="text-[12px] text-[#191A1C]/65 leading-snug">
               Budgets, discounts &amp; personal contacts are stripped in your browser.
             </p>
           </div>
@@ -408,8 +408,8 @@ export function DropzoneView({
               <span className="w-2.5 h-2.5 bg-[#FFFFA8] border border-[#7C705A] shrink-0" />
               <span>02 · Nordic Spec Hub</span>
             </div>
-            <p className="text-[11.5px] text-[#191A1C]/65 leading-snug">
-              Checked against DN, SvD, JCDecaux, Clear Channel &amp; Meta rules.
+            <p className="text-[12px] text-[#191A1C]/65 leading-snug">
+              Checked against DN, SvD, JCDecaux, Bauer Media Outdoor &amp; Meta rules.
             </p>
           </div>
           <div className="p-3.5 flex flex-col gap-1">
@@ -417,7 +417,7 @@ export function DropzoneView({
               <span className="w-2.5 h-2.5 bg-[#191A1C] shrink-0" />
               <span>03 · Ready to produce</span>
             </div>
-            <p className="text-[11.5px] text-[#191A1C]/65 leading-snug">
+            <p className="text-[12px] text-[#191A1C]/65 leading-snug">
               Blank .idml (with 1:10 scaling), .svg artboards &amp; one share link.
             </p>
           </div>
@@ -432,10 +432,10 @@ export function DropzoneView({
               className="mt-0.5 accent-[#173537] cursor-pointer"
             />
             <span className="flex flex-col gap-0.5">
-              <span className="text-[12.5px] font-semibold text-[#191A1C]">
+              <span className="text-[13px] font-semibold text-[#191A1C]">
                 Local-only mode (no AI — nothing leaves your browser)
               </span>
-              <span className="text-[11.5px] text-[#191A1C]/65 leading-snug">
+              <span className="text-[12px] text-[#191A1C]/65 leading-snug">
                 By default, budgets, prices, and personal contacts are stripped locally before AI
                 reads messy layouts. Enable Local-only for strict NDA files.
               </span>

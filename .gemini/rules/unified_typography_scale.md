@@ -1,10 +1,19 @@
-# Rule: Unified 5-Tier Typography Scale
+# Rule: Unified Typography Scale
 
-All pages in Finali strictly adhere to this 5-tier typography scale:
-1. **Tier 1 (Display Numbers)**: `160px` font-light, tracking-[-0.06em], leading-none
-2. **Tier 2 (Display Headlines)**: `100px` font-semibold, tracking-tight, leading-[1.04]
-3. **Tier 3 (Section Ingresses)**: `24px` font-normal, leading-relaxed
-4. **Tier 4 (Card Systems)**: `18px` font-bold (titles) + `18px` font-medium (body copy)
-5. **Tier 5 (UI & Navigation)**: `12px` font-medium (Header, Buttons, Footer)
+Finali uses **100% Instrument Sans** everywhere. Never use `font-mono` utility classes anywhere in React components (keep `--font-mono: 'Instrument Sans', ...` in `src/app/globals.css` as a fallback override).
 
-Never introduce micro-differentiated pixel sizes outside this 5-tier system.
+Typography follows two strict contexts:
+
+1. **Marketing & Editorial Pages** (`/`, `/products/plan`, `/products/check`):
+   Use the Golden Ratio (`φ = 1.618`) fluid classes defined in `src/app/globals.css`:
+   - `h1` / `.h1`, `h2` / `.h2`, `h3` / `.h3`, `h4` / `.h4`
+   - `.text-lead`, `.text-body`, `.text-ui`
+
+2. **Application Workspace** (`/plan`, `/p/[id]`):
+   Use clean integer pixel steps only:
+   - **Dropzone Hero**: `48px` (desktop) / `30px` (mobile)
+   - **Headings**: `30px`, `24px`, `20px`, `18px`, `16px`, `14px`
+   - **Body & UI Controls**: `13px`, `12px`, `11px`
+   - **Miniature Artboard & Diagram Labels**: `10px`
+
+Never introduce fractional pixel sizes (such as `11.5px`, `10.5px`, `9.5px`, `12.5px`) or sizes below `10px` (`8px`, `9px`).

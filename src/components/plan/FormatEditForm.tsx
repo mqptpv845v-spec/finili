@@ -179,7 +179,7 @@ export function FormatEditForm({
         )}
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11.5px]">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px]">
         <label className="flex flex-col gap-1">
           <span className="font-bold text-[#191A1C]/75">Format name</span>
           <input
@@ -487,13 +487,13 @@ export function FormatEditForm({
         <button
           type="button"
           onClick={onCancel}
-          className="px-4 py-2 text-[11.5px] font-semibold border border-black/15 bg-white cursor-pointer"
+          className="px-4 py-2 text-[12px] font-semibold border border-black/15 bg-white cursor-pointer"
         >
           Cancel
         </button>
         <button
           type="submit"
-          className="btn-morph px-5 py-2 text-[11.5px] font-semibold bg-[#191A1C] text-white cursor-pointer"
+          className="btn-morph px-5 py-2 text-[12px] font-semibold bg-[#191A1C] text-white cursor-pointer"
         >
           Save changes
         </button>

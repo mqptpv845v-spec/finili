@@ -373,4 +373,43 @@ check("Pasted TSV parser strips Netto SEK and keeps booking #", () => {
   assert.ok(!serializeSanitizedForAI(parsed.sanitized).includes("52000"));
 });
 
+// 8. Brand & design system invariants across src/
+check("Brand & design system invariants across src/", () => {
+  const srcDir = path.join(process.cwd(), "src");
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(ts|tsx|css)$/.test(entry.name)) files.push(full);
+    }
+  };
+  walk(srcDir);
+
+  for (const file of files) {
+    const rel = path.relative(process.cwd(), file);
+    const content = fs.readFileSync(file, "utf8");
+    assert.ok(!/briefd/i.test(content), `Legacy "briefd" found in ${rel}`);
+    assert.ok(!/#FFFE7D/i.test(content), `Legacy hex #FFFE7D found in ${rel}`);
+    assert.ok(!/#95886D/i.test(content), `Legacy hex #95886D found in ${rel}`);
+
+    if (file.endsWith(".ts") || file.endsWith(".tsx")) {
+      assert.ok(!/\buppercase\b/.test(content), `Disallowed "uppercase" class in ${rel}`);
+      assert.ok(
+        !/\b(?:shadow-(?:2xs|xs|sm|md|lg|xl|2xl|inner)|drop-shadow-)/.test(content),
+        `Disallowed shadow class in ${rel}`
+      );
+      assert.ok(
+        !/(?:hover:|group-hover:)-?(?:scale|translate)-/.test(content),
+        `Disallowed hover scale/translate class in ${rel}`
+      );
+      assert.ok(!/\bfont-mono\b/.test(content), `Disallowed "font-mono" class in ${rel}`);
+      assert.ok(
+        !/text-\[(?:8|9|9\.5|10\.5|11\.5|12\.5|15|17|22|26|28|36)px\]/.test(content),
+        `Disallowed arbitrary pixel font size in ${rel}`
+      );
+    }
+  }
+});
+
 console.log(`\nAll ${passed} pipeline verification checks passed.`);

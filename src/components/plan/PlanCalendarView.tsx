@@ -195,7 +195,7 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
       {/* Month header and navigation */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-4">
-          <h2 className="text-[24px] sm:text-[26px] font-bold text-[#191A1C] tracking-tight leading-none">
+          <h2 className="text-[20px] sm:text-[24px] font-bold text-[#191A1C] tracking-tight leading-none">
             {MONTH_NAMES[viewMonth]} {viewYear}
           </h2>
           <div className="flex items-center gap-1.5 text-[#191A1C]/60">
@@ -240,7 +240,7 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
       {/* Mobile chronological agenda (hidden on md+ where full month grid fits) */}
       <div className="md:hidden flex flex-col gap-2.5">
         {monthAgendaDays.length === 0 ? (
-          <div className="w-full bg-[#F7F7F7] border border-black/[0.08] p-5 flex flex-col items-start gap-2.5 text-[12.5px] text-[#191A1C]/70">
+          <div className="w-full bg-[#F7F7F7] border border-black/[0.08] p-5 flex flex-col items-start gap-2.5 text-[13px] text-[#191A1C]/70">
             <span>
               No deadlines in {MONTH_NAMES[viewMonth]} {viewYear}.
             </span>
@@ -248,7 +248,7 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
               <button
                 type="button"
                 onClick={handleJumpFirstDeadline}
-                className="px-3 py-1.5 bg-[#191A1C] text-white text-[11.5px] font-semibold cursor-pointer"
+                className="px-3 py-1.5 bg-[#191A1C] text-white text-[12px] font-semibold cursor-pointer"
               >
                 Jump to first deadline
               </button>
@@ -264,10 +264,10 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
               >
                 <div className="px-3.5 py-2.5 bg-[#F7F7F7] border-b border-black/[0.06] flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
-                    <span className="text-[12.5px] font-bold text-[#191A1C]">
+                    <span className="text-[13px] font-bold text-[#191A1C]">
                       {day.weekdayLabel} {day.dayNumber} {MONTH_NAMES[viewMonth].slice(0, 3)}
                     </span>
-                    <span className="text-[10.5px] font-semibold text-[#191A1C]/50">
+                    <span className="text-[11px] font-semibold text-[#191A1C]/50">
                       W{day.weekNum}
                     </span>
                   </div>
@@ -291,7 +291,7 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
                           className={`w-[3px] h-7 rounded-full ${theme.calendarBar} shrink-0`}
                         />
                         <div className="min-w-0 flex-1">
-                          <span className="text-[12.5px] font-semibold text-[#191A1C] block truncate">
+                          <span className="text-[13px] font-semibold text-[#191A1C] block truncate">
                             {f.formatName}
                           </span>
                           <span className="text-[11px] text-[#191A1C]/60 block truncate">

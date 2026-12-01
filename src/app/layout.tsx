@@ -18,7 +18,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className="min-h-screen bg-[#F5F5F5] text-[#191A1C] antialiased selection:bg-[#FFFE7D] selection:text-[#191A1C]"
+        className="min-h-screen bg-[#F5F5F5] text-[#191A1C] antialiased selection:bg-[#FFFFA8] selection:text-[#191A1C]"
         style={{ fontFamily: "'Instrument Sans', sans-serif" }}
       >
         {children}

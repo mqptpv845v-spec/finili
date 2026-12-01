@@ -49,10 +49,10 @@ function SummaryStat({
 }) {
   return (
     <div className="bg-white border border-[#191A1C]/12 px-4 py-3.5 flex flex-col gap-1 print-avoid-break">
-      <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#191A1C]/55">
+      <span className="text-[11px] font-bold text-[#191A1C]/55">
         {label}
       </span>
-      <span className="text-[22px] font-bold text-[#191A1C] leading-none tracking-tight">
+      <span className="text-[24px] font-bold text-[#191A1C] leading-none tracking-tight">
         {value}
       </span>
       {hint && <span className="text-[11px] text-[#191A1C]/60 leading-snug">{hint}</span>}
@@ -72,7 +72,7 @@ function ProductionCell({ format }: { format: MediaFormatItem }) {
   if (format.unit === "px") {
     if (!(format.width > 0) || !(format.height > 0)) {
       return (
-        <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#7C705A] bg-[#FFFFA8] px-1.5 py-0.5">
+        <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#7C705A] bg-[#FFFFA8] px-1.5 py-0.5">
           <AlertTriangle className="w-3 h-3" />
           Size missing
         </span>
@@ -88,7 +88,7 @@ function ProductionCell({ format }: { format: MediaFormatItem }) {
     return (
       <div className="flex flex-col gap-0.5 leading-tight">
         <span className="text-[12px] font-medium tabular-nums">{format.dimensions}</span>
-        {meta && <span className="text-[10.5px] text-[#191A1C]/55">{meta}</span>}
+        {meta && <span className="text-[11px] text-[#191A1C]/55">{meta}</span>}
       </div>
     );
   }
@@ -96,7 +96,7 @@ function ProductionCell({ format }: { format: MediaFormatItem }) {
   const prod = formatProductionMm(format);
   if (!prod) {
     return (
-      <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#7C705A] bg-[#FFFFA8] px-1.5 py-0.5">
+      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#7C705A] bg-[#FFFFA8] px-1.5 py-0.5">
         <AlertTriangle className="w-3 h-3" />
         Size missing
       </span>
@@ -108,7 +108,7 @@ function ProductionCell({ format }: { format: MediaFormatItem }) {
       <span className="text-[12px] font-medium tabular-nums">
         {prod.trimWidth} × {prod.trimHeight} mm
       </span>
-      <span className="text-[10.5px] text-[#191A1C]/55 tabular-nums">
+      <span className="text-[11px] text-[#191A1C]/55 tabular-nums">
         {prod.bleed > 0 ? `+${prod.bleed} mm bleed → ` : "No bleed → "}
         {prod.fullWidth} × {prod.fullHeight} mm · {mmToPt(prod.fullWidth)} × {mmToPt(prod.fullHeight)} pt
       </span>
@@ -233,10 +233,10 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
     <div className="w-full flex flex-col gap-7 print-summary-root">
       <div className="flex flex-wrap items-center justify-between gap-3 no-print">
         <div className="flex flex-col gap-1">
-          <h2 className="text-[22px] sm:text-[26px] font-bold text-[#191A1C] tracking-tight leading-none">
+          <h2 className="text-[20px] sm:text-[24px] font-bold text-[#191A1C] tracking-tight leading-none">
             Plan summary
           </h2>
-          <p className="text-[12.5px] text-[#191A1C]/65 max-w-xl">
+          <p className="text-[13px] text-[#191A1C]/65 max-w-xl">
             Everything on one page: sizes including bleed, deadlines and publisher specs. Print or
             save as PDF to share with a printer, a client or the production team.
           </p>
@@ -265,7 +265,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
       <div className="hidden print-only block border-b-2 border-[#191A1C] pb-4">
         <div className="flex items-end justify-between gap-6">
           <div>
-            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#191A1C]/60">
+            <span className="text-[11px] font-bold text-[#191A1C]/60">
               Finali Plan · Plan summary
             </span>
             <h1 className="text-[30px] font-bold tracking-tight leading-none mt-1">
@@ -273,7 +273,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
             </h1>
             <p className="text-[14px] text-[#191A1C]/70 mt-1">{plan.campaignName}</p>
           </div>
-          <div className="text-right text-[10.5px] text-[#191A1C]/60 leading-snug">
+          <div className="text-right text-[11px] text-[#191A1C]/60 leading-snug">
             <p>{plan.sourceFileName ? `Source: ${plan.sourceFileName}` : "Created in Finali Plan"}</p>
             <p>Printed {new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</p>
             {isSharedView && <p>Shared plan · v{plan.version}</p>}
@@ -312,17 +312,17 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
               return (
                 <li key={f.id} className="py-2 flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[12.5px] font-bold text-[#191A1C] truncate">
+                    <p className="text-[13px] font-bold text-[#191A1C] truncate">
                       {f.formatName}
                       <span className="font-normal text-[#191A1C]/60"> · {f.publisher}</span>
                     </p>
-                    <p className="text-[11.5px] text-[#191A1C]/75 leading-snug">{issue}</p>
+                    <p className="text-[12px] text-[#191A1C]/75 leading-snug">{issue}</p>
                   </div>
                   {onOpenFormat && (
                     <button
                       type="button"
                       onClick={() => onOpenFormat(f.id)}
-                      className="no-print shrink-0 inline-flex items-center gap-1 px-2 py-1 text-[10.5px] font-bold bg-white border border-black/15 hover:border-black cursor-pointer"
+                      className="no-print shrink-0 inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold bg-white border border-black/15 hover:border-black cursor-pointer"
                     >
                       Fix <ArrowUpRight className="w-3 h-3" />
                     </button>
@@ -348,7 +348,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
               <div className={`w-full h-1 ${style.stripe}`} />
               <div className="bg-[#F7F7F7] border border-t-0 border-black/[0.08]">
                 <div className="px-4 py-3 flex items-baseline justify-between gap-3 border-b border-black/[0.08] print-avoid-break">
-                  <h3 className="text-[15px] font-bold text-[#191A1C] tracking-tight">
+                  <h3 className="text-[16px] font-bold text-[#191A1C] tracking-tight">
                     {style.title}
                   </h3>
                   <span className="text-[11px] font-semibold text-[#191A1C]/55">
@@ -358,7 +358,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
 
                 <table className="w-full text-left border-collapse summary-table">
                   <thead className="hidden sm:table-header-group">
-                    <tr className="text-[9.5px] font-bold uppercase tracking-[0.1em] text-[#191A1C]/50">
+                    <tr className="text-[11px] font-bold text-[#191A1C]/50">
                       <th className="px-4 py-2 font-bold w-[72px]">Size</th>
                       <th className="px-2 py-2 font-bold">Format &amp; publisher</th>
                       <th className="px-2 py-2 font-bold">Production size</th>
@@ -387,27 +387,27 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
                                 {f.formatName}
                               </span>
                               {entry.items.length > 1 && (
-                                <span className="text-[9.5px] font-bold px-1 bg-white border border-black/15">
+                                <span className="text-[10px] font-bold px-1 bg-white border border-black/15">
                                   ×{entry.items.length}
                                 </span>
                               )}
-                              <span className={`px-1 py-0.5 text-[9px] font-bold rounded-[2px] ${badge.badgeClass}`}>
+                              <span className={`px-1 py-0.5 text-[10px] font-bold rounded-[2px] ${badge.badgeClass}`}>
                                 {f.categoryTag}
                               </span>
                               {needsCheck && (
-                                <span className="inline-flex items-center gap-0.5 text-[9.5px] font-bold text-[#7C705A] bg-[#FFFFA8] px-1">
+                                <span className="inline-flex items-center gap-0.5 text-[10px] font-bold text-[#7C705A] bg-[#FFFFA8] px-1">
                                   <AlertTriangle className="w-2.5 h-2.5" /> Check
                                 </span>
                               )}
                             </div>
-                            <p className="text-[11.5px] text-[#191A1C]/65 mt-0.5">{f.publisher}</p>
+                            <p className="text-[12px] text-[#191A1C]/65 mt-0.5">{f.publisher}</p>
                             {(f.bookingNumber || f.deliveryCode) && (
-                              <p className="text-[10.5px] text-[#191A1C]/55 mt-0.5 tabular-nums">
+                              <p className="text-[11px] text-[#191A1C]/55 mt-0.5 tabular-nums">
                                 {[f.bookingNumber, f.deliveryCode].filter(Boolean).join(" · ")}
                               </p>
                             )}
                             {f.safeZone && (
-                              <p className="text-[10.5px] text-[#191A1C]/55 mt-0.5 leading-snug">
+                              <p className="text-[11px] text-[#191A1C]/55 mt-0.5 leading-snug">
                                 Safe zone: {f.safeZone}
                               </p>
                             )}
@@ -417,7 +417,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
                           </td>
                           <td className="px-2 py-3 leading-tight">
                             <span className="text-[12px] text-[#191A1C] block">{f.fileType || "—"}</span>
-                            <span className="text-[10.5px] text-[#191A1C]/60 block">
+                            <span className="text-[11px] text-[#191A1C]/60 block">
                               {f.colorProfile || "Colour profile TBD"}
                             </span>
                           </td>
@@ -428,7 +428,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
                                 "TBD"}
                             </span>
                             {f.maxFileSizeMb ? (
-                              <span className="text-[10.5px] text-[#191A1C]/55">
+                              <span className="text-[11px] text-[#191A1C]/55">
                                 max {f.maxFileSizeMb} MB
                               </span>
                             ) : null}
@@ -469,7 +469,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
             {plan.deliveryNotes.map((note) => (
               <li key={note.id} className="bg-white border border-black/[0.08] p-3">
                 <p className="text-[12px] font-bold text-[#191A1C]">{note.title}</p>
-                <p className="text-[11.5px] text-[#191A1C]/75 leading-relaxed mt-0.5">{note.body}</p>
+                <p className="text-[12px] text-[#191A1C]/75 leading-relaxed mt-0.5">{note.body}</p>
               </li>
             ))}
           </ol>
@@ -479,7 +479,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
       {idmlTemplates.length > 0 && (
         <section className="border border-black/[0.12] print-avoid-break">
           <div className="px-4 py-2 bg-[#F7F7F7] border-b border-black/[0.08] flex items-baseline justify-between gap-2">
-            <h2 className="text-[11px] font-bold uppercase tracking-wider text-[#191A1C]">
+            <h2 className="text-[11px] font-bold text-[#191A1C]">
               InDesign templates included
             </h2>
             <span className="text-[11px] font-semibold text-[#191A1C]/55">
@@ -488,7 +488,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
           </div>
           <table className="summary-table w-full text-left border-collapse">
             <thead>
-              <tr className="bg-black/[0.03] text-[10px] uppercase tracking-wider text-[#191A1C]/55">
+              <tr className="bg-black/[0.03] text-[11px] text-[#191A1C]/55">
                 <th className="px-4 py-1.5 font-bold">Format</th>
                 <th className="px-3 py-1.5 font-bold">Page (full)</th>
                 <th className="px-3 py-1.5 font-bold">With bleed</th>
@@ -499,23 +499,23 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
             <tbody className="divide-y divide-black/[0.06]">
               {idmlTemplates.map(({ format, spec, count }) => (
                 <tr key={`idml-${format.id}`}>
-                  <td className="px-4 py-1.5 text-[11.5px] text-[#191A1C]">
+                  <td className="px-4 py-1.5 text-[12px] text-[#191A1C]">
                     <span className="font-semibold">{format.formatName}</span>
                     <span className="text-[#191A1C]/55"> · {format.publisher}</span>
                     {count > 1 && <span className="text-[#191A1C]/45"> (×{count})</span>}
                   </td>
-                  <td className="px-3 py-1.5 text-[11.5px] tabular-nums whitespace-nowrap">
+                  <td className="px-3 py-1.5 text-[12px] tabular-nums whitespace-nowrap">
                     {spec.widthMm} × {spec.heightMm} mm
                   </td>
-                  <td className="px-3 py-1.5 text-[11.5px] tabular-nums whitespace-nowrap">
+                  <td className="px-3 py-1.5 text-[12px] tabular-nums whitespace-nowrap">
                     {spec.bleedMm > 0
                       ? `${spec.widthMm + spec.bleedMm * 2} × ${spec.heightMm + spec.bleedMm * 2} mm`
                       : "—"}
                   </td>
-                  <td className="px-3 py-1.5 text-[11.5px] tabular-nums whitespace-nowrap">
+                  <td className="px-3 py-1.5 text-[12px] tabular-nums whitespace-nowrap">
                     {spec.safeMm} mm
                   </td>
-                  <td className="px-3 py-1.5 text-[11.5px] tabular-nums whitespace-nowrap">
+                  <td className="px-3 py-1.5 text-[12px] tabular-nums whitespace-nowrap">
                     {spec.scaleDenominator > 1
                       ? `1:${spec.scaleDenominator} (${spec.docWidthMm} × ${spec.docHeightMm} mm)`
                       : "1:1"}
@@ -534,7 +534,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
         </p>
       )}
 
-      <p className="text-[10.5px] text-[#191A1C]/45 no-print">
+      <p className="text-[11px] text-[#191A1C]/45 no-print">
         Tip: In the print dialog choose “Save as PDF”, portrait, and enable “Background graphics” to
         keep the channel colours.
       </p>

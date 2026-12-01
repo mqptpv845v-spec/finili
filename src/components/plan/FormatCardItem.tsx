@@ -191,7 +191,7 @@ export function FormatCardItem({
           <CardSpatialPreview format={format} sectionFormats={peers} />
           {format.changeFlag && (
             <span
-              className={`absolute top-2 right-2 px-1.5 py-0.5 text-[9.5px] font-bold ${
+              className={`absolute top-2 right-2 px-1.5 py-0.5 text-[10px] font-bold ${
                 format.changeFlag === "added"
                   ? "bg-[#84CCEF] text-[#173537]"
                   : "bg-[#FFFFA8] text-[#4A4232] border border-[#7C705A]/30"
@@ -205,7 +205,7 @@ export function FormatCardItem({
         {/* 2. Format Title & Publisher + Category Badge */}
         <div className="flex flex-col gap-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="text-[#191A1C] font-bold text-[15px] tracking-tight leading-snug group-hover:underline underline-offset-2 truncate">
+            <h3 className="text-[#191A1C] font-bold text-[16px] tracking-tight leading-snug group-hover:underline underline-offset-2 truncate">
               {format.formatName}
             </h3>
             {groupCount > 1 && (
@@ -228,7 +228,7 @@ export function FormatCardItem({
             </span>
           </div>
           {refSummary && (
-            <p className="text-[10.5px] text-[#191A1C]/50 truncate tabular-nums">
+            <p className="text-[11px] text-[#191A1C]/50 truncate tabular-nums">
               {refSummary}
             </p>
           )}
@@ -296,7 +296,7 @@ export function FormatCardItem({
             <button
               type="button"
               onClick={handleDownloadIdml}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10.5px] font-bold border transition-colors cursor-pointer shrink-0 ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold border transition-colors cursor-pointer shrink-0 ${
                 downloaded
                   ? "bg-[#A7F3CF]/40 border-[#149B63]/40 text-[#0E3B2A]"
                   : "bg-[#F7F7F7] hover:bg-[#191A1C] hover:text-white border-black/10 text-[#191A1C]"
@@ -311,7 +311,7 @@ export function FormatCardItem({
             <button
               type="button"
               onClick={handleDownloadDigital}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10.5px] font-bold border transition-colors cursor-pointer shrink-0 ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold border transition-colors cursor-pointer shrink-0 ${
                 downloaded
                   ? "bg-[#A7F3CF]/40 border-[#149B63]/40 text-[#0E3B2A]"
                   : "bg-[#F7F7F7] hover:bg-[#191A1C] hover:text-white border-black/10 text-[#191A1C]"

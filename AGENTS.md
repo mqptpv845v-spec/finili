@@ -1,0 +1,60 @@
+# AGENTS.md — Finali Engineering & Product Guide
+
+This file is the canonical source of truth for all AI coding agents (Antigravity/Gemini, Claude Code, Codex, Cursor, Windsurf, Copilot) working in the Finali repository.
+
+---
+
+## 1. Mission, Roadmap & Current Focus
+
+Finali bridges **media planning** and **creative production** across Europe, engineered for rapid European expansion and a high-value strategic B2B SaaS exit.
+
+- **Strict Product Sequence**: `01 Finali Plan` → `02 Finali Check` → `03 Finali Approve` → `04 Finali Route` → `05 Finali Automate`
+- **Current Build Priority**: **Finali Plan** (Open Beta now, official launch **Q1 2027**).
+  - Plan is Finali's zero-login entry point to build brand trust, industry relationships, and viral adoption via shared `/p/[id]` links. Long-term, Plan is bundled into all paid tiers.
+  - **Next up**: `Finali Check` and `Finali Approve` (launching close together). User accounts/email login and flat team SaaS pricing start there — **do not add login walls, email gates, or pricing pages to Finali Plan**.
+  - **Long-term**: `Finali Route` later; `Finali Automate` (master-layout resizing engine) is ~2 years out. Never describe Finali today as an automated layout generator.
+- **Market & Language**: **100% English** across all UI, marketing copy, code comments, and docs. Europe-first (Stockholm is the testbed, not the ceiling).
+
+Read [`docs/STRATEGY.md`](docs/STRATEGY.md) for the full strategic context.
+
+---
+
+## 2. Non-Negotiable Product & Brand Rules
+
+1. **Zero "Briefd"**: The legacy name *Briefd* is retired. Never reintroduce `/briefd` or the word `Briefd` in code, copy, or docs.
+2. **No "Boring AI" or AI Hype**: AI is silent backend infrastructure. Never market "boring AI" or lead with AI buzzwords.
+3. **Browser-Local Privacy Boundary**: Commercial data (budgets, net/gross rates, discounts, personal emails, phone numbers) **must** be stripped locally in the browser via `sanitizeWorkbookBuffer` (`src/lib/plan/privacySanitizer.ts`) before any payload is sent to `/api/plan/analyze`. Delivery role emails (`material@`, `annons@`, etc.), booking numbers, and delivery codes must be preserved.
+4. **Publisher Naming vs. Aliases**: Display **Bauer Media Outdoor** (not Clear Channel) in user-facing UI and canonical `publisher` fields, while **keeping** `"clear channel"` / `"clearchannel"` in `publisherAliases`, `formatAliases`, and AI extraction prompts so legacy agency spreadsheets still match.
+5. **100% Flat Prepress Aesthetic**: Follow [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) and `.gemini/rules/*.md`:
+   - Colors: `#7C705A` + `#FFFFA8` (never `#95886D` or `#FFFE7D`), `#173537` + `#84CCEF`, `#520037` + `#FFADEB`, `#191A1C` + `#F5F5F5`/`#FFFFFF`.
+   - Typography: `Instrument Sans` only (no `font-mono`), no `uppercase`, no fractional pixel sizes (`11.5px`, `10.5px`, `9.5px`, etc.), no `<10px`.
+   - No `shadow-*` / `drop-shadow-*` and no hover `scale-*` / `translate-*` transforms (use `.btn-morph`).
+
+---
+
+## 3. Tech Stack & Codebase Map
+
+- **Framework**: Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS v4
+- **UI & Motion**: `lucide-react`, `framer-motion` (`FadeIn`), `clsx`, `tailwind-merge`
+- **Parsing & Storage**: SheetJS (`xlsx`), custom 4-agent Gemini/DeepSeek pipeline, Vercel Blob (`BLOB_STORE_ID` / `PLANS_BLOB_STORE_ID`) with local `.data/` fallback
+
+Key directories:
+- `src/app/` — App Router pages (`/`, `/plan`, `/p/[id]`, `/products/plan`, `/products/check`) and API routes (`/api/plan/analyze`, `/api/plans`, `/api/plans/[id]`).
+- `src/components/marketing/` — Homepage and product-page sections (`SiteHeader`, `SiteFooter`, `PlanShowcaseSection`, `RoadmapSuiteList`, `FadeIn`).
+- `src/components/plan/` — Finali Plan workspace (`PlanWorkspace`, `DropzoneView`, `PlanCardsView`, `PlanSpreadsheetView`, `SpatialScaleView`, `PlanDeadlineView`, `PlanCalendarView`, `PlanTimelineView`, `PlanNotesView`, `PlanReview`, `PlanSummaryView`, `FormatDetailDrawer`, `SharePlanModal`, etc.).
+- `src/lib/plan/` — Local sanitizer (`privacySanitizer.ts`), hybrid parser (`excelParser.ts`), multi-agent pipeline (`agents/`), `.idml`/`.svg` generator (`idmlGenerator.ts`), Spec Hub repository (`specHub/`), category styling (`categoryStyles.ts`), sharing (`blobStorage.ts`, `usePlanSharing.ts`).
+- `src/data/spec-hub/` — Verified publisher specifications (`print.json`, `ooh.json`, `dooh.json`, `display.json`, `social.json`, `audio-video.json`).
+- `docs/` — `STRATEGY.md`, `DESIGN_SYSTEM.md`, `PLAN-IMPORT-SPEED.md`.
+- `Mediaplan/` — Golden test workbooks used by `scripts/verify-plan-pipeline.mjs` (never delete or alter without updating tests).
+
+---
+
+## 4. Required Verification Before Finishing Any Change
+
+Always run all three checks after code, spec, or styling edits:
+
+```bash
+npm run test:plan   # 17 deterministic pipeline, golden workbook & brand/design invariant checks
+npm run lint        # ESLint
+npm run build       # Full Next.js production build
+```

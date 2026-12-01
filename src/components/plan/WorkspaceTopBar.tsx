@@ -116,7 +116,7 @@ export function WorkspaceTopBar({
         ) : (
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="min-w-0">
-              <h1 className="text-[20px] sm:text-[22px] font-bold text-[#191A1C] tracking-tight leading-none truncate">
+              <h1 className="text-[20px] sm:text-[24px] font-bold text-[#191A1C] tracking-tight leading-none truncate">
                 {canEdit ? (
                   <button
                     type="button"
@@ -150,7 +150,7 @@ export function WorkspaceTopBar({
                   </span>
                 )}
                 {shareId && hasUnsavedChanges && (
-                  <span className="text-[10.5px] font-semibold px-1.5 py-0.5 bg-[#FFFFA8] text-[#4A4232] shrink-0">
+                  <span className="text-[11px] font-semibold px-1.5 py-0.5 bg-[#FFFFA8] text-[#4A4232] shrink-0">
                     Unsaved edits
                   </span>
                 )}

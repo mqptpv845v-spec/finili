@@ -279,14 +279,14 @@ export function PlanSpreadsheetView({
             onCycleStatus(format.id);
           }}
           title="Click to cycle production status"
-          className={`px-1.5 py-0.5 text-[10.5px] font-semibold cursor-pointer whitespace-nowrap hover:opacity-80 ${meta.pillClass}`}
+          className={`px-1.5 py-0.5 text-[11px] font-semibold cursor-pointer whitespace-nowrap hover:opacity-80 ${meta.pillClass}`}
         >
           {meta.label}
         </button>
       );
     }
     return (
-      <span className={`px-1.5 py-0.5 text-[10.5px] font-semibold whitespace-nowrap ${meta.pillClass}`}>
+      <span className={`px-1.5 py-0.5 text-[11px] font-semibold whitespace-nowrap ${meta.pillClass}`}>
         {meta.label}
       </span>
     );
@@ -469,7 +469,7 @@ export function PlanSpreadsheetView({
                               <span
                                 key={section.id}
                                 title={`${section.title}: ${rows.length}`}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10.5px] font-semibold text-[#191A1C]/60 bg-black/[0.035]"
+                                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-semibold text-[#191A1C]/60 bg-black/[0.035]"
                               >
                                 <span className={`w-2 h-2 rounded-full ${section.dot}`} />
                                 {section.shortLabel} {rows.length}
@@ -494,12 +494,12 @@ export function PlanSpreadsheetView({
                                 {section.title}
                                 <span className="text-[#191A1C]/40">{rows.length}</span>
                                 {section.id === "dooh" && (
-                                  <span className="text-[10.5px] font-normal text-[#191A1C]/45">
+                                  <span className="text-[11px] font-normal text-[#191A1C]/45">
                                     screens · pixel files
                                   </span>
                                 )}
                                 {section.id === "ooh" && (
-                                  <span className="text-[10.5px] font-normal text-[#191A1C]/45">
+                                  <span className="text-[11px] font-normal text-[#191A1C]/45">
                                     printed · bleed + safe area
                                   </span>
                                 )}
@@ -550,7 +550,7 @@ export function PlanSpreadsheetView({
                                   <span>{format.formatName}</span>
                                   {format.changeFlag && (
                                     <span
-                                      className={`px-1 py-0.5 text-[9.5px] font-bold ${
+                                      className={`px-1 py-0.5 text-[10px] font-bold ${
                                         format.changeFlag === "added"
                                           ? "bg-[#84CCEF]/40 text-[#173537]"
                                           : "bg-[#FFFFA8] text-[#4A4232]"
@@ -561,7 +561,7 @@ export function PlanSpreadsheetView({
                                   )}
                                 </div>
                                 {refLine && (
-                                  <div className="text-[10.5px] font-normal text-[#191A1C]/50 tabular-nums">
+                                  <div className="text-[11px] font-normal text-[#191A1C]/50 tabular-nums">
                                     {refLine}
                                   </div>
                                 )}

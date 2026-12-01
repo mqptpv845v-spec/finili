@@ -25,7 +25,7 @@ export function SanitizedPreviewModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl max-h-[85vh] bg-white border border-black/15 shadow-2xl flex flex-col overflow-hidden"
+        className="w-full max-w-3xl max-h-[85vh] bg-white border border-[#191A1C] flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -40,7 +40,7 @@ export function SanitizedPreviewModal({
               <h2 id="privacy-modal-title" className="text-[18px] font-bold text-[#191A1C]">
                 Local privacy scrubber report
               </h2>
-              <p className="text-[12.5px] text-[#191A1C]/70 mt-0.5">
+              <p className="text-[13px] text-[#191A1C]/70 mt-0.5">
                 This is the exact sanitized data extracted in your browser from{" "}
                 <span >{sanitized.fileName}</span>.
               </p>
@@ -60,7 +60,7 @@ export function SanitizedPreviewModal({
         <div className="p-5 sm:p-6 overflow-y-auto flex flex-col gap-5">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[12px]">
             <div className="bg-[#F7F7F7] p-3.5 border border-black/[0.06]">
-              <span className="block text-[10.5px] text-[#191A1C]/60">
+              <span className="block text-[11px] text-[#191A1C]/60">
                 Removed columns
               </span>
               <span className="block text-[20px] font-bold text-[#191A1C] mt-0.5">
@@ -74,7 +74,7 @@ export function SanitizedPreviewModal({
             </div>
 
             <div className="bg-[#F7F7F7] p-3.5 border border-black/[0.06]">
-              <span className="block text-[10.5px] text-[#191A1C]/60">
+              <span className="block text-[11px] text-[#191A1C]/60">
                 Redacted cell values
               </span>
               <span className="block text-[20px] font-bold text-[#191A1C] mt-0.5">
@@ -86,7 +86,7 @@ export function SanitizedPreviewModal({
             </div>
 
             <div className="bg-[#F7F7F7] p-3.5 border border-black/[0.06]">
-              <span className="block text-[10.5px] text-[#191A1C]/60">
+              <span className="block text-[11px] text-[#191A1C]/60">
                 Dropped total rows
               </span>
               <span className="block text-[20px] font-bold text-[#191A1C] mt-0.5">
