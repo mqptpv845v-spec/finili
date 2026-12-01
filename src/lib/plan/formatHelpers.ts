@@ -290,3 +290,89 @@ export function idmlTemplateClipboardText(
   );
   return lines.join("\n");
 }
+
+function asciiFilenameSlug(raw: string): string {
+  return raw
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[åÅäÄ]/g, "a")
+    .replace(/[öÖ]/g, "o")
+    .replace(/[^a-zA-Z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .replace(/_+/g, "_");
+}
+
+function inferDeliverableExtension(format: MediaFormatItem): string {
+  if (format.categoryTag === "Audio") return ".wav";
+  const ft = (format.fileType || "").toLowerCase();
+  if (format.categoryTag === "Video") return ".mp4";
+  if ((ft.includes("mp4") || ft.includes("mov")) && !ft.includes("jpg") && !ft.includes("png")) {
+    return ".mp4";
+  }
+  if (format.unit === "mm" || ft.includes("pdf")) return ".pdf";
+  return ".jpg";
+}
+
+/**
+ * Clean ASCII production filename following agency handoff convention:
+ * Client_Publisher_Format_WxHmm[_1to10][_Booking].ext
+ */
+export function buildDeliverableFilename(
+  format: MediaFormatItem,
+  meta?: { clientName?: string; campaignName?: string }
+): string {
+  const clientSlug = asciiFilenameSlug(meta?.clientName || "").slice(0, 20);
+  const pubSlug = asciiFilenameSlug(format.publisher || "").slice(0, 22);
+  let formatSlug = asciiFilenameSlug(format.formatName || "").slice(0, 28);
+
+  if (pubSlug && formatSlug.toLowerCase().startsWith(`${pubSlug.toLowerCase()}_`)) {
+    formatSlug = formatSlug.slice(pubSlug.length + 1);
+  } else if (pubSlug && formatSlug.toLowerCase() === pubSlug.toLowerCase()) {
+    formatSlug = "";
+  }
+
+  const dimTag =
+    format.categoryTag === "Audio"
+      ? "audio"
+      : format.width > 0 && format.height > 0
+      ? `${Math.round(format.width)}x${Math.round(format.height)}${format.unit}`
+      : "";
+
+  const scaleDenominator = idmlTemplateSpec(format)?.scaleDenominator;
+  const scaleTag = scaleDenominator && scaleDenominator > 1 ? `1to${scaleDenominator}` : "";
+  const bookingSlug = asciiFilenameSlug(format.bookingNumber || "").slice(0, 18);
+
+  const stem = [clientSlug, pubSlug, formatSlug, dimTag, scaleTag, bookingSlug]
+    .filter(Boolean)
+    .join("_")
+    .slice(0, 96)
+    .replace(/_+$/, "");
+
+  return `${stem || "Finali_Deliverable"}${inferDeliverableExtension(format)}`;
+}
+
+/** Link carrying this format's target spec into Finali Check. */
+export function buildFinaliCheckHref(
+  format: MediaFormatItem,
+  meta?: { clientName?: string; campaignName?: string }
+): string {
+  const params = new URLSearchParams();
+  if (format.publisher) params.set("publisher", format.publisher);
+  if (format.formatName) params.set("format", format.formatName);
+  if (format.width > 0) params.set("w", String(format.width));
+  if (format.height > 0) params.set("h", String(format.height));
+  if (format.unit) params.set("unit", format.unit);
+  if (format.unit === "mm") {
+    params.set("bleed", String(format.bleedMm ?? 0));
+    if (format.safeMarginMm !== undefined) {
+      params.set("safe", String(format.safeMarginMm));
+    }
+  }
+  if (format.colorProfile) params.set("icc", format.colorProfile);
+  if (format.fileType) params.set("fileType", format.fileType);
+  if (format.deadline && format.deadline !== "TBD") {
+    params.set("deadline", format.deadline);
+  }
+  params.set("filename", buildDeliverableFilename(format, meta));
+  return `/products/check?${params.toString()}`;
+}

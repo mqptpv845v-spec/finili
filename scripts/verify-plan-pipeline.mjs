@@ -30,7 +30,11 @@ require.extensions[".ts"] = function compileTs(mod, filename) {
 };
 
 const { jsonSpecRepository } = require("@/lib/plan/specHub/repository");
-const { idmlTemplateSpec } = require("@/lib/plan/formatHelpers");
+const {
+  buildDeliverableFilename,
+  buildFinaliCheckHref,
+  idmlTemplateSpec,
+} = require("@/lib/plan/formatHelpers");
 const { buildIdmlBytes, buildDigitalSvgBytes } = require("@/lib/plan/idmlGenerator");
 const {
   sanitizeWorkbookBuffer,
@@ -38,11 +42,13 @@ const {
 } = require("@/lib/plan/privacySanitizer");
 const {
   parseDimensionValue,
+  parseMultipleDimensionValues,
   parseMediaPlanBufferLocal,
 } = require("@/lib/plan/excelParser");
 const { buildPlanBriefText } = require("@/lib/plan/planExport");
 const { SAMPLE_CAMPAIGN_PLAN } = require("@/lib/plan/sampleCampaign");
 const { computePlanCacheKey } = require("@/lib/plan/agents/orchestrator");
+const { tryBuildFastSingleTableLayout } = require("@/lib/plan/agents/layoutAgent");
 
 let passed = 0;
 
@@ -170,15 +176,57 @@ check("Dimension & ratio parser converts SoMe ratios accurately without breaking
   assert.deepEqual(parseDimensionValue("4x3", undefined, "Reddit"), { width: 1440, height: 1080, unit: "px" });
   assert.deepEqual(parseDimensionValue("4x5 cm", undefined, "Print"), { width: 40, height: 50, unit: "mm" });
   assert.deepEqual(parseDimensionValue("70x100", undefined, "OOH Print"), { width: 700, height: 1000, unit: "mm" });
+
+  // Multi-format delimiter splitting (without splitting visible area / min sizes)
+  assert.equal(
+    parseMultipleDimensionValues("980x300, 980x240, 250x600, 980x360", "px", "Display").length,
+    4
+  );
+  assert.equal(
+    parseMultipleDimensionValues("1080 x 1920 + 1920 x 1080 pixels", undefined, "DOOH").length,
+    2
+  );
+  assert.equal(
+    parseMultipleDimensionValues("118,5 x 175 cm (Visible: 116 x 171 cm)", undefined, "OOH").length,
+    1
+  );
+  assert.equal(
+    parseMultipleDimensionValues("1080 × 1080 px or 1080 × 1350 px", undefined, "Meta").length,
+    1
+  );
 });
 
-// 5. Campaign brief & deterministic cache key
-check("Campaign brief text & deterministic orchestrator cache key", () => {
+// 5. Campaign brief, deterministic cache key, filenames & Finali Check bridge
+check("Campaign brief, cache key, delivery filenames, and Finali Check href", () => {
   const brief = buildPlanBriefText(SAMPLE_CAMPAIGN_PLAN);
   assert.ok(brief.includes(SAMPLE_CAMPAIGN_PLAN.clientName));
   assert.ok(brief.includes(SAMPLE_CAMPAIGN_PLAN.campaignName));
   assert.ok(brief.includes("SCALE 1:10"));
   assert.ok(brief.includes("DN-88412") || brief.includes("24 Feb"));
+
+  const billboard = SAMPLE_CAMPAIGN_PLAN.formats.find((f) => f.width === 4000 && f.height === 2000);
+  const someStory = SAMPLE_CAMPAIGN_PLAN.formats.find(
+    (f) => f.unit === "px" && f.width === 1080 && f.height === 1920
+  );
+  assert.ok(billboard && someStory);
+
+  const billboardFile = buildDeliverableFilename(billboard, {
+    clientName: SAMPLE_CAMPAIGN_PLAN.clientName,
+    campaignName: SAMPLE_CAMPAIGN_PLAN.campaignName,
+  });
+  assert.ok(billboardFile.includes("4000x2000mm_1to10"), `Unexpected filename: ${billboardFile}`);
+  assert.ok(billboardFile.endsWith(".pdf"));
+
+  const storyFile = buildDeliverableFilename(someStory, {
+    clientName: SAMPLE_CAMPAIGN_PLAN.clientName,
+  });
+  assert.ok(storyFile.includes("1080x1920px"), `Unexpected story filename: ${storyFile}`);
+
+  const checkHref = buildFinaliCheckHref(billboard, {
+    clientName: SAMPLE_CAMPAIGN_PLAN.clientName,
+  });
+  assert.ok(checkHref.startsWith("/products/check?"));
+  assert.ok(checkHref.includes("w=4000") && checkHref.includes("h=2000") && checkHref.includes("bleed="));
 
   const payloadA = {
     fileName: "test.xlsx",
@@ -226,6 +274,7 @@ if (fs.existsSync(mediaplanDir)) {
     assert.equal(formats.filter((f) => f.sourceSheet === "SOCIAL COPY").length, 0);
     assert.equal(formats.filter((f) => f.width > 0 && f.width <= 30 && f.height <= 30).length, 0);
     assert.equal(formats.filter((f) => /Om ni har fler/i.test(f.formatName)).length, 0);
+    assert.ok((res.plan.deliveryNotes?.length ?? 0) >= 1, "KlaraTand should extract local deliveryNotes");
   });
 
   check("Mediaplan golden: Swish", () => {
@@ -242,12 +291,41 @@ if (fs.existsSync(mediaplanDir)) {
     const formats = res.plan.formats;
     assert.equal(res.plan.parseReport?.warningCount, 0);
     assert.equal(formats.length, 60, `Expected 60 exact data rows, got ${formats.length}`);
+    assert.equal(
+      tryBuildFastSingleTableLayout(res.sanitized),
+      null,
+      "Stacked sub-table sheet must not take single-table fast path"
+    );
   });
 
   check("Mediaplan golden: Materialspec_X.numbers", () => {
     const res = parseLocalFile("Materialspec_X.numbers");
     assert.equal(res.plan.parseReport?.warningCount, 0);
     assert.equal(res.plan.formats.filter((f) => f.formatName === "FORMAT").length, 0);
+    assert.equal(
+      res.plan.formats.filter((f) => f.sourceSheet === "Digitala Medier").length,
+      7,
+      "Digitala Medier multi-format cells should expand to 7 deliverables"
+    );
+    assert.ok((res.plan.deliveryNotes?.length ?? 0) >= 1);
+  });
+
+  check("Mediaplan golden: NordicCraft & BergStrom local deliveryNotes", () => {
+    const nordic = parseLocalFile(
+      "Spec-mockups/Materialspec_NordicCraft_Destilleri_Varkampanj_Print_OOH_INGEN_AUDIO.xlsx"
+    );
+    assert.equal(
+      nordic.plan.formats.filter((f) => /ALKOHOLLAGSTIFTNING|OBSERVERA/i.test(f.formatName)).length,
+      0
+    );
+    assert.equal(nordic.plan.parseReport?.warningCount, 0);
+    assert.ok((nordic.plan.deliveryNotes?.length ?? 0) >= 1);
+
+    const berg = parseLocalFile(
+      "Spec-mockups/Medieplan_Materialspec_BergStrom_Advokat_Tidningar_Print2027.xlsx"
+    );
+    assert.equal(berg.plan.parseReport?.warningCount, 0);
+    assert.ok((berg.plan.deliveryNotes?.length ?? 0) >= 1);
   });
 
   check("Mediaplan golden: CDON", () => {
@@ -256,12 +334,21 @@ if (fs.existsSync(mediaplanDir)) {
     assert.ok(res.plan.formats.filter((f) => Boolean(f.bookingNumber)).length >= 10);
   });
 
-  check("Mediaplan golden: Kaffebaren CSV", () => {
+  check("Mediaplan golden: Kaffebaren CSV & fast layout", () => {
     const res = parseLocalFile("Spec-mockups/Medieplan_Kaffebaren_Print_OOH_SoMe.csv");
     assert.equal(res.plan.formats.length, 5);
     assert.equal(res.plan.parseReport?.enrichedCount, 5);
     assert.equal(res.plan.parseReport?.warningCount, 0);
     assert.equal(res.plan.formats.filter((f) => Boolean(f.bookingNumber)).length, 5);
+    const fastLayout = tryBuildFastSingleTableLayout(res.sanitized);
+    assert.ok(fastLayout && fastLayout.fastPathUsed && fastLayout.blocks.length === 1);
+  });
+
+  check("Mediaplan golden: Fjallbrygg skips single-table fast layout", () => {
+    const res = parseLocalFile(
+      "Spec-mockups/Materialspecifikation - Fjallbrygg Vinterkampanj 2026-2027 revB.xlsx"
+    );
+    assert.equal(tryBuildFastSingleTableLayout(res.sanitized), null);
   });
 }
 

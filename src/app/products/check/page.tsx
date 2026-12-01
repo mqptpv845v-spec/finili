@@ -39,7 +39,30 @@ const VALIDATIONS = [
   },
 ];
 
-export default function FinaliCheckProductPage() {
+function paramStr(value: string | string[] | undefined): string {
+  if (Array.isArray(value)) return (value[0] || "").trim();
+  return (value || "").trim();
+}
+
+export default async function FinaliCheckProductPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const sp = await searchParams;
+  const specPublisher = paramStr(sp.publisher);
+  const specFormat = paramStr(sp.format);
+  const specW = paramStr(sp.w);
+  const specH = paramStr(sp.h);
+  const specUnit = paramStr(sp.unit) || "mm";
+  const specBleed = paramStr(sp.bleed);
+  const specSafe = paramStr(sp.safe);
+  const specIcc = paramStr(sp.icc);
+  const specFileType = paramStr(sp.fileType);
+  const specDeadline = paramStr(sp.deadline);
+  const specFilename = paramStr(sp.filename);
+  const hasLoadedSpec = Boolean(specFormat || (specW && specH));
+
   return (
     <main className="w-full min-h-screen bg-white text-[#191A1C] px-5 pt-5 pb-0 flex flex-col gap-0 overflow-x-hidden font-sans">
       {/* 1. Header */}
@@ -67,19 +90,97 @@ export default function FinaliCheckProductPage() {
 
         <div className="mt-2 flex flex-wrap items-center gap-4">
           <a
-            href="mailto:hello@finali.ai?subject=Finali%20Check%20Q2%20Pilot"
+            href={`mailto:hello@finali.ai?subject=${encodeURIComponent(
+              specFormat ? `Finali Check Pilot — ${specFormat}` : "Finali Check Q2 Pilot"
+            )}`}
             className="btn-morph bg-[#520037] text-[#FFADEB] px-8 py-3.5 text-body font-semibold hover:bg-black hover:text-white cursor-pointer"
           >
             Join Q2 pilot waitlist
           </a>
           <Link
-            href="/products/plan"
+            href="/plan"
             className="btn-morph border border-[#191A1C] text-[#191A1C] px-7 py-3.5 text-body font-semibold inline-flex items-center gap-2 hover:bg-[#191A1C]/5 cursor-pointer"
           >
             <ArrowLeft className="w-4 h-4" />
-            <span>Read about Finali Plan (Q1 2027)</span>
+            <span>{hasLoadedSpec ? "Back to Finali Plan" : "Try Finali Plan"}</span>
           </Link>
         </div>
+
+        {hasLoadedSpec && (
+          <div className="w-full mt-2 bg-[#FFADEB]/15 border border-[#520037]/25 p-5 sm:p-6 flex flex-col gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#520037] block">
+                  Spec loaded from Finali Plan
+                </span>
+                <h2 className="text-[18px] sm:text-[20px] font-bold text-[#191A1C] mt-1">
+                  {specPublisher ? `${specPublisher} · ` : ""}
+                  {specFormat || "Preflight target"}
+                </h2>
+              </div>
+              <span className="px-3 py-1 bg-[#520037] text-[#FFADEB] text-[11px] font-bold">
+                Automated PDF preflight · Q2 pilot
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 text-[12px]">
+              {specW && specH && (
+                <div className="bg-white border border-black/10 p-3">
+                  <span className="text-[10.5px] text-[#191A1C]/55 block">Target size</span>
+                  <span className="font-bold text-[#191A1C] tabular-nums">
+                    {specW} × {specH} {specUnit}
+                  </span>
+                </div>
+              )}
+              {specBleed !== "" && (
+                <div className="bg-white border border-black/10 p-3">
+                  <span className="text-[10.5px] text-[#191A1C]/55 block">Bleed</span>
+                  <span className="font-bold text-[#191A1C]">
+                    {Number(specBleed) > 0 ? `+${specBleed} mm` : "0 mm (no bleed)"}
+                  </span>
+                </div>
+              )}
+              {specSafe !== "" && (
+                <div className="bg-white border border-black/10 p-3">
+                  <span className="text-[10.5px] text-[#191A1C]/55 block">Safe margin</span>
+                  <span className="font-bold text-[#191A1C]">{specSafe} mm</span>
+                </div>
+              )}
+              {specIcc && (
+                <div className="bg-white border border-black/10 p-3">
+                  <span className="text-[10.5px] text-[#191A1C]/55 block">Color profile</span>
+                  <span className="font-bold text-[#191A1C] break-words">{specIcc}</span>
+                </div>
+              )}
+              {specFileType && (
+                <div className="bg-white border border-black/10 p-3">
+                  <span className="text-[10.5px] text-[#191A1C]/55 block">File spec</span>
+                  <span className="font-bold text-[#191A1C] break-words">{specFileType}</span>
+                </div>
+              )}
+              {specDeadline && (
+                <div className="bg-white border border-black/10 p-3">
+                  <span className="text-[10.5px] text-[#191A1C]/55 block">Deadline</span>
+                  <span className="font-bold text-[#191A1C]">{specDeadline}</span>
+                </div>
+              )}
+            </div>
+
+            {specFilename && (
+              <div className="text-[12px] text-[#191A1C]/75">
+                Suggested deliverable filename:{" "}
+                <code className="px-1.5 py-0.5 bg-white border border-black/10 font-mono text-[11.5px] text-[#191A1C]">
+                  {specFilename}
+                </code>
+              </div>
+            )}
+
+            <p className="text-[12px] text-[#191A1C]/70">
+              Finali Check PDF preflight is currently onboarding pilot agencies for Q2 — join the
+              waitlist with this spec pre-selected or return to your campaign plan.
+            </p>
+          </div>
+        )}
       </section>
 
       <CropSeam />

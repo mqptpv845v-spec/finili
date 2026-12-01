@@ -4,7 +4,7 @@ import {
   SectionCategory,
   groupFormatsBySize,
 } from "@/types/mediaPlan";
-import { idmlTemplateSpec } from "@/lib/plan/formatHelpers";
+import { buildDeliverableFilename, idmlTemplateSpec } from "@/lib/plan/formatHelpers";
 
 const BRIEF_SECTION_ORDER: readonly SectionCategory[] = [
   "Newsprint & Magazines (Print)",
@@ -47,6 +47,7 @@ export function downloadPlanCsv(plan: MediaPlanDocument): void {
     "Booking #",
     "Delivery Code",
     "Delivery Destination",
+    "Suggested Filename",
     "Spec URL",
   ];
   const rows = plan.formats.map((format) =>
@@ -68,6 +69,12 @@ export function downloadPlanCsv(plan: MediaPlanDocument): void {
       escapeCsv(format.bookingNumber || ""),
       escapeCsv(format.deliveryCode || ""),
       escapeCsv(format.deliveryDestination || ""),
+      escapeCsv(
+        buildDeliverableFilename(format, {
+          clientName: plan.clientName,
+          campaignName: plan.campaignName,
+        })
+      ),
       escapeCsv(format.specsUrl),
     ].join(",")
   );

@@ -552,6 +552,55 @@ export function parseDimensionValue(
   return null;
 }
 
+function stripNonFormatDimensionClauses(text: string): string {
+  return text
+    .replace(
+      /\([^)]*\b(?:visible|synlig|satsyta|safe|min|max|skala|scale|utfall|bleed|streckkod)\b[^)]*\)/gi,
+      " "
+    )
+    .replace(/\b(?:visible\s+(?:surface|area)|synlig\s+yta|satsyta)\b.*$/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function parseMultipleDimensionValues(
+  raw: string,
+  unitHint?: string,
+  contextHint = ""
+): Array<{ width: number; height: number; unit: DimensionUnit }> {
+  const cleaned = stripNonFormatDimensionClauses(cleanCell(raw));
+  if (!cleaned) return [];
+
+  if (!/(?:\s*[,+&]\s*|\s+och\s+)/i.test(cleaned)) {
+    const single = parseDimensionValue(cleaned, unitHint, contextHint);
+    return single ? [single] : [];
+  }
+
+  const cellUnitHint = extractRawUnitHintFromText(cleaned) || unitHint;
+  const parts = cleaned
+    .split(/(?:\s*[,+&]\s*|\s+och\s+)/i)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  const results: Array<{ width: number; height: number; unit: DimensionUnit }> = [];
+  const seen = new Set<string>();
+  for (const part of parts) {
+    const parsed = parseDimensionValue(part, cellUnitHint, contextHint);
+    if (!parsed) continue;
+    const key = `${parsed.width}x${parsed.height}${parsed.unit}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    results.push(parsed);
+  }
+
+  if (results.length >= 2) {
+    return results;
+  }
+
+  const fallback = parseDimensionValue(cleaned, unitHint, contextHint);
+  return fallback ? [fallback] : [];
+}
+
 function inferSmartYear(monthIndex: number, day: number): number {
   const now = new Date();
   const baseYear = now.getFullYear();
@@ -999,27 +1048,80 @@ function isIgnorableSheetName(name: string): boolean {
   );
 }
 
-function isInstructionOrFootnoteRow(cells: string[]): boolean {
-  const nonEmpty = cells.map((c) => c.trim()).filter((c) => c.length > 0);
-  if (nonEmpty.length === 0) return true;
-  const uniqueNonEmpty = Array.from(new Set(nonEmpty));
-  if (uniqueNonEmpty.length > 1) return false;
+const FOOTNOTE_LINE_REGEX =
+  /^(?:\d+\.\s*)?(?:för\s+tryck|för\s+leverans|för\s+fackpress|observera\b|viktig\s+information|tekniska\s+instruktioner|alkohollagstiftning|obs[:!\s]|kom\s+ihåg|kampanjperiod\b|materialdeadline\s*:|materialdag\s*:|användarnamn\b|anvandarnamn\b|lösenord\b|losenord\b|password\b|username\b|inloggning\b|notera\b|vänligen\b|please\s+note\b|note\s*:|kontaktperson\b|om\s+ni\s+har\s+fler|kund\/reklambyrå|\[contact\s+redacted\]|\[phone\s+redacted\])/i;
 
-  const text = uniqueNonEmpty[0];
-  if (
-    /^(?:för\s+tryck|för\s+leverans|för\s+fackpress|observera\b|obs[:!\s]|kom\s+ihåg|kampanjperiod\b|materialdeadline\s*:|materialdag\s*:|användarnamn\b|anvandarnamn\b|lösenord\b|losenord\b|password\b|username\b|inloggning\b|notera\b|vänligen\b|please\s+note\b|note\s*:|tekniska\s+instruktioner|kontaktperson\b|om\s+ni\s+har\s+fler|\[contact\s+redacted\]|\[phone\s+redacted\])/i.test(
+interface FootnoteClassification {
+  isHeading: boolean;
+  text: string;
+  appliesTo?: string;
+  includeInNotes: boolean;
+}
+
+function classifyFootnoteRow(
+  cells: string[],
+  activeColumnMap: Partial<Record<ColumnRole, number>>
+): FootnoteClassification | null {
+  const nonEmptyEntries = cells
+    .map((c, idx) => ({ idx, text: c.trim() }))
+    .filter((entry) => entry.text.length > 0);
+  if (nonEmptyEntries.length === 0) return null;
+
+  const uniqueTexts = Array.from(new Set(nonEmptyEntries.map((e) => e.text)));
+
+  let text = "";
+  let appliesTo: string | undefined;
+
+  if (uniqueTexts.length === 1) {
+    text = uniqueTexts[0];
+  } else if (uniqueTexts.length === 2) {
+    const getIdx = (role: ColumnRole) => activeColumnMap[role];
+    const hasCoreSpecCells = [
+      getIdx("publisher"),
+      getIdx("dimensions"),
+      getIdx("width"),
+      getIdx("deadline"),
+      getIdx("bookingNumber"),
+      getIdx("specsUrl"),
+    ].some((colIdx) => colIdx !== undefined && (cells[colIdx]?.trim().length || 0) > 0);
+
+    if (hasCoreSpecCells) return null;
+
+    const sorted = [...uniqueTexts].sort((a, b) => b.length - a.length);
+    text = sorted[0];
+    appliesTo = sorted[1];
+  } else {
+    return null;
+  }
+
+  const hasDims = Boolean(parseDimensionValue(text));
+  const isAllCapsHeading =
+    !hasDims &&
+    text.length >= 10 &&
+    /[A-ZÅÄÖ]{4,}/.test(text) &&
+    /^[A-ZÅÄÖ0-9\s&/()\-–,:]+:?$/.test(text) &&
+    text.endsWith(":");
+  const isKeywordFootnote = FOOTNOTE_LINE_REGEX.test(text);
+  const isBareUrl = /^https?:\/\/\S+$/i.test(text);
+  const isLongProse =
+    text.length > 72 && text.split(/\s+/).length >= 8 && !hasDims;
+
+  if (!isAllCapsHeading && !isKeywordFootnote && !isBareUrl && !isLongProse) {
+    return null;
+  }
+
+  const isCredentialOrRedactedOnly =
+    isBareUrl ||
+    /^(?:användarnamn\b|anvandarnamn\b|lösenord\b|losenord\b|password\b|username\b|inloggning\b|kontaktperson\b.*\[(?:contact|phone)\s+redacted\]|\[(?:contact|phone)\s+redacted\]$)/i.test(
       text
-    )
-  ) {
-    return true;
-  }
-  if (/^https?:\/\/\S+$/i.test(text)) {
-    return true;
-  }
-  if (text.length > 72 && text.split(/\s+/).length >= 8 && !parseDimensionValue(text)) {
-    return true;
-  }
-  return false;
+    );
+
+  return {
+    isHeading: isAllCapsHeading,
+    text,
+    appliesTo,
+    includeInNotes: !isCredentialOrRedactedOnly,
+  };
 }
 
 function detectDominantYear(matrix: string[][], fileName?: string): number | undefined {
@@ -1062,6 +1164,7 @@ function parseSanitizedSheet(
   fileName?: string
 ): {
   formats: MediaFormatItem[];
+  deliveryNotes: DeliveryNote[];
   rowsInspected: number;
   enrichedCount: number;
   warningCount: number;
@@ -1075,6 +1178,7 @@ function parseSanitizedSheet(
   if (!headerInfo) {
     return {
       formats: [],
+      deliveryNotes: [],
       rowsInspected: matrix.length,
       enrichedCount: 0,
       warningCount: 0,
@@ -1091,6 +1195,18 @@ function parseSanitizedSheet(
   let activeHeightUnitHint = headerInfo.heightUnitHint;
 
   const formats: MediaFormatItem[] = [];
+  const deliveryNotes: DeliveryNote[] = [];
+  const seenNoteTexts = new Set<string>();
+  let pendingNote: DeliveryNote | null = null;
+  let noteCounter = 0;
+
+  const flushPendingNote = () => {
+    if (pendingNote && (pendingNote.body.trim().length > 0 || pendingNote.title.length >= 16)) {
+      deliveryNotes.push(pendingNote);
+    }
+    pendingNote = null;
+  };
+
   let enrichedCount = 0;
   let warningCount = 0;
   let rowsInspected = 0;
@@ -1104,17 +1220,53 @@ function parseSanitizedSheet(
 
     if (!cells.some((c) => c.length > 0)) {
       lastPublisher = "";
+      flushPendingNote();
       continue;
     }
 
     if (isSummaryOrTotalRow(cells)) {
+      flushPendingNote();
       continue;
     }
 
-    if (isInstructionOrFootnoteRow(cells)) {
+    const footnote = classifyFootnoteRow(cells, activeColumnMap);
+    if (footnote) {
       lastPublisher = "";
+      if (footnote.includeInNotes && !seenNoteTexts.has(footnote.text)) {
+        seenNoteTexts.add(footnote.text);
+        if (footnote.isHeading) {
+          flushPendingNote();
+          noteCounter++;
+          pendingNote = {
+            id: `local-note-${sheet.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${noteCounter}`,
+            title: footnote.text.replace(/:$/, "").trim(),
+            body: "",
+            appliesTo: footnote.appliesTo || sheet.name,
+            sourceSheet: sheet.name,
+            sourceRow: r + 1,
+          };
+        } else if (pendingNote) {
+          pendingNote.body = pendingNote.body
+            ? `${pendingNote.body}\n${footnote.text}`
+            : footnote.text;
+        } else {
+          noteCounter++;
+          deliveryNotes.push({
+            id: `local-note-${sheet.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${noteCounter}`,
+            title: footnote.appliesTo
+              ? `${footnote.appliesTo} instructions`
+              : `${sheet.name} note`,
+            body: footnote.text,
+            appliesTo: footnote.appliesTo || sheet.name,
+            sourceSheet: sheet.name,
+            sourceRow: r + 1,
+          });
+        }
+      }
       continue;
     }
+
+    flushPendingNote();
 
     const subheader = looksLikeSectionSubheader(cells);
     if (subheader) {
@@ -1181,11 +1333,11 @@ function parseSanitizedSheet(
 
     const contextHint = `${sheet.name} ${rawChannel} ${publisherSeed} ${rawFormatName} ${rawFileType} ${rawSpecsUrl} ${rawNotes}`;
 
-    let parsedDims = rawDimensions
-      ? parseDimensionValue(rawDimensions, rawUnit || activeWidthUnitHint, contextHint)
-      : null;
+    let parsedDimsList = rawDimensions
+      ? parseMultipleDimensionValues(rawDimensions, rawUnit || activeWidthUnitHint, contextHint)
+      : [];
 
-    if (!parsedDims && rawWidth && rawHeight) {
+    if (parsedDimsList.length === 0 && rawWidth && rawHeight) {
       let w = parseNumberToken(rawWidth);
       let h = parseNumberToken(rawHeight);
       if (w && h) {
@@ -1194,27 +1346,31 @@ function parseSanitizedSheet(
         if (rawUnitHint === "cm") {
           w = Math.round(w * 10);
           h = Math.round(h * 10);
-          parsedDims = { width: w, height: h, unit: "mm" };
+          parsedDimsList = [{ width: w, height: h, unit: "mm" }];
         } else if (rawUnitHint === "m") {
           w = Math.round(w * 1000);
           h = Math.round(h * 1000);
-          parsedDims = { width: w, height: h, unit: "mm" };
+          parsedDimsList = [{ width: w, height: h, unit: "mm" }];
         } else if (rawUnitHint === "in") {
           w = Math.round(w * 25.4);
           h = Math.round(h * 25.4);
-          parsedDims = { width: w, height: h, unit: "mm" };
+          parsedDimsList = [{ width: w, height: h, unit: "mm" }];
         } else {
           const unit = inferUnit(uHint, w, h, contextHint);
-          parsedDims = { width: w, height: h, unit };
+          parsedDimsList = [{ width: w, height: h, unit }];
         }
       }
     }
 
-    if (!parsedDims && rawFormatName) {
-      parsedDims = parseDimensionValue(rawFormatName, rawUnit || activeWidthUnitHint, contextHint);
+    if (parsedDimsList.length === 0 && rawFormatName) {
+      parsedDimsList = parseMultipleDimensionValues(
+        rawFormatName,
+        rawUnit || activeWidthUnitHint,
+        contextHint
+      );
     }
 
-    if (!parsedDims) {
+    if (parsedDimsList.length === 0) {
       for (let colIdx = 0; colIdx < cells.length; colIdx++) {
         if (colIdx === activeColumnMap.deadline) {
           continue;
@@ -1223,190 +1379,208 @@ function parseSanitizedSheet(
         if (!cell) continue;
         const textWithoutUrls = cell.replace(/https?:\/\/\S+/gi, " ").trim();
         if (!textWithoutUrls) continue;
-        const candidate = parseDimensionValue(textWithoutUrls, rawUnit, contextHint);
-        if (candidate) {
-          parsedDims = candidate;
+        const candidates = parseMultipleDimensionValues(textWithoutUrls, rawUnit, contextHint);
+        if (candidates.length > 0) {
+          parsedDimsList = candidates;
           break;
         }
       }
     }
 
-    const formatName =
-      rawFormatName || (parsedDims ? `${publisherSeed || "Media"} Placement` : cells.find(Boolean) || "");
-    if (!formatName) continue;
+    const baseFormatName =
+      rawFormatName ||
+      (parsedDimsList[0] ? `${publisherSeed || "Media"} Placement` : cells.find(Boolean) || "");
+    if (!baseFormatName) continue;
 
-    const { spec, anomaly } = matchPublisherSpec({
-      publisher: publisherSeed,
-      formatName,
-      channelHint: rawChannel,
-      width: parsedDims?.width,
-      height: parsedDims?.height,
-      unit: parsedDims?.unit,
-    });
+    const dimsToEmit: Array<{ width: number; height: number; unit: DimensionUnit } | undefined> =
+      parsedDimsList.length > 0 ? parsedDimsList : [undefined];
 
-    if (
-      !parsedDims &&
-      !spec &&
-      !rawDeadline &&
-      !rawSpecsUrl &&
-      rawFormatName &&
-      isExactHeaderAlias(rawFormatName, "formatName")
-    ) {
-      lastPublisher = rawPublisher || lastPublisher;
-      continue;
+    for (const parsedDims of dimsToEmit) {
+      const formatName =
+        dimsToEmit.length > 1 &&
+        parsedDims &&
+        (!baseFormatName.includes(String(parsedDims.width)) ||
+          !baseFormatName.includes(String(parsedDims.height)))
+          ? `${baseFormatName} (${parsedDims.width}×${parsedDims.height})`
+          : baseFormatName;
+
+      const { spec, anomaly } = matchPublisherSpec({
+        publisher: publisherSeed,
+        formatName,
+        channelHint: rawChannel,
+        width: parsedDims?.width,
+        height: parsedDims?.height,
+        unit: parsedDims?.unit,
+      });
+
+      if (
+        !parsedDims &&
+        !spec &&
+        !rawDeadline &&
+        !rawSpecsUrl &&
+        rawFormatName &&
+        isExactHeaderAlias(rawFormatName, "formatName")
+      ) {
+        lastPublisher = rawPublisher || lastPublisher;
+        continue;
+      }
+
+      if (!parsedDims && !spec && !rawFormatName) {
+        continue;
+      }
+
+      const publisher =
+        rawPublisher || lastPublisher || spec?.publisher || rawChannelCol || "Media Partner";
+
+      const width = parsedDims?.width ?? spec?.width ?? 0;
+      const height = parsedDims?.height ?? spec?.height ?? 0;
+      const baseUnit: DimensionUnit =
+        parsedDims?.unit ?? spec?.unit ?? inferUnit(rawUnit, 0, 0, contextHint);
+
+      if (spec) {
+        enrichedCount++;
+      }
+
+      const classification = spec
+        ? { categoryTag: spec.categoryTag, sectionCategory: spec.sectionCategory }
+        : classifyFormat({
+            publisher,
+            formatName,
+            channelHint: rawChannel,
+            fileType: rawFileType,
+            unit: baseUnit,
+            width,
+            height,
+          });
+
+      const isAudio = classification.categoryTag === "Audio";
+      const isVideo = classification.categoryTag === "Video";
+      const isDooh = classification.categoryTag === "DOOH";
+
+      const unit: DimensionUnit = isAudio || isVideo || isDooh ? "px" : baseUnit;
+
+      const bleedMm =
+        isAudio || isVideo || isDooh || unit === "px"
+          ? 0
+          : rawBleed !== ""
+          ? inferDefaultBleedMm(unit, classification.sectionCategory, rawBleed)
+          : spec
+          ? spec.bleedMm
+          : inferDefaultBleedMm(unit, classification.sectionCategory, `${rawSafeZone} ${rawNotes}`);
+
+      const safeMarginMm =
+        isAudio || isVideo || isDooh || unit === "px"
+          ? 0
+          : spec?.safeMarginMm ??
+            inferDefaultSafeMarginMm(unit, classification.sectionCategory, `${rawSafeZone} ${rawNotes}`);
+
+      const safeZone = isAudio
+        ? "Audio spot — no visual dimensions"
+        : rawSafeZone ||
+          spec?.safeZone ||
+          (isVideo
+            ? "Video deliverable — 16:9 safe area"
+            : unit === "mm"
+            ? bleedMm > 0
+              ? `+${bleedMm} mm bleed / ${safeMarginMm} mm text margin`
+              : `Type area ${safeMarginMm} mm from trim · No bleed`
+            : "Full canvas");
+
+      const fileType = isAudio
+        ? rawFileType || "MP3 / WAV (48 kHz)"
+        : rawFileType ||
+          spec?.fileType ||
+          (isVideo
+            ? "MP4 / MOV (H.264)"
+            : unit === "mm"
+            ? "PDF/X-4 (CMYK 300 dpi)"
+            : "HTML5, JPG, PNG, MP4");
+
+      const colorProfile = isAudio
+        ? undefined
+        : spec?.colorProfile ||
+          (isVideo ? "Rec.709 / sRGB" : unit === "mm" ? "CoatedFOGRA39.icc" : "sRGB");
+
+      const urlMatch = rawSpecsUrl.match(/https?:\/\/[^\s<>")]+/i);
+      const extractedUrl = urlMatch ? urlMatch[0] : "";
+      const remainderSpecsInfo = rawSpecsUrl
+        .replace(/https?:\/\/[^\s<>")]+/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      const specsUrl = extractedUrl || spec?.specsUrl || "";
+      const specsLabel = extractedUrl
+        ? extractedUrl.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0] || "Publisher specs"
+        : spec?.specsLabel || "";
+
+      const effectiveNotes = rawNotes || remainderSpecsInfo || undefined;
+
+      const { label: deadline, iso: deadlineIso, precision: deadlinePrecision } =
+        parseDeadlineValue(rawDeadline, dominantYear);
+      const deadlineTime = extractDeadlineTime(rawDeadline);
+      const isPackage =
+        !isAudio && width === 0 && height === 0 && isMultiSurfacePackageSpec(spec);
+      const { widthRatio, heightRatio, ratioLabel } = isAudio
+        ? { widthRatio: 1, heightRatio: 1, ratioLabel: "Audio" }
+        : isPackage
+        ? { widthRatio: 1, heightRatio: 1, ratioLabel: "Package" }
+        : computeAspectRatio(width, height);
+      const dimensions = isAudio
+        ? "Audio deliverable"
+        : isPackage
+        ? "Multi-surface package"
+        : formatDimensionsLabel(width, height, unit);
+
+      const parseWarning =
+        !isAudio && !isPackage && (width <= 0 || height <= 0)
+          ? "Dimensions not detected — click to enter"
+          : undefined;
+      if (parseWarning) warningCount++;
+
+      formats.push({
+        id: `fmt-${idStartIndex + formats.length + 1}`,
+        publisher,
+        formatName,
+        categoryTag: classification.categoryTag,
+        sectionCategory: classification.sectionCategory,
+        width,
+        height,
+        unit,
+        bleedMm,
+        safeMarginMm,
+        dimensions,
+        widthRatio,
+        heightRatio,
+        ratioLabel,
+        deadline,
+        deadlineIso,
+        deadlinePrecision,
+        safeZone,
+        fileType,
+        colorProfile,
+        specsLabel,
+        specsUrl,
+        notes: effectiveNotes,
+        bookingNumber: cleanOptionalProdField(rawBookingNumber),
+        deliveryCode: cleanOptionalProdField(rawDeliveryCode),
+        campaignPeriod: cleanOptionalProdField(rawCampaignPeriod),
+        deadlineTime,
+        proofDeadline: cleanOptionalProdField(rawProofDeadline),
+        deliveryDestination: cleanOptionalProdField(rawDeliveryDestination),
+        sourceSheet: sheet.name,
+        sourceRow: r + 1,
+        matchedSpecId: spec?.id,
+        parseWarning,
+        anomaly,
+      });
     }
-
-    if (!parsedDims && !spec && !rawFormatName) {
-      continue;
-    }
-
-    const publisher = rawPublisher || lastPublisher || spec?.publisher || rawChannelCol || "Media Partner";
-
-    const width = parsedDims?.width ?? spec?.width ?? 0;
-    const height = parsedDims?.height ?? spec?.height ?? 0;
-    const baseUnit: DimensionUnit =
-      parsedDims?.unit ?? spec?.unit ?? inferUnit(rawUnit, 0, 0, contextHint);
-
-    if (spec) {
-      enrichedCount++;
-    }
-
-    const classification = spec
-      ? { categoryTag: spec.categoryTag, sectionCategory: spec.sectionCategory }
-      : classifyFormat({
-          publisher,
-          formatName,
-          channelHint: rawChannel,
-          fileType: rawFileType,
-          unit: baseUnit,
-          width,
-          height,
-        });
-
-    const isAudio = classification.categoryTag === "Audio";
-    const isVideo = classification.categoryTag === "Video";
-    const isDooh = classification.categoryTag === "DOOH";
-
-    const unit: DimensionUnit = isAudio || isVideo || isDooh ? "px" : baseUnit;
-
-    const bleedMm =
-      isAudio || isVideo || isDooh || unit === "px"
-        ? 0
-        : rawBleed !== ""
-        ? inferDefaultBleedMm(unit, classification.sectionCategory, rawBleed)
-        : spec
-        ? spec.bleedMm
-        : inferDefaultBleedMm(unit, classification.sectionCategory, `${rawSafeZone} ${rawNotes}`);
-
-    const safeMarginMm =
-      isAudio || isVideo || isDooh || unit === "px"
-        ? 0
-        : spec?.safeMarginMm ??
-          inferDefaultSafeMarginMm(unit, classification.sectionCategory, `${rawSafeZone} ${rawNotes}`);
-
-    const safeZone = isAudio
-      ? "Audio spot — no visual dimensions"
-      : rawSafeZone ||
-        spec?.safeZone ||
-        (isVideo
-          ? "Video deliverable — 16:9 safe area"
-          : unit === "mm"
-          ? bleedMm > 0
-            ? `+${bleedMm} mm bleed / ${safeMarginMm} mm text margin`
-            : `Type area ${safeMarginMm} mm from trim · No bleed`
-          : "Full canvas");
-
-    const fileType = isAudio
-      ? rawFileType || "MP3 / WAV (48 kHz)"
-      : rawFileType ||
-        spec?.fileType ||
-        (isVideo
-          ? "MP4 / MOV (H.264)"
-          : unit === "mm"
-          ? "PDF/X-4 (CMYK 300 dpi)"
-          : "HTML5, JPG, PNG, MP4");
-
-    const colorProfile = isAudio
-      ? undefined
-      : spec?.colorProfile ||
-        (isVideo ? "Rec.709 / sRGB" : unit === "mm" ? "CoatedFOGRA39.icc" : "sRGB");
-
-    const urlMatch = rawSpecsUrl.match(/https?:\/\/[^\s<>")]+/i);
-    const extractedUrl = urlMatch ? urlMatch[0] : "";
-    const remainderSpecsInfo = rawSpecsUrl
-      .replace(/https?:\/\/[^\s<>")]+/gi, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-
-    const specsUrl = extractedUrl || spec?.specsUrl || "";
-    const specsLabel = extractedUrl
-      ? extractedUrl.replace(/^https?:\/\/(www\.)?/i, "").split("/")[0] || "Publisher specs"
-      : spec?.specsLabel || "";
-
-    const effectiveNotes = rawNotes || remainderSpecsInfo || undefined;
-
-    const { label: deadline, iso: deadlineIso, precision: deadlinePrecision } =
-      parseDeadlineValue(rawDeadline, dominantYear);
-    const deadlineTime = extractDeadlineTime(rawDeadline);
-    const isPackage =
-      !isAudio && width === 0 && height === 0 && isMultiSurfacePackageSpec(spec);
-    const { widthRatio, heightRatio, ratioLabel } = isAudio
-      ? { widthRatio: 1, heightRatio: 1, ratioLabel: "Audio" }
-      : isPackage
-      ? { widthRatio: 1, heightRatio: 1, ratioLabel: "Package" }
-      : computeAspectRatio(width, height);
-    const dimensions = isAudio
-      ? "Audio deliverable"
-      : isPackage
-      ? "Multi-surface package"
-      : formatDimensionsLabel(width, height, unit);
-
-    const parseWarning =
-      !isAudio && !isPackage && (width <= 0 || height <= 0)
-        ? "Dimensions not detected — click to enter"
-        : undefined;
-    if (parseWarning) warningCount++;
-
-    formats.push({
-      id: `fmt-${idStartIndex + formats.length + 1}`,
-      publisher,
-      formatName,
-      categoryTag: classification.categoryTag,
-      sectionCategory: classification.sectionCategory,
-      width,
-      height,
-      unit,
-      bleedMm,
-      safeMarginMm,
-      dimensions,
-      widthRatio,
-      heightRatio,
-      ratioLabel,
-      deadline,
-      deadlineIso,
-      deadlinePrecision,
-      safeZone,
-      fileType,
-      colorProfile,
-      specsLabel,
-      specsUrl,
-      notes: effectiveNotes,
-      bookingNumber: cleanOptionalProdField(rawBookingNumber),
-      deliveryCode: cleanOptionalProdField(rawDeliveryCode),
-      campaignPeriod: cleanOptionalProdField(rawCampaignPeriod),
-      deadlineTime,
-      proofDeadline: cleanOptionalProdField(rawProofDeadline),
-      deliveryDestination: cleanOptionalProdField(rawDeliveryDestination),
-      sourceSheet: sheet.name,
-      sourceRow: r + 1,
-      matchedSpecId: spec?.id,
-      parseWarning,
-      anomaly,
-    });
   }
+
+  flushPendingNote();
 
   return {
     formats,
+    deliveryNotes,
     rowsInspected,
     enrichedCount,
     warningCount,
@@ -1428,6 +1602,7 @@ function buildPlanFromSanitized(
   const sheetsToTry = primarySheets.length > 0 ? primarySheets : sanitized.sheets;
 
   let allFormats: MediaFormatItem[] = [];
+  let allDeliveryNotes: DeliveryNote[] = [];
   const sheetsUsed: string[] = [];
   let totalRowsInspected = 0;
   let enrichedCount = 0;
@@ -1442,6 +1617,9 @@ function buildPlanFromSanitized(
       const res = parseSanitizedSheet(sheet, allFormats.length, sanitized.fileName);
       totalRowsInspected += res.rowsInspected;
       if (!res.headerFound) allHeadersClear = false;
+      if (res.deliveryNotes.length > 0) {
+        allDeliveryNotes = allDeliveryNotes.concat(res.deliveryNotes);
+      }
       if (res.formats.length > 0) {
         sheetsUsed.push(sheet.name);
         allFormats = allFormats.concat(res.formats);
@@ -1503,6 +1681,7 @@ function buildPlanFromSanitized(
       sourceFileName: sanitized.fileName,
       parseReport,
       formats: allFormats,
+      deliveryNotes: allDeliveryNotes.length > 0 ? allDeliveryNotes : undefined,
     },
     confidence,
   };

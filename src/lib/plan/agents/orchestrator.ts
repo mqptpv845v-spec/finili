@@ -6,7 +6,10 @@ import {
 } from "@/types/mediaPlan";
 import { LLMProvider } from "@/lib/plan/agents/llmClient";
 import { serializeSanitizedForAI } from "@/lib/plan/privacySanitizer";
-import { runLayoutAgent } from "@/lib/plan/agents/layoutAgent";
+import {
+  runDeliveryNotesAgent,
+  runLayoutBlocksAgent,
+} from "@/lib/plan/agents/layoutAgent";
 import { runExtractorAgent } from "@/lib/plan/agents/extractorAgent";
 import { runSpecMatcherAgent } from "@/lib/plan/agents/specMatcherAgent";
 import { runQAGuard } from "@/lib/plan/agents/qaGuard";
@@ -87,7 +90,7 @@ export async function runMultiAgentPlanAnalysis(params: {
     }
   }
 
-  // Agent 1: Layout & Structure
+  // Agent 1: Layout & Structure (deterministic fast-path on simple single-table sheets)
   onProgress?.({
     stage: "layout",
     title: "Reading the spreadsheet",
@@ -95,15 +98,16 @@ export async function runMultiAgentPlanAnalysis(params: {
     progress: 22,
   });
   const tLayout = Date.now();
-  const layout = await runLayoutAgent(payload);
+  const layout = await runLayoutBlocksAgent(payload);
   const layoutMs = Date.now() - tLayout;
 
   const tableCount = layout.blocks.filter((b) => b.kind === "deliverable_table").length;
+  const noteBlocks = layout.blocks.filter((b) => b.kind === "delivery_notes");
   console.info(
-    `[Finali AI] Agent 1 layout: ${layoutMs}ms (${tableCount} tables, ${layout.deliveryNotes.length} notes, ${layout.model})`
+    `[Finali AI] Agent 1 layout: ${layoutMs}ms (${tableCount} tables, ${noteBlocks.length} note blocks, ${layout.model})`
   );
 
-  // Agent 2: Parallel Format Extraction
+  // Agent 2: Parallel Format Extraction + Parallel Delivery Notes Extraction
   onProgress?.({
     stage: "extract",
     title: "Reading the formats",
@@ -111,18 +115,36 @@ export async function runMultiAgentPlanAnalysis(params: {
     progress: 52,
   });
   const tExtract = Date.now();
-  const extracted = await runExtractorAgent({
-    payload,
-    blocks: layout.blocks,
-    dominantYear: layout.dominantYear,
-    clientName: layout.clientName,
-    campaignName: layout.campaignName,
-  });
+  let notesMs = 0;
+  const [extracted, notesRes] = await Promise.all([
+    runExtractorAgent({
+      payload,
+      blocks: layout.blocks,
+      dominantYear: layout.dominantYear,
+      clientName: layout.clientName,
+      campaignName: layout.campaignName,
+    }),
+    (async () => {
+      const tNotes = Date.now();
+      const res = await runDeliveryNotesAgent(payload, {
+        noteBlocks,
+        fastPathUsed: layout.fastPathUsed,
+      });
+      notesMs = Date.now() - tNotes;
+      return res;
+    })(),
+  ]);
   const extractMs = Date.now() - tExtract;
   const expandedDeliverables = expandGenericSoMeDeliverables(extracted.deliverables);
   console.info(
-    `[Finali AI] Agent 2 extract: ${extractMs}ms (${extracted.deliverables.length} raw -> ${expandedDeliverables.length} deliverables)`
+    `[Finali AI] Agent 2 extract: ${extractMs}ms (${extracted.deliverables.length} raw -> ${expandedDeliverables.length} deliverables, notes ${notesMs}ms / ${notesRes.deliveryNotes.length} notes)`
   );
+
+  const clientName =
+    layout.fastPathUsed && notesRes.clientName ? notesRes.clientName : layout.clientName;
+  const campaignName =
+    layout.fastPathUsed && notesRes.campaignName ? notesRes.campaignName : layout.campaignName;
+  const dominantYear = notesRes.dominantYear ?? layout.dominantYear;
 
   // Agent 3: Spec Hub RAG Matching
   onProgress?.({
@@ -150,21 +172,22 @@ export async function runMultiAgentPlanAnalysis(params: {
   const tQa = Date.now();
   const formats = runQAGuard({
     enriched: matched.enriched,
-    dominantYear: layout.dominantYear,
+    dominantYear,
   });
   const qaMs = Date.now() - tQa;
   console.info(`[Finali AI] Agent 4 qa: ${qaMs}ms (${formats.length} final formats)`);
 
   const output: MultiAgentAnalysisOutput = {
-    clientName: layout.clientName,
-    campaignName: layout.campaignName,
+    clientName,
+    campaignName,
     formats,
-    deliveryNotes: layout.deliveryNotes,
+    deliveryNotes: notesRes.deliveryNotes,
     provider: extracted.provider || layout.provider,
     model: extracted.model || layout.model,
     agentTimingsMs: {
       layout: layoutMs,
       extract: extractMs,
+      notes: notesMs,
       match: matchMs,
       qa: qaMs,
       total: Date.now() - totalStart,

@@ -1,6 +1,6 @@
 # Making media plan import faster
 
-Status: analysis + proposal. Items D (provisional plan) and part of A (routing) are implemented; see "Done" at the end.
+Status: Items A–G implemented (Web Worker sanitization remains optional future work if needed).
 
 ## 1. What actually happens today
 
@@ -185,3 +185,22 @@ against the five stored plans:
   call, and layout runs in 1.8 s. Quality went **up**, not down: the same file
   yields 66 formats instead of 62, and the four extra rows (R34, R41, R42, R63)
   were verified against the spreadsheet as real rows the previous model dropped.
+- **C implemented.** `llmClient.ts` supports optional `thinkingBudget` in
+  `generationConfig.thinkingConfig` (with automatic retry and per-model memory
+  fallback if an endpoint returns HTTP 400). `extractorAgent` and `specMatcherAgent`
+  run with `thinkingBudget: 0`; `layoutAgent` uses `thinkingBudget: 256` for
+  block boundary reasoning.
+- **E implemented.** `runSpecMatcherAgent` now runs ambiguous 25-item chunks in
+  parallel (`runWithConcurrency(..., 4)`) instead of a sequential loop.
+- **F implemented.** `llmClient.ts` supports caller-configurable `attemptTimeoutMs`,
+  giving `runLayoutBlocksAgent` 24 s (up from 14 s) while keeping `extract` and
+  `match` snappy (18 s / 16 s).
+- **B implemented.** `tryBuildFastSingleTableLayout` bypasses the LLM layout call
+  in 0 ms on clean single-sheet, single-table workbooks (`<= 45` rows, no
+  stacked headers). On multi-sheet/stacked plans, `runLayoutBlocksAgent` returns
+  only block ranges while `runDeliveryNotesAgent` runs **in parallel** with
+  `runExtractorAgent` in `orchestrator.ts`.
+- **G implemented.** `orchestrator.ts` caches successful multi-agent results in an
+  in-memory LRU cache (max 50 entries, 30 min TTL) keyed by SHA-256 of
+  `serializeSanitizedForAI(payload)` so repeated imports are instant and
+  deterministic.
