@@ -86,6 +86,33 @@ function isHighConfidenceFastPath(
   );
 }
 
+interface MatchedEntryValue {
+  spec: MediaSpecRecord;
+  confidence: number;
+  isAnomaly?: boolean;
+  anomalyReason?: string;
+}
+
+async function runWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results: R[] = new Array(items.length);
+  let cursor = 0;
+
+  const runWorker = async () => {
+    while (cursor < items.length) {
+      const idx = cursor++;
+      results[idx] = await worker(items[idx]);
+    }
+  };
+
+  const count = Math.min(limit, items.length);
+  await Promise.all(Array.from({ length: count }, () => runWorker()));
+  return results;
+}
+
 export async function runSpecMatcherAgent(params: {
   deliverables: ExtractedRawDeliverable[];
 }): Promise<{
@@ -99,15 +126,7 @@ export async function runSpecMatcherAgent(params: {
     return { enriched: [], missingSpecsLogged: 0 };
   }
 
-  const matchedMap = new Map<
-    number,
-    {
-      spec: MediaSpecRecord;
-      confidence: number;
-      isAnomaly?: boolean;
-      anomalyReason?: string;
-    }
-  >();
+  const matchedMap = new Map<number, MatchedEntryValue>();
 
   const pending: PendingMatchItem[] = [];
 
@@ -139,10 +158,14 @@ export async function runSpecMatcherAgent(params: {
   let usedProvider: LLMProvider | undefined;
   let usedModel: string | undefined;
 
-  // Batch verify ambiguous candidates with lite model (chunks of 25)
+  // Batch verify ambiguous candidates in parallel with lite model (chunks of 25)
   const CHUNK_SIZE = 25;
+  const chunks: PendingMatchItem[][] = [];
   for (let start = 0; start < pending.length; start += CHUNK_SIZE) {
-    const chunk = pending.slice(start, start + CHUNK_SIZE);
+    chunks.push(pending.slice(start, start + CHUNK_SIZE));
+  }
+
+  const chunkResults = await runWithConcurrency(chunks, 4, async (chunk) => {
     const serializedItems = chunk.map((entry) => ({
       index: entry.index,
       extracted: {
@@ -168,6 +191,10 @@ export async function runSpecMatcherAgent(params: {
       })),
     }));
 
+    const entries: Array<[number, MatchedEntryValue]> = [];
+    let chunkProvider: LLMProvider | undefined;
+    let chunkModel: string | undefined;
+
     try {
       const res = await callStructuredLLM<RawSpecMatcherResponse>({
         systemPrompt: SYSTEM_PROMPT,
@@ -180,10 +207,12 @@ export async function runSpecMatcherAgent(params: {
         tier: "lite",
         temperature: 0.05,
         timeoutMs: 35_000,
+        thinkingBudget: 0,
+        attemptTimeoutMs: 16_000,
       });
 
-      usedProvider = res.provider;
-      usedModel = res.model;
+      chunkProvider = res.provider;
+      chunkModel = res.model;
 
       const decisions = Array.isArray(res.data.decisions) ? res.data.decisions : [];
       for (const dec of decisions) {
@@ -203,24 +232,40 @@ export async function runSpecMatcherAgent(params: {
             : 0.75;
         if (conf < 0.55) continue;
 
-        matchedMap.set(entry.index, {
-          spec: validCandidate.spec,
-          confidence: conf,
-          isAnomaly: Boolean(dec.isAnomaly),
-          anomalyReason: dec.anomalyReason?.trim() || undefined,
-        });
+        entries.push([
+          entry.index,
+          {
+            spec: validCandidate.spec,
+            confidence: conf,
+            isAnomaly: Boolean(dec.isAnomaly),
+            anomalyReason: dec.anomalyReason?.trim() || undefined,
+          },
+        ]);
       }
     } catch {
       // Fallback safely: accept only strong exact-dimension candidate if available
       for (const entry of chunk) {
         const top = entry.candidates[0];
         if (top && top.exactDimHit && top.pubHit && top.score >= 10) {
-          matchedMap.set(entry.index, {
-            spec: top.spec,
-            confidence: 0.85,
-          });
+          entries.push([
+            entry.index,
+            {
+              spec: top.spec,
+              confidence: 0.85,
+            },
+          ]);
         }
       }
+    }
+
+    return { provider: chunkProvider, model: chunkModel, entries };
+  });
+
+  for (const chunkRes of chunkResults) {
+    if (chunkRes.provider) usedProvider = chunkRes.provider;
+    if (chunkRes.model) usedModel = chunkRes.model;
+    for (const [idx, value] of chunkRes.entries) {
+      matchedMap.set(idx, value);
     }
   }
 

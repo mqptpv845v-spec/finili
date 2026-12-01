@@ -1,5 +1,7 @@
 export type DimensionUnit = "mm" | "px";
 
+export type ProductionStatus = "todo" | "in_progress" | "ready" | "delivered";
+
 export type CategoryTag =
   | "SoMe"
   | "OOH"
@@ -137,6 +139,14 @@ export interface MediaFormatItem {
   specMatchConfidence?: number;
   durationSec?: number;
   maxFileSizeMb?: number;
+  bookingNumber?: string;
+  deliveryCode?: string;
+  campaignPeriod?: string;
+  deadlineTime?: string;
+  proofDeadline?: string;
+  deliveryDestination?: string;
+  status?: ProductionStatus;
+  changeFlag?: "added" | "updated";
   parseWarning?: string;
   anomaly?: FormatAnomaly;
 }
@@ -221,6 +231,12 @@ export interface ExtractedRawDeliverable {
   safeMarginMm?: number;
   durationSec?: number;
   maxFileSizeMb?: number;
+  bookingNumber?: string;
+  deliveryCode?: string;
+  campaignPeriod?: string;
+  deadlineTime?: string;
+  proofDeadline?: string;
+  deliveryDestination?: string;
   deadlineIso?: string;
   deadlineLabel?: string;
   safeZone?: string;
@@ -349,45 +365,6 @@ export function groupFormatsBySize(formats: MediaFormatItem[]): GroupedFormatEnt
     formats,
     (fmt) => `${fmt.width}|${fmt.height}|${fmt.unit}|${fmt.unit === "mm" ? fmt.bleedMm : 0}`
   ).sort((a, b) =>
-    (a.earliestDeadlineIso || "9999-12-31").localeCompare(b.earliestDeadlineIso || "9999-12-31")
-  );
-}
-
-/**
- * One creative set per publisher: "Kreativ 1 - 1x1", "- 4x5" and "- 9x16"
- * are the same artwork at three ratios, so they belong on one row. Only names
- * that repeat across different sizes collapse, so "Ramp (X)" keeps its own
- * row rather than merging with "Rollup (Y)".
- */
-const CREATIVE_TAG = /\s+[-\u2013\u2014]\s+[^|]{1,60}$/;
-
-function creativeKey(fmt: MediaFormatItem): string {
-  const name = fmt.formatName.trim();
-  const base = name.replace(CREATIVE_TAG, "").trim() || name;
-  return `${fmt.publisher.toLowerCase().trim()}|${base.toLowerCase()}`;
-}
-
-export function groupFormatsByCreative(formats: MediaFormatItem[]): GroupedFormatEntry[] {
-  const byKey = new Map<string, MediaFormatItem[]>();
-  for (const fmt of formats) {
-    const key = creativeKey(fmt);
-    const bucket = byKey.get(key);
-    if (bucket) bucket.push(fmt);
-    else byKey.set(key, [fmt]);
-  }
-
-  // A set only collapses when its members differ, otherwise a single row
-  // would fold an identical repeat into a group that teaches nothing.
-  const collapsible = new Set<string>();
-  for (const [key, items] of byKey) {
-    const sizes = new Set(items.map((i) => `${i.width}|${i.height}|${i.unit}`));
-    if (items.length > 1 && sizes.size > 1) collapsible.add(key);
-  }
-
-  return groupFormats(formats, (fmt) => {
-    const key = creativeKey(fmt);
-    return collapsible.has(key) ? key : `__single__:${fmt.id}`;
-  }).sort((a, b) =>
     (a.earliestDeadlineIso || "9999-12-31").localeCompare(b.earliestDeadlineIso || "9999-12-31")
   );
 }

@@ -71,8 +71,6 @@ const AMBIGUOUS_FINANCIAL_HEADER_TOKENS = [
   "totalt",
   "summa",
   "sum",
-  "ordernummer",
-  "order id",
   "po",
   "avtal",
   "deal",
@@ -154,6 +152,19 @@ const SAFE_HEADER_TOKENS = [
   "product",
   "beskrivning",
   "description",
+  "bokningsnummer",
+  "bokningsnr",
+  "booking",
+  "ordernummer",
+  "ordernr",
+  "order id",
+  "delivery code",
+  "leveranskod",
+  "kampanjperiod",
+  "period",
+  "materialleverans",
+  "korrektur",
+  "proof",
 ];
 
 const CURRENCY_VALUE_REGEX =
@@ -165,6 +176,8 @@ const INLINE_CURRENCY_REGEX =
   /(?:\b\d[\d\s.,]*\s*(?:(?:kr|sek|eur|gbp|usd|nok|dkk)\b|:-)|[€£$]\s*\d[\d\s.,]*)/gi;
 const INLINE_DISCOUNT_REGEX = /\b\d{1,2}(?:[.,]\d+)?\s*%\s*(?:rabatt|discount)\b/gi;
 const EMAIL_REGEX = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
+const MATERIAL_DELIVERY_EMAIL_PREFIX =
+  /^(?:material|annons|annonsmaterial|traffic|adops|produktion|repro|tryck|leverans|delivery|specs?|booking|bokning|order|print|media)@/i;
 const INTL_MOBILE_PHONE_REGEX = /(?:\+(?:46|44|45|47|49)|\b0046|\b07\d)[-\s\d]{7,14}\b/g;
 const NORDIC_LANDLINE_REGEX = /(^|[\s(,;:])(0[1-9]\d{0,2}[-\s]\d{2,3}[-\s\d]{3,8})\b/g;
 
@@ -245,7 +258,19 @@ function scrubCellText(text: string): { value: string; redacted: boolean } {
 
   replaceWithFlag(INLINE_CURRENCY_REGEX, "[COST REDACTED]");
   replaceWithFlag(INLINE_DISCOUNT_REGEX, "[DISCOUNT REDACTED]");
-  replaceWithFlag(EMAIL_REGEX, "[CONTACT REDACTED]");
+
+  EMAIL_REGEX.lastIndex = 0;
+  if (EMAIL_REGEX.test(next)) {
+    EMAIL_REGEX.lastIndex = 0;
+    next = next.replace(EMAIL_REGEX, (match) => {
+      if (MATERIAL_DELIVERY_EMAIL_PREFIX.test(match)) {
+        return match;
+      }
+      redacted = true;
+      return "[CONTACT REDACTED]";
+    });
+  }
+
   replaceWithFlag(INTL_MOBILE_PHONE_REGEX, "[PHONE REDACTED]");
   replaceWithFlag(INLINE_CREDENTIAL_REGEX, "[CREDENTIALS REDACTED]");
 
@@ -312,13 +337,12 @@ function sanitizeMatrix(
     return out;
   });
 
-  // Detect actual header row(s) first — never scan data or summary rows as headers
-  const scanLimit = Math.min(25, textMatrix.length);
-  let headerRowIdx = -1;
-  let bestHeaderMatches = 0;
+  // Detect actual header row(s) across the entire sheet so stacked sub-tables
+  // beyond row 25 cannot sneak budget/price columns past the sanitizer.
   const minMatchesRequired = maxCols <= 2 ? 1 : 2;
+  const headerBlocks: number[][] = [];
 
-  for (let r = 0; r < scanLimit; r++) {
+  for (let r = 0; r < textMatrix.length; r++) {
     const row = textMatrix[r];
     const nonEmptyCells = row.filter((cell) => cell.length > 0);
     if (nonEmptyCells.length === 0) continue;
@@ -336,125 +360,166 @@ function sanitizeMatrix(
     }
 
     let matchCount = 0;
+    let hasDataLikeValue = false;
     for (const cell of row) {
-      if (cell.length > 0 && cell.length <= 48 && (isSafeHeader(cell) || isFinancialHeader(cell))) {
+      if (!cell) continue;
+      if (/\d+\s*[x×*]\s*\d+/i.test(cell) || /^\d{4}-\d{2}-\d{2}/.test(cell)) {
+        hasDataLikeValue = true;
+        break;
+      }
+      if (cell.length <= 48 && (isSafeHeader(cell) || isFinancialHeader(cell))) {
         matchCount++;
       }
     }
 
-    if (matchCount >= minMatchesRequired && matchCount > bestHeaderMatches) {
-      bestHeaderMatches = matchCount;
-      headerRowIdx = r;
+    if (hasDataLikeValue || matchCount < minMatchesRequired) continue;
+
+    const prevBlock = headerBlocks[headerBlocks.length - 1];
+    if (prevBlock && prevBlock.length === 1 && prevBlock[0] === r - 1) {
+      prevBlock.push(r);
+    } else {
+      headerBlocks.push([r]);
     }
   }
 
-  const headerRowIndices: number[] = [];
-  if (headerRowIdx >= 0) {
-    headerRowIndices.push(headerRowIdx);
-    const nextIdx = headerRowIdx + 1;
-    if (nextIdx < textMatrix.length) {
-      const nextRow = textMatrix[nextIdx];
-      let nextMatchCount = 0;
-      let hasDataLikeValue = false;
-      for (const cell of nextRow) {
+  interface TableSegment {
+    headerRows: number[];
+    dataStart: number;
+    dataEnd: number; // exclusive
+    strippedCols: Set<number>;
+    ganttCols: Set<number>;
+    labels: Map<number, string>;
+  }
+
+  const segments: TableSegment[] = [];
+  if (headerBlocks.length === 0) {
+    segments.push({
+      headerRows: [],
+      dataStart: 0,
+      dataEnd: textMatrix.length,
+      strippedCols: new Set<number>(),
+      ganttCols: new Set<number>(),
+      labels: new Map<number, string>(),
+    });
+  } else {
+    for (let b = 0; b < headerBlocks.length; b++) {
+      const hRows = headerBlocks[b];
+      const lastHeaderRow = hRows[hRows.length - 1];
+      const nextHeaderStart =
+        b + 1 < headerBlocks.length ? headerBlocks[b + 1][0] : textMatrix.length;
+      segments.push({
+        headerRows: hRows,
+        dataStart: lastHeaderRow + 1,
+        dataEnd: nextHeaderStart,
+        strippedCols: new Set<number>(),
+        ganttCols: new Set<number>(),
+        labels: new Map<number, string>(),
+      });
+    }
+  }
+
+  const columnLabels = new Map<number, string>();
+  const rowToSegment = new Map<number, TableSegment>();
+
+  for (const seg of segments) {
+    const segStart = seg.headerRows.length > 0 ? seg.headerRows[0] : seg.dataStart;
+    for (let r = segStart; r < seg.dataEnd; r++) {
+      rowToSegment.set(r, seg);
+    }
+
+    for (let c = 0; c < maxCols; c++) {
+      let flaggedByHeader = false;
+      let colHasSafeHeader = false;
+      let isWeeklyGanttHeader = false;
+      let headerLabel = "";
+
+      for (const r of seg.headerRows) {
+        const cell = textMatrix[r][c];
         if (!cell) continue;
-        if (/\d+\s*[x×*]\s*\d+/i.test(cell) || /^\d{4}-\d{2}-\d{2}/.test(cell)) {
-          hasDataLikeValue = true;
+        if (!headerLabel && cell.length <= 48) {
+          headerLabel = cell;
+        }
+        if (isSafeHeader(cell)) {
+          colHasSafeHeader = true;
+        }
+        if (WEEKLY_GANTT_HEADER_REGEX.test(cell.trim())) {
+          isWeeklyGanttHeader = true;
+        }
+        if (isFinancialHeader(cell)) {
+          flaggedByHeader = true;
+          headerLabel = cell;
           break;
         }
-        if (cell.length <= 48 && (isSafeHeader(cell) || isFinancialHeader(cell))) {
-          nextMatchCount++;
+      }
+
+      if (flaggedByHeader) {
+        seg.strippedCols.add(c);
+        const label = headerLabel || `Column ${c + 1}`;
+        seg.labels.set(c, label);
+        columnLabels.set(c, label);
+        continue;
+      }
+
+      let nonEmptyCount = 0;
+      let currencyLikeCount = 0;
+      let formattedFinancialCount = 0;
+      let ganttMarkCount = 0;
+
+      for (let r = seg.dataStart; r < seg.dataEnd; r++) {
+        const rowFirstNonEmpty = textMatrix[r].find((v) => v.length > 0) || "";
+        if (!rowFirstNonEmpty || FINANCIAL_SUMMARY_ROW_PREFIX.test(rowFirstNonEmpty)) continue;
+
+        const cell = textMatrix[r][c];
+        const isFlaggedFmt = Boolean(financialFlagMatrix?.[r]?.[c]);
+        if (!cell && !isFlaggedFmt) continue;
+
+        nonEmptyCount++;
+        if (isFlaggedFmt) {
+          formattedFinancialCount++;
+        } else if (CURRENCY_VALUE_REGEX.test(cell)) {
+          currencyLikeCount++;
+        }
+
+        if (isWeeklyGanttHeader && WEEKLY_GANTT_MARK_REGEX.test(cell)) {
+          ganttMarkCount++;
         }
       }
-      if (!hasDataLikeValue && nextMatchCount >= 2) {
-        headerRowIndices.push(nextIdx);
+
+      if (nonEmptyCount >= 1 && formattedFinancialCount / nonEmptyCount >= 0.5) {
+        seg.strippedCols.add(c);
+        const label = headerLabel || `Column ${c + 1} (currency/discount)`;
+        seg.labels.set(c, label);
+        columnLabels.set(c, label);
+        continue;
+      }
+
+      if (!colHasSafeHeader && nonEmptyCount >= 2 && currencyLikeCount / nonEmptyCount >= 0.5) {
+        seg.strippedCols.add(c);
+        const label = headerLabel || `Column ${c + 1} (currency/discount)`;
+        seg.labels.set(c, label);
+        columnLabels.set(c, label);
+        continue;
+      }
+
+      if (
+        isWeeklyGanttHeader &&
+        !colHasSafeHeader &&
+        (nonEmptyCount === 0 || ganttMarkCount / nonEmptyCount >= 0.85)
+      ) {
+        seg.ganttCols.add(c);
       }
     }
   }
 
-  const lastHeaderRow =
-    headerRowIndices.length > 0 ? headerRowIndices[headerRowIndices.length - 1] : -1;
-
+  // Columns flagged in every segment can be removed from the table completely.
+  // Columns flagged only in a subset of stacked sub-tables are blanked out per-row in those segments.
   const strippedColIndices = new Set<number>();
   const droppedGanttColIndices = new Set<number>();
-  const columnLabels = new Map<number, string>();
-
   for (let c = 0; c < maxCols; c++) {
-    let flaggedByHeader = false;
-    let colHasSafeHeader = false;
-    let isWeeklyGanttHeader = false;
-    let headerLabel = "";
-
-    for (const r of headerRowIndices) {
-      const cell = textMatrix[r][c];
-      if (!cell) continue;
-      if (!headerLabel && cell.length <= 48) {
-        headerLabel = cell;
-      }
-      if (isSafeHeader(cell)) {
-        colHasSafeHeader = true;
-      }
-      if (WEEKLY_GANTT_HEADER_REGEX.test(cell.trim())) {
-        isWeeklyGanttHeader = true;
-      }
-      if (isFinancialHeader(cell)) {
-        flaggedByHeader = true;
-        headerLabel = cell;
-        break;
-      }
-    }
-
-    if (flaggedByHeader) {
+    if (segments.every((seg) => seg.strippedCols.has(c))) {
       strippedColIndices.add(c);
-      columnLabels.set(c, headerLabel || `Column ${c + 1}`);
-      continue;
     }
-
-    // Check value-based financial formatting / currency values even if header looked safe or generic
-    let nonEmptyCount = 0;
-    let currencyLikeCount = 0;
-    let formattedFinancialCount = 0;
-    let ganttMarkCount = 0;
-
-    for (let r = lastHeaderRow + 1; r < textMatrix.length; r++) {
-      const rowFirstNonEmpty = textMatrix[r].find((v) => v.length > 0) || "";
-      if (!rowFirstNonEmpty || FINANCIAL_SUMMARY_ROW_PREFIX.test(rowFirstNonEmpty)) continue;
-
-      const cell = textMatrix[r][c];
-      const isFlaggedFmt = Boolean(financialFlagMatrix?.[r]?.[c]);
-      if (!cell && !isFlaggedFmt) continue;
-
-      nonEmptyCount++;
-      if (isFlaggedFmt) {
-        formattedFinancialCount++;
-      } else if (CURRENCY_VALUE_REGEX.test(cell)) {
-        currencyLikeCount++;
-      }
-
-      if (isWeeklyGanttHeader && WEEKLY_GANTT_MARK_REGEX.test(cell)) {
-        ganttMarkCount++;
-      }
-    }
-
-    // Formatted Excel currency/discount cells override ambiguous/missing headers
-    if (nonEmptyCount >= 1 && formattedFinancialCount / nonEmptyCount >= 0.5) {
-      strippedColIndices.add(c);
-      columnLabels.set(c, headerLabel || `Column ${c + 1} (currency/discount)`);
-      continue;
-    }
-
-    if (!colHasSafeHeader && nonEmptyCount >= 2 && currencyLikeCount / nonEmptyCount >= 0.5) {
-      strippedColIndices.add(c);
-      columnLabels.set(c, headerLabel || `Column ${c + 1} (currency/discount)`);
-      continue;
-    }
-
-    // Strip weekly Gantt checkbox columns (e.g., W1..W52) so wide plans stay clean
-    if (
-      isWeeklyGanttHeader &&
-      !colHasSafeHeader &&
-      (nonEmptyCount === 0 || ganttMarkCount / nonEmptyCount >= 0.85)
-    ) {
+    if (segments.every((seg) => seg.ganttCols.has(c))) {
       droppedGanttColIndices.add(c);
     }
   }
@@ -478,10 +543,19 @@ function sanitizeMatrix(
   const keptRowNumbers: number[] = [];
   for (let r = 0; r < textMatrix.length; r++) {
     const row = textMatrix[r];
+    const seg = rowToSegment.get(r);
+    const segLastHeader =
+      seg && seg.headerRows.length > 0 ? seg.headerRows[seg.headerRows.length - 1] : -1;
     const rawFirstNonEmpty = row.find((cell) => cell.length > 0) || "";
     const projected = keptColIndices.map((c) => {
+      if (seg && (seg.strippedCols.has(c) || seg.ganttCols.has(c))) {
+        if (seg.strippedCols.has(c) && row[c] && r > segLastHeader) {
+          report.redactedCellsCount++;
+        }
+        return "";
+      }
       // Redact isolated formatted-currency cells even in mixed/unusual columns
-      if (financialFlagMatrix?.[r]?.[c] && r > lastHeaderRow) {
+      if (financialFlagMatrix?.[r]?.[c] && r > segLastHeader) {
         report.redactedCellsCount++;
         return "[COST REDACTED]";
       }

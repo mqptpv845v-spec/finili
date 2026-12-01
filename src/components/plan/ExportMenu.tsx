@@ -5,18 +5,26 @@ import { ChevronDown } from "lucide-react";
 
 interface ExportMenuProps {
   idmlCount: number;
+  digitalCount: number;
   datedCount: number;
   onDownloadIdml: () => void;
+  onDownloadDigitalZip: () => void;
   onPrintSummary: () => void;
+  onCopyBrief?: () => void;
+  briefCopied?: boolean;
   onDownloadCsv: () => void;
   onDownloadIcs: () => void;
 }
 
 export function ExportMenu({
   idmlCount,
+  digitalCount,
   datedCount,
   onDownloadIdml,
+  onDownloadDigitalZip,
   onPrintSummary,
+  onCopyBrief,
+  briefCopied = false,
   onDownloadCsv,
   onDownloadIcs,
 }: ExportMenuProps) {
@@ -50,10 +58,20 @@ export function ExportMenu({
   const items = [
     idmlCount > 0 && {
       label: "InDesign templates",
-      detail: `${idmlCount} .idml`,
+      detail: `${idmlCount} unique .idml`,
       action: onDownloadIdml,
     },
+    digitalCount > 0 && {
+      label: "Digital artboards",
+      detail: `${digitalCount} unique .svg`,
+      action: onDownloadDigitalZip,
+    },
     { label: "Plan summary", detail: "PDF", action: onPrintSummary },
+    onCopyBrief && {
+      label: briefCopied ? "Brief copied" : "Campaign brief",
+      detail: "Copy text",
+      action: onCopyBrief,
+    },
     { label: "Spreadsheet", detail: "CSV", action: onDownloadCsv },
     datedCount > 0 && { label: "Deadlines", detail: "Calendar", action: onDownloadIcs },
   ].filter((item): item is { label: string; detail: string; action: () => void } => Boolean(item));
@@ -68,7 +86,7 @@ export function ExportMenu({
         onClick={() => setOpen((value) => !value)}
         className="btn-morph px-4 py-2 bg-white border border-black/20 hover:border-black text-[#191A1C] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
       >
-        <span>Export</span>
+        <span>{briefCopied ? "Brief copied" : "Export"}</span>
         <ChevronDown className={`w-3.5 h-3.5 ${open ? "rotate-180" : ""}`} />
       </button>
 

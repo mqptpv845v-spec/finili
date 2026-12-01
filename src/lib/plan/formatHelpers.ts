@@ -1,11 +1,45 @@
 import {
   MediaFormatItem,
+  ProductionStatus,
   computeAspectRatio,
   formatDimensionsLabel,
 } from "@/types/mediaPlan";
 
+export const PRODUCTION_STATUS_ORDER: readonly ProductionStatus[] = [
+  "todo",
+  "in_progress",
+  "ready",
+  "delivered",
+] as const;
+
+export const PRODUCTION_STATUS_META: Record<
+  ProductionStatus,
+  { label: string; pillClass: string }
+> = {
+  todo: {
+    label: "To do",
+    pillClass: "bg-black/[0.04] text-[#191A1C]/65 border border-black/10",
+  },
+  in_progress: {
+    label: "In progress",
+    pillClass: "bg-[#FFFFA8]/70 text-[#4A4232] border border-[#7C705A]/35",
+  },
+  ready: {
+    label: "Ready",
+    pillClass: "bg-[#84CCEF]/35 text-[#173537] border border-[#173537]/25",
+  },
+  delivered: {
+    label: "Delivered",
+    pillClass: "bg-[#A7F3CF]/50 text-[#0E3B2A] border border-[#149B63]/35",
+  },
+};
+
+export function nextProductionStatus(current?: ProductionStatus): ProductionStatus {
+  const idx = PRODUCTION_STATUS_ORDER.indexOf(current || "todo");
+  return PRODUCTION_STATUS_ORDER[(idx + 1) % PRODUCTION_STATUS_ORDER.length];
+}
+
 const MM_TO_PT = 72 / 25.4;
-const PX_PER_MM_AT_300 = 300 / 25.4;
 
 /**
  * Digital formats are specified as a ratio (9:16, 1:1, 16:9) because the pixel
@@ -87,14 +121,10 @@ export function formatProductionMm(format: MediaFormatItem): {
   fullWidth: number;
   fullHeight: number;
 } | null {
-  if (!(format.width > 0) || !(format.height > 0)) return null;
-  let trimWidth = format.width;
-  let trimHeight = format.height;
-  if (format.unit === "px") {
-    trimWidth = format.width / PX_PER_MM_AT_300;
-    trimHeight = format.height / PX_PER_MM_AT_300;
-  }
-  const bleed = format.unit === "mm" ? Math.max(0, format.bleedMm || 0) : 0;
+  if (format.unit !== "mm" || !(format.width > 0) || !(format.height > 0)) return null;
+  const trimWidth = format.width;
+  const trimHeight = format.height;
+  const bleed = Math.max(0, format.bleedMm || 0);
   const trimWidthMm = Math.round(trimWidth * 10) / 10;
   const trimHeightMm = Math.round(trimHeight * 10) / 10;
   return {
@@ -152,16 +182,23 @@ function ptPrecise(mm: number): string {
 }
 
 export interface IdmlTemplateSpec {
-  /** Trim (document) width/height in mm — the page size in InDesign. */
+  /** Full-scale trim (print) width/height in mm. */
   widthMm: number;
   heightMm: number;
-  /** Bleed added on every edge. Zero means the template has no bleed box. */
+  /** Full-scale bleed added on every edge. Zero means no bleed box. */
   bleedMm: number;
-  /** Where the locked safe-area guide sits, in from each trim edge. */
+  /** Full-scale safe-area guide inset from each trim edge. */
   safeMm: number;
+  /** Scale denominator written into the InDesign file (1 = 1:1, 10 = 1:10, 100 = 1:100). */
+  scaleDenominator: 1 | 10 | 100;
+  /** Scaled document page dimensions actually written into the .idml (always <= InDesign 5486.4 mm max). */
+  docWidthMm: number;
+  docHeightMm: number;
+  docBleedMm: number;
+  docSafeMm: number;
   /** True when margins fall back to the Finali default rather than the plan. */
   safeIsDefault: boolean;
-  /** mm → pt strings exactly as written into the .idml. */
+  /** mm → pt strings (scaled for InDesign document) as written into the .idml. */
   widthPt: string;
   heightPt: string;
   bleedPt: string;
@@ -170,9 +207,14 @@ export interface IdmlTemplateSpec {
   guideColor: "FinaliGuide";
 }
 
+function roundMm2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 /**
  * The geometry {@link buildIdmlBytes} will actually write for this format.
- * Computed with the same clamps so the shown values can never drift from the file.
+ * Computed with the same clamps and 1:10 large-format scaling so the shown
+ * values can never drift from the file or exceed InDesign's 5486.4 mm limit.
  */
 export function idmlTemplateSpec(format: MediaFormatItem): IdmlTemplateSpec | null {
   if (format.unit !== "mm" || !(format.width > 0) || !(format.height > 0)) return null;
@@ -182,20 +224,33 @@ export function idmlTemplateSpec(format: MediaFormatItem): IdmlTemplateSpec | nu
   const bleedMm = Math.max(0, format.bleedMm || 0);
   const isOoh = format.sectionCategory === "Out of Home (OOH)";
   const rawSafe = format.safeMarginMm ?? (isOoh ? 15 : 5);
-  const safeMm = Math.round(
-    Math.max(0, Math.min(rawSafe, Math.min(widthMm, heightMm) * 0.25)) * 10
-  ) / 10;
+  const safeMm =
+    Math.round(Math.max(0, Math.min(rawSafe, Math.min(widthMm, heightMm) * 0.25)) * 10) / 10;
+
+  const maxSide = Math.max(widthMm, heightMm);
+  const scaleDenominator: 1 | 10 | 100 =
+    maxSide > 54000 ? 100 : maxSide > 2000 ? 10 : 1;
+
+  const docWidthMm = roundMm2(widthMm / scaleDenominator);
+  const docHeightMm = roundMm2(heightMm / scaleDenominator);
+  const docBleedMm = roundMm2(bleedMm / scaleDenominator);
+  const docSafeMm = roundMm2(safeMm / scaleDenominator);
 
   return {
     widthMm: Math.round(widthMm * 10) / 10,
     heightMm: Math.round(heightMm * 10) / 10,
     bleedMm: Math.round(bleedMm * 10) / 10,
     safeMm,
+    scaleDenominator,
+    docWidthMm,
+    docHeightMm,
+    docBleedMm,
+    docSafeMm,
     safeIsDefault: format.safeMarginMm === undefined || format.safeMarginMm === null,
-    widthPt: ptPrecise(widthMm),
-    heightPt: ptPrecise(heightMm),
-    bleedPt: ptPrecise(bleedMm),
-    safePt: ptPrecise(safeMm),
+    widthPt: ptPrecise(docWidthMm),
+    heightPt: ptPrecise(docHeightMm),
+    bleedPt: ptPrecise(docBleedMm),
+    safePt: ptPrecise(docSafeMm),
     guideColor: "FinaliGuide",
   };
 }
@@ -205,7 +260,8 @@ export function idmlTemplateSummary(format: MediaFormatItem): string | null {
   const spec = idmlTemplateSpec(format);
   if (!spec) return null;
   const bleed = spec.bleedMm > 0 ? `+ ${spec.bleedMm} mm bleed` : "no bleed";
-  return `${spec.widthMm} × ${spec.heightMm} mm · ${bleed}`;
+  const scale = spec.scaleDenominator > 1 ? ` · 1:${spec.scaleDenominator}` : "";
+  return `${spec.widthMm} × ${spec.heightMm} mm · ${bleed}${scale}`;
 }
 
 /** Text for the clipboard: exactly what the designer finds inside the .idml. */
@@ -216,13 +272,21 @@ export function idmlTemplateClipboardText(
   const spec = idmlTemplateSpec(format);
   if (!spec) return null;
   const name = [meta?.clientName, format.publisher, format.formatName].filter(Boolean).join(" · ");
-  return [
+  const lines = [
     `${name} — InDesign template`,
     `Page (trim): ${spec.widthMm} × ${spec.heightMm} mm (${spec.widthPt} × ${spec.heightPt} pt)`,
+  ];
+  if (spec.scaleDenominator > 1) {
+    lines.push(
+      `Scale: 1:${spec.scaleDenominator} (InDesign document ${spec.docWidthMm} × ${spec.docHeightMm} mm · keep images ≥ 1000–1500 ppi at 1:${spec.scaleDenominator})`
+    );
+  }
+  lines.push(
     spec.bleedMm > 0
       ? `Bleed: ${spec.bleedMm} mm on all edges (document ${Math.round((spec.widthMm + spec.bleedMm * 2) * 10) / 10} × ${Math.round((spec.heightMm + spec.bleedMm * 2) * 10) / 10} mm with bleed)`
       : "Bleed: none",
     `Safe area: ${spec.safeMm} mm margin, locked guide on layer "Finali Spec Guide"`,
-    `Specs: ${format.fileType}${format.colorProfile ? ` · ${format.colorProfile}` : ""} · deadline ${format.deadline}`,
-  ].join("\n");
+    `Specs: ${format.fileType}${format.colorProfile ? ` · ${format.colorProfile}` : ""} · deadline ${format.deadline}`
+  );
+  return lines.join("\n");
 }

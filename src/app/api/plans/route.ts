@@ -1,9 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { MediaPlanDocument } from "@/types/mediaPlan";
 import { createSharedPlan } from "@/lib/plan/planStore";
+import { createSlidingWindowRateLimiter, getClientIp } from "@/lib/api/rateLimit";
+
+const checkCreatePlanRateLimit = createSlidingWindowRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  maxRequests: 30,
+});
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getClientIp(req);
+    if (!checkCreatePlanRateLimit(ip)) {
+      return NextResponse.json(
+        { error: "Too many shared plans created from this IP. Please wait a few minutes and try again." },
+        { status: 429 }
+      );
+    }
     const rawText = await req.text();
     if (!rawText || rawText.length > 512_000) {
       return NextResponse.json(

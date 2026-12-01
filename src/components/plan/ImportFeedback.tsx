@@ -7,9 +7,10 @@ import { MediaPlanDocument } from "@/types/mediaPlan";
 interface ImportFeedbackProps {
   plan: MediaPlanDocument;
   onDismiss: () => void;
+  onInspectSanitized?: () => void;
 }
 
-export function ImportFeedback({ plan, onDismiss }: ImportFeedbackProps) {
+export function ImportFeedback({ plan, onDismiss, onInspectSanitized }: ImportFeedbackProps) {
   const [dismissed, setDismissed] = useState(false);
   const report = plan.parseReport;
   if (!report || dismissed) return null;
@@ -20,8 +21,9 @@ export function ImportFeedback({ plan, onDismiss }: ImportFeedbackProps) {
   const redactedCells = privacy?.redactedCellsCount ?? 0;
   const notices = (report.notices ?? []).filter((notice) => notice.trim().length > 0);
   const removedSomething = strippedColumns.length > 0 || droppedRows > 0 || redactedCells > 0;
+  const isLocalOnly = report.parseMethod === "local";
 
-  if (!removedSomething && notices.length === 0) return null;
+  if (!removedSomething && notices.length === 0 && !isLocalOnly && !onInspectSanitized) return null;
 
   const handleDismiss = () => {
     setDismissed(true);
@@ -52,9 +54,28 @@ export function ImportFeedback({ plan, onDismiss }: ImportFeedbackProps) {
             Skipped {droppedRows} budget {droppedRows === 1 ? "row" : "rows"}.
           </p>
         )}
+        {isLocalOnly && (
+          <p>
+            <strong className="font-semibold text-[#191A1C]">
+              Parsed locally in your browser
+            </strong>{" "}
+            — no data was sent to AI.
+          </p>
+        )}
         {notices.map((notice) => (
           <p key={notice}>{notice}</p>
         ))}
+        {onInspectSanitized && privacy && (
+          <p>
+            <button
+              type="button"
+              onClick={onInspectSanitized}
+              className="text-[12px] font-semibold text-[#173537] hover:underline underline-offset-2 cursor-pointer"
+            >
+              Inspect sanitized data →
+            </button>
+          </p>
+        )}
       </div>
       <button
         type="button"

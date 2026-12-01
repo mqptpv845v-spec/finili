@@ -36,7 +36,12 @@ type ColumnRole =
   | "safeZone"
   | "fileType"
   | "specsUrl"
-  | "notes";
+  | "notes"
+  | "bookingNumber"
+  | "deliveryCode"
+  | "campaignPeriod"
+  | "proofDeadline"
+  | "deliveryDestination";
 
 const COLUMN_ALIASES: Record<ColumnRole, string[]> = {
   dimensions: [
@@ -164,7 +169,6 @@ const COLUMN_ALIASES: Record<ColumnRole, string[]> = {
     "inlamning",
     "due",
     "due date",
-    "delivery",
     "delivery date",
     "datum",
     "date",
@@ -224,6 +228,57 @@ const COLUMN_ALIASES: Record<ColumnRole, string[]> = {
     "info",
     "övrigt",
     "spec notes",
+  ],
+  bookingNumber: [
+    "bokningsnummer",
+    "bokningsnr",
+    "booking number",
+    "booking no",
+    "booking id",
+    "booking",
+    "ordernummer",
+    "ordernr",
+    "order id",
+    "ref",
+    "referens",
+  ],
+  deliveryCode: [
+    "delivery code",
+    "leveranskod",
+    "adtoox",
+    "materialkod",
+    "ad id",
+    "delivery id",
+  ],
+  campaignPeriod: [
+    "kampanjperiod",
+    "period",
+    "införingsdag",
+    "inforingsdag",
+    "införandedatum",
+    "live",
+    "run dates",
+    "flight",
+    "kampanjvecka",
+  ],
+  proofDeadline: [
+    "korrektur",
+    "korrektur / first proof",
+    "first proof",
+    "skissdeadline",
+    "skiss",
+    "proof",
+  ],
+  deliveryDestination: [
+    "materialleverans",
+    "leverans till",
+    "leveranssätt",
+    "leveranssatt",
+    "leveransadress",
+    "upload",
+    "portal",
+    "skickas till",
+    "delivery",
   ],
 };
 
@@ -394,6 +449,18 @@ function isImplicitCmPosterPair(w: number, h: number): boolean {
   );
 }
 
+function aspectRatioPairToPixels(w: number, h: number): { width: number; height: number } | null {
+  if (w === 1 && h === 1) return { width: 1080, height: 1080 };
+  if (w === 4 && h === 5) return { width: 1080, height: 1350 };
+  if (w === 9 && h === 16) return { width: 1080, height: 1920 };
+  if (w === 16 && h === 9) return { width: 1920, height: 1080 };
+  if (w === 4 && h === 3) return { width: 1440, height: 1080 };
+  if (w === 3 && h === 4) return { width: 1080, height: 1440 };
+  if (w === 2 && h === 3) return { width: 1000, height: 1500 };
+  if (Math.abs(w - 1.91) < 0.02 && h === 1) return { width: 1200, height: 628 };
+  return null;
+}
+
 export function parseDimensionValue(
   raw: string,
   unitHint?: string,
@@ -447,6 +514,13 @@ export function parseDimensionValue(
         return { width: Math.round(w * 25.4), height: Math.round(h * 25.4), unit: "mm" };
       }
 
+      if (!unitToken && (!effectiveRawUnit || effectiveRawUnit === "px")) {
+        const ratioPx = aspectRatioPairToPixels(w, h);
+        if (ratioPx) {
+          return { width: ratioPx.width, height: ratioPx.height, unit: "px" };
+        }
+      }
+
       const unit = inferUnit(unitToken || unitHint, w, h, `${str} ${contextHint}`);
       return {
         width: Math.round(w * 10) / 10,
@@ -464,7 +538,7 @@ export function parseDimensionValue(
     }
   }
 
-  const ratioMatch = lower.match(/\b(9:16|16:9|4:5|1:1|2:3)\b/);
+  const ratioMatch = lower.match(/\b(9:16|16:9|4:5|1:1|2:3|1\.91:1)\b/);
   if (ratioMatch) {
     const r = ratioMatch[1];
     if (r === "9:16") return { width: 1080, height: 1920, unit: "px" };
@@ -472,6 +546,7 @@ export function parseDimensionValue(
     if (r === "4:5") return { width: 1080, height: 1350, unit: "px" };
     if (r === "1:1") return { width: 1080, height: 1080, unit: "px" };
     if (r === "2:3") return { width: 1000, height: 1500, unit: "px" };
+    if (r === "1.91:1") return { width: 1200, height: 628, unit: "px" };
   }
 
   return null;
@@ -509,6 +584,18 @@ function isoWeekToMondayIso(weekNum: number, defaultYear?: number): string | und
   const m = String(monday.getUTCMonth() + 1).padStart(2, "0");
   const d = String(monday.getUTCDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
+}
+
+function cleanOptionalProdField(raw: string): string | undefined {
+  const t = raw.trim();
+  if (!t || /^(?:n\/?a|null|none|-+|–|—)$/i.test(t)) return undefined;
+  return t;
+}
+
+function extractDeadlineTime(raw: string): string | undefined {
+  const match = raw.match(/(?:kl\.?\s*)?(\d{1,2}[:.]\d{2})\b/i);
+  if (!match) return undefined;
+  return match[1].replace(".", ":");
 }
 
 export function parseDeadlineValue(
@@ -658,6 +745,71 @@ interface DetectedHeader {
   heightUnitHint?: RawUnitHint;
 }
 
+interface ScoredHeaderRow {
+  columnMap: Partial<Record<ColumnRole, number>>;
+  detectedLabels: Record<string, string>;
+  widthUnitHint?: RawUnitHint;
+  heightUnitHint?: RawUnitHint;
+  score: number;
+  exactMatches: number;
+}
+
+function isExactHeaderAlias(headerText: string, role: ColumnRole): boolean {
+  const normHeader = normalizeHeader(headerText);
+  return COLUMN_ALIASES[role].some((a) => normHeader === a);
+}
+
+function scoreHeaderRow(row: string[]): ScoredHeaderRow {
+  const columnMap: Partial<Record<ColumnRole, number>> = {};
+  const detectedLabels: Record<string, string> = {};
+  let widthUnitHint: RawUnitHint | undefined;
+  let heightUnitHint: RawUnitHint | undefined;
+  let score = 0;
+  let exactMatches = 0;
+
+  for (let c = 0; c < row.length; c++) {
+    const cellStr = cleanCell(row[c]);
+    if (!cellStr) continue;
+    const role = matchHeaderRole(cellStr);
+    if (role && columnMap[role] === undefined) {
+      columnMap[role] = c;
+      detectedLabels[role] = cellStr;
+      score += role === "dimensions" || role === "formatName" || role === "publisher" ? 2 : 1.5;
+      if (isExactHeaderAlias(cellStr, role)) {
+        exactMatches++;
+      }
+
+      if (role === "width") widthUnitHint = extractRawUnitHintFromText(cellStr);
+      if (role === "height") heightUnitHint = extractRawUnitHintFromText(cellStr);
+    }
+  }
+
+  return {
+    columnMap,
+    detectedLabels,
+    widthUnitHint,
+    heightUnitHint,
+    score,
+    exactMatches,
+  };
+}
+
+function detectRepeatedHeaderRow(cells: string[]): ScoredHeaderRow | null {
+  for (const raw of cells) {
+    const c = cleanCell(raw);
+    if (!c) continue;
+    if (/https?:\/\//i.test(c)) return null;
+    if (/\d{2,5}\s*[x×*]\s*\d{2,5}/i.test(c)) return null;
+    if (/\d{4}-\d{2}-\d{2}/.test(c)) return null;
+  }
+
+  const scored = scoreHeaderRow(cells);
+  if (Object.keys(scored.columnMap).length >= 2 && scored.exactMatches >= 2) {
+    return scored;
+  }
+  return null;
+}
+
 function detectHeader(matrix: string[][]): DetectedHeader | null {
   let best: DetectedHeader | null = null;
   let bestScore = 0;
@@ -667,48 +819,29 @@ function detectHeader(matrix: string[][]): DetectedHeader | null {
     const row = matrix[r];
     if (!Array.isArray(row)) continue;
 
-    const columnMap: Partial<Record<ColumnRole, number>> = {};
-    const detectedLabels: Record<string, string> = {};
-    let widthUnitHint: RawUnitHint | undefined;
-    let heightUnitHint: RawUnitHint | undefined;
-    let score = 0;
-
-    for (let c = 0; c < row.length; c++) {
-      const cellStr = cleanCell(row[c]);
-      if (!cellStr) continue;
-      const role = matchHeaderRole(cellStr);
-      if (role && columnMap[role] === undefined) {
-        columnMap[role] = c;
-        detectedLabels[role] = cellStr;
-        score += role === "dimensions" || role === "formatName" || role === "publisher" ? 2 : 1.5;
-
-        if (role === "width") widthUnitHint = extractRawUnitHintFromText(cellStr);
-        if (role === "height") heightUnitHint = extractRawUnitHintFromText(cellStr);
-      }
-    }
-
-    const mappedCount = Object.keys(columnMap).length;
-    if (mappedCount >= 2 && score > bestScore) {
-      bestScore = score;
+    const scored = scoreHeaderRow(row);
+    const mappedCount = Object.keys(scored.columnMap).length;
+    if (mappedCount >= 2 && scored.score > bestScore) {
+      bestScore = scored.score;
       best = {
         headerRowIndex: r,
-        columnMap,
-        detectedLabels,
-        widthUnitHint,
-        heightUnitHint,
+        columnMap: scored.columnMap,
+        detectedLabels: scored.detectedLabels,
+        widthUnitHint: scored.widthUnitHint,
+        heightUnitHint: scored.heightUnitHint,
       };
     } else if (
       mappedCount === 1 &&
-      (columnMap.dimensions !== undefined || columnMap.formatName !== undefined) &&
-      score > bestScore
+      (scored.columnMap.dimensions !== undefined || scored.columnMap.formatName !== undefined) &&
+      scored.score > bestScore
     ) {
-      bestScore = score;
+      bestScore = scored.score;
       best = {
         headerRowIndex: r,
-        columnMap,
-        detectedLabels,
-        widthUnitHint,
-        heightUnitHint,
+        columnMap: scored.columnMap,
+        detectedLabels: scored.detectedLabels,
+        widthUnitHint: scored.widthUnitHint,
+        heightUnitHint: scored.heightUnitHint,
       };
     }
   }
@@ -854,20 +987,27 @@ function prettifySourceName(fileName: string): { clientName: string; campaignNam
   return { clientName: base, campaignName: "Media Plan" };
 }
 
+const COPY_ONLY_SHEET_REGEX =
+  /\b(?:social\s*copy|ad\s*copy|copywriting|copy|texter|rubriker|messaging)\b/i;
+
 function isIgnorableSheetName(name: string): boolean {
-  return /^(summary|budget|totals?|overview|översikt|oversikt|instructions|instruktioner|notes|info)$/i.test(
-    name.trim()
+  const trimmed = name.trim();
+  return (
+    /^(summary|budget|totals?|overview|översikt|oversikt|instructions|instruktioner|notes|info)$/i.test(
+      trimmed
+    ) || COPY_ONLY_SHEET_REGEX.test(trimmed)
   );
 }
 
 function isInstructionOrFootnoteRow(cells: string[]): boolean {
   const nonEmpty = cells.map((c) => c.trim()).filter((c) => c.length > 0);
   if (nonEmpty.length === 0) return true;
-  if (nonEmpty.length > 1) return false;
+  const uniqueNonEmpty = Array.from(new Set(nonEmpty));
+  if (uniqueNonEmpty.length > 1) return false;
 
-  const text = nonEmpty[0];
+  const text = uniqueNonEmpty[0];
   if (
-    /^(?:för\s+tryck|för\s+leverans|observera\b|obs[:!\s]|kom\s+ihåg|kampanjperiod\b|materialdeadline\s*:|materialdag\s*:|användarnamn\b|anvandarnamn\b|lösenord\b|losenord\b|password\b|username\b|inloggning\b|notera\b|vänligen\b|please\s+note\b|note\s*:)/i.test(
+    /^(?:för\s+tryck|för\s+leverans|för\s+fackpress|observera\b|obs[:!\s]|kom\s+ihåg|kampanjperiod\b|materialdeadline\s*:|materialdag\s*:|användarnamn\b|anvandarnamn\b|lösenord\b|losenord\b|password\b|username\b|inloggning\b|notera\b|vänligen\b|please\s+note\b|note\s*:|tekniska\s+instruktioner|kontaktperson\b|om\s+ni\s+har\s+fler|\[contact\s+redacted\]|\[phone\s+redacted\])/i.test(
       text
     )
   ) {
@@ -945,7 +1085,10 @@ function parseSanitizedSheet(
 
   const dominantYear = detectDominantYear(matrix, fileName);
   const meta = extractMetadataFromMatrix(matrix, headerInfo.headerRowIndex);
-  const { columnMap, headerRowIndex, widthUnitHint, heightUnitHint } = headerInfo;
+  const { headerRowIndex } = headerInfo;
+  let activeColumnMap = headerInfo.columnMap;
+  let activeWidthUnitHint = headerInfo.widthUnitHint;
+  let activeHeightUnitHint = headerInfo.heightUnitHint;
 
   const formats: MediaFormatItem[] = [];
   let enrichedCount = 0;
@@ -980,8 +1123,29 @@ function parseSanitizedSheet(
       continue;
     }
 
+    const repeatedHeader = detectRepeatedHeaderRow(cells);
+    if (repeatedHeader) {
+      activeColumnMap = repeatedHeader.columnMap;
+      activeWidthUnitHint = repeatedHeader.widthUnitHint;
+      activeHeightUnitHint = repeatedHeader.heightUnitHint;
+
+      const mappedCols = new Set(Object.values(repeatedHeader.columnMap));
+      const leadingLabel = cells.find((c, idx) => {
+        const cleaned = cleanCell(c);
+        return cleaned.length > 0 && !mappedCols.has(idx) && !parseDimensionValue(cleaned);
+      });
+      if (leadingLabel) {
+        const cleanedLabel = cleanCell(leadingLabel);
+        lastPublisher = cleanedLabel;
+        activeSectionHint = cleanedLabel;
+      } else {
+        lastPublisher = "";
+      }
+      continue;
+    }
+
     const getCol = (role: ColumnRole): string => {
-      const idx = columnMap[role];
+      const idx = activeColumnMap[role];
       return idx !== undefined ? cells[idx] || "" : "";
     };
 
@@ -999,6 +1163,11 @@ function parseSanitizedSheet(
     const rawSpecsUrl = getCol("specsUrl");
     const rawNotes = getCol("notes");
     const rawDeadline = getCol("deadline");
+    const rawBookingNumber = getCol("bookingNumber");
+    const rawDeliveryCode = getCol("deliveryCode");
+    const rawCampaignPeriod = getCol("campaignPeriod");
+    const rawProofDeadline = getCol("proofDeadline");
+    const rawDeliveryDestination = getCol("deliveryDestination");
 
     if (!rawPublisher && !rawFormatName && !rawDimensions && !rawWidth && !rawDeadline) {
       lastPublisher = "";
@@ -1013,14 +1182,14 @@ function parseSanitizedSheet(
     const contextHint = `${sheet.name} ${rawChannel} ${publisherSeed} ${rawFormatName} ${rawFileType} ${rawSpecsUrl} ${rawNotes}`;
 
     let parsedDims = rawDimensions
-      ? parseDimensionValue(rawDimensions, rawUnit || widthUnitHint, contextHint)
+      ? parseDimensionValue(rawDimensions, rawUnit || activeWidthUnitHint, contextHint)
       : null;
 
     if (!parsedDims && rawWidth && rawHeight) {
       let w = parseNumberToken(rawWidth);
       let h = parseNumberToken(rawHeight);
       if (w && h) {
-        const uHint = rawUnit || widthUnitHint || heightUnitHint;
+        const uHint = rawUnit || activeWidthUnitHint || activeHeightUnitHint;
         const rawUnitHint = extractRawUnitHintFromText(uHint || "");
         if (rawUnitHint === "cm") {
           w = Math.round(w * 10);
@@ -1042,12 +1211,12 @@ function parseSanitizedSheet(
     }
 
     if (!parsedDims && rawFormatName) {
-      parsedDims = parseDimensionValue(rawFormatName, rawUnit || widthUnitHint, contextHint);
+      parsedDims = parseDimensionValue(rawFormatName, rawUnit || activeWidthUnitHint, contextHint);
     }
 
     if (!parsedDims) {
       for (let colIdx = 0; colIdx < cells.length; colIdx++) {
-        if (colIdx === columnMap.deadline) {
+        if (colIdx === activeColumnMap.deadline) {
           continue;
         }
         const cell = cells[colIdx];
@@ -1074,6 +1243,18 @@ function parseSanitizedSheet(
       height: parsedDims?.height,
       unit: parsedDims?.unit,
     });
+
+    if (
+      !parsedDims &&
+      !spec &&
+      !rawDeadline &&
+      !rawSpecsUrl &&
+      rawFormatName &&
+      isExactHeaderAlias(rawFormatName, "formatName")
+    ) {
+      lastPublisher = rawPublisher || lastPublisher;
+      continue;
+    }
 
     if (!parsedDims && !spec && !rawFormatName) {
       continue;
@@ -1166,6 +1347,7 @@ function parseSanitizedSheet(
 
     const { label: deadline, iso: deadlineIso, precision: deadlinePrecision } =
       parseDeadlineValue(rawDeadline, dominantYear);
+    const deadlineTime = extractDeadlineTime(rawDeadline);
     const isPackage =
       !isAudio && width === 0 && height === 0 && isMultiSurfacePackageSpec(spec);
     const { widthRatio, heightRatio, ratioLabel } = isAudio
@@ -1209,6 +1391,12 @@ function parseSanitizedSheet(
       specsLabel,
       specsUrl,
       notes: effectiveNotes,
+      bookingNumber: cleanOptionalProdField(rawBookingNumber),
+      deliveryCode: cleanOptionalProdField(rawDeliveryCode),
+      campaignPeriod: cleanOptionalProdField(rawCampaignPeriod),
+      deadlineTime,
+      proofDeadline: cleanOptionalProdField(rawProofDeadline),
+      deliveryDestination: cleanOptionalProdField(rawDeliveryDestination),
       sourceSheet: sheet.name,
       sourceRow: r + 1,
       matchedSpecId: spec?.id,

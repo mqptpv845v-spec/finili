@@ -303,7 +303,7 @@ export function PlanCalendarView({ formats, onSelectFormat }: PlanCalendarViewPr
         <div className="w-full bg-[#FAFAFA] border border-black/[0.08] p-4 flex flex-col gap-2.5">
           <div className="flex items-center gap-2 text-[11px] font-bold text-[#191A1C]">
             <CalendarIcon className="w-3.5 h-3.5" />
-            <span>Unscheduled or week-based ({unscheduledFormats.length})</span>
+            <span>No deadline set ({unscheduledFormats.length})</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {unscheduledFormats.map((fmt) => (

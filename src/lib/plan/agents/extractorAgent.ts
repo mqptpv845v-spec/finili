@@ -33,6 +33,12 @@ interface RawExtractorResponse {
     fileType?: string;
     specsUrl?: string;
     notes?: string;
+    bookingNumber?: string;
+    deliveryCode?: string;
+    campaignPeriod?: string;
+    deadlineTime?: string;
+    proofDeadline?: string;
+    deliveryDestination?: string;
     sourceRow?: number;
     confidence?: number;
   }>;
@@ -88,6 +94,12 @@ const EXTRACTOR_SCHEMA: JsonSchemaNode = {
           fileType: { type: "STRING" },
           specsUrl: { type: "STRING" },
           notes: { type: "STRING" },
+          bookingNumber: { type: "STRING" },
+          deliveryCode: { type: "STRING" },
+          campaignPeriod: { type: "STRING" },
+          deadlineTime: { type: "STRING" },
+          proofDeadline: { type: "STRING" },
+          deliveryDestination: { type: "STRING" },
           sourceRow: { type: "INTEGER" },
           confidence: { type: "NUMBER" },
         },
@@ -134,7 +146,14 @@ Extraction & Normalization Rules:
 7. DEADLINES & URLs:
    - Normalize deadlines to YYYY-MM-DD in "deadlineIso" (anchor year-less dates like "17/9" or "2 sep" using dominantYear). Provide concise English "deadlineLabel" (e.g. "17 Sep" or "TBD").
    - Extract any https:// link belonging to THIS row's deliverable into "specsUrl" and keep additional delivery info cleanly in "notes". IGNORE unrelated reference URLs sitting in a right-hand legend column if that URL belongs to a completely different platform/publisher than this row!
-8. Set "confidence" from 0.0 to 1.0 reflecting how clear and unambiguous the row data is.`;
+8. PRODUCTION REFERENCES (extract when present; omit if "N/A", "-", or absent):
+   - "bookingNumber": booking/order number (e.g. "SB025802", "1000019", "DN-RB-881").
+   - "deliveryCode": Adtoox/delivery code (e.g. "BSY15SPX5Q4BLK7T").
+   - "campaignPeriod": live run period or publish date distinct from material deadline (e.g. "V 39-40", "Fre 17 sep").
+   - "deadlineTime": clock time on the deadline if stated (e.g. "08:00" from "7 sep kl 08:00").
+   - "proofDeadline": proof/sketch deadline if stated.
+   - "deliveryDestination": upload portal or delivery email/instructions from a delivery column.
+9. Set "confidence" from 0.0 to 1.0 reflecting how clear and unambiguous the row data is.`;
 
 function sliceSheetRowsForBlock(
   payload: SanitizedWorkbookPayload,
@@ -195,6 +214,12 @@ async function runWithConcurrency<T, R>(
   return results;
 }
 
+const cleanRefField = (val?: string): string | undefined => {
+  const t = val?.trim();
+  if (!t || /^(?:n\/?a|null|none|-+|–|—)$/i.test(t)) return undefined;
+  return t;
+};
+
 export async function runExtractorAgent(params: {
   payload: SanitizedWorkbookPayload;
   blocks: SheetBlock[];
@@ -235,6 +260,8 @@ export async function runExtractorAgent(params: {
       tier: "standard",
       temperature: 0.05,
       timeoutMs: 45_000,
+      thinkingBudget: 0,
+      attemptTimeoutMs: 18_000,
     });
 
     usedProvider = res.provider;
@@ -300,6 +327,12 @@ export async function runExtractorAgent(params: {
           fileType: d.fileType?.trim() || undefined,
           specsUrl: d.specsUrl?.trim() || undefined,
           notes: d.notes?.trim() || undefined,
+          bookingNumber: cleanRefField(d.bookingNumber),
+          deliveryCode: cleanRefField(d.deliveryCode),
+          campaignPeriod: cleanRefField(d.campaignPeriod),
+          deadlineTime: cleanRefField(d.deadlineTime),
+          proofDeadline: cleanRefField(d.proofDeadline),
+          deliveryDestination: cleanRefField(d.deliveryDestination),
           sourceSheet: block.sheetName,
           sourceRow:
             typeof d.sourceRow === "number" && Number.isFinite(d.sourceRow)

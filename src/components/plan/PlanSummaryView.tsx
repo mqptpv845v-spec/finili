@@ -13,6 +13,7 @@ import {
   GroupedFormatEntry,
   MediaFormatItem,
   MediaPlanDocument,
+  groupFormatsBySize,
   groupIdenticalFormats,
 } from "@/types/mediaPlan";
 import { CATEGORY_SECTIONS, getTagBadgeStyle } from "@/lib/plan/categoryStyles";
@@ -60,6 +61,38 @@ function SummaryStat({
 }
 
 function ProductionCell({ format }: { format: MediaFormatItem }) {
+  if (format.categoryTag === "Audio") {
+    return (
+      <span className="text-[12px] font-medium">
+        {format.durationSec ? `Audio (${format.durationSec}s)` : "Audio deliverable"}
+      </span>
+    );
+  }
+
+  if (format.unit === "px") {
+    if (!(format.width > 0) || !(format.height > 0)) {
+      return (
+        <span className="inline-flex items-center gap-1 text-[10.5px] font-bold text-[#7C705A] bg-[#FFFFA8] px-1.5 py-0.5">
+          <AlertTriangle className="w-3 h-3" />
+          Size missing
+        </span>
+      );
+    }
+    const meta = [
+      format.ratioLabel !== "TBD" ? format.ratioLabel : "",
+      format.durationSec ? `${format.durationSec}s` : "",
+      format.maxFileSizeMb ? `max ${format.maxFileSizeMb} MB` : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return (
+      <div className="flex flex-col gap-0.5 leading-tight">
+        <span className="text-[12px] font-medium tabular-nums">{format.dimensions}</span>
+        {meta && <span className="text-[10.5px] text-[#191A1C]/55">{meta}</span>}
+      </div>
+    );
+  }
+
   const prod = formatProductionMm(format);
   if (!prod) {
     return (
@@ -67,17 +100,6 @@ function ProductionCell({ format }: { format: MediaFormatItem }) {
         <AlertTriangle className="w-3 h-3" />
         Size missing
       </span>
-    );
-  }
-
-  if (format.unit === "px") {
-    return (
-      <div className="flex flex-col gap-0.5 leading-tight">
-        <span className="text-[12px] font-medium tabular-nums">{format.dimensions}</span>
-        <span className="text-[10.5px] text-[#191A1C]/55">
-          {prod.trimWidth} × {prod.trimHeight} mm on screen
-        </span>
-      </div>
     );
   }
 
@@ -100,7 +122,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
   const grouped = useMemo(() => groupIdenticalFormats(plan.formats), [plan.formats]);
   const idmlTemplates = useMemo(
     () =>
-      grouped
+      groupFormatsBySize(plan.formats.filter(isIdmlEligible))
         .map((entry) => ({
           format: entry.master,
           spec: idmlTemplateSpec(entry.master),
@@ -110,7 +132,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
           (row): row is { format: typeof row.format; spec: NonNullable<typeof row.spec>; count: number } =>
             Boolean(row.spec)
         ),
-    [grouped]
+    [plan.formats]
   );
   const sections = useMemo(
     () =>
@@ -140,12 +162,12 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
       channels: sections.length,
       ready: plan.formats.length - attention,
       attention,
-      idmlEligible: plan.formats.filter(isIdmlEligible).length,
+      idmlEligible: idmlTemplates.length,
       firstDeadline: dated[0] ? formatDeadlineLabel(dated[0]) : "—",
       lastDeadline: dated[dated.length - 1] ? formatDeadlineLabel(dated[dated.length - 1]) : "—",
       notes: plan.deliveryNotes?.length ?? 0,
     };
-  }, [plan.formats, plan.deliveryNotes, grouped.length, sections.length]);
+  }, [plan.formats, plan.deliveryNotes, grouped.length, sections.length, idmlTemplates.length]);
 
   const handlePrint = () => {
     if (typeof window === "undefined") return;
@@ -379,6 +401,11 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
                               )}
                             </div>
                             <p className="text-[11.5px] text-[#191A1C]/65 mt-0.5">{f.publisher}</p>
+                            {(f.bookingNumber || f.deliveryCode) && (
+                              <p className="text-[10.5px] text-[#191A1C]/55 mt-0.5 tabular-nums">
+                                {[f.bookingNumber, f.deliveryCode].filter(Boolean).join(" · ")}
+                              </p>
+                            )}
                             {f.safeZone && (
                               <p className="text-[10.5px] text-[#191A1C]/55 mt-0.5 leading-snug">
                                 Safe zone: {f.safeZone}
@@ -463,9 +490,10 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
             <thead>
               <tr className="bg-black/[0.03] text-[10px] uppercase tracking-wider text-[#191A1C]/55">
                 <th className="px-4 py-1.5 font-bold">Format</th>
-                <th className="px-3 py-1.5 font-bold">Page</th>
+                <th className="px-3 py-1.5 font-bold">Page (full)</th>
                 <th className="px-3 py-1.5 font-bold">With bleed</th>
                 <th className="px-3 py-1.5 font-bold">Safe area</th>
+                <th className="px-3 py-1.5 font-bold">Scale</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/[0.06]">
@@ -486,6 +514,11 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
                   </td>
                   <td className="px-3 py-1.5 text-[11.5px] tabular-nums whitespace-nowrap">
                     {spec.safeMm} mm
+                  </td>
+                  <td className="px-3 py-1.5 text-[11.5px] tabular-nums whitespace-nowrap">
+                    {spec.scaleDenominator > 1
+                      ? `1:${spec.scaleDenominator} (${spec.docWidthMm} × ${spec.docHeightMm} mm)`
+                      : "1:1"}
                   </td>
                 </tr>
               ))}

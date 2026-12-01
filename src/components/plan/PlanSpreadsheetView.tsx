@@ -2,24 +2,36 @@
 
 import React, { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { GroupedFormatEntry, MediaFormatItem } from "@/types/mediaPlan";
+import { GroupedFormatEntry, MediaFormatItem, ProductionStatus } from "@/types/mediaPlan";
 import { CATEGORY_GROUPS, getSectionStyle } from "@/lib/plan/categoryStyles";
-import { isIdmlEligible } from "@/lib/plan/idmlGenerator";
-import { formatNeedsAttention, showsAspectRatio } from "@/lib/plan/formatHelpers";
+import { isDigitalArtboardEligible, isIdmlEligible } from "@/lib/plan/idmlGenerator";
+import {
+  PRODUCTION_STATUS_META,
+  PRODUCTION_STATUS_ORDER,
+  formatDeadlineLabel,
+  formatNeedsAttention,
+  showsAspectRatio,
+} from "@/lib/plan/formatHelpers";
 import { FormatThumbnail } from "@/components/plan/FormatThumbnail";
 
-export type PlanListMode = "all" | "unique" | "creatives";
+export type PlanListMode = "all" | "unique";
 
 type SortField = "deadline" | "formatName" | "publisher" | "size";
 
 interface PlanSpreadsheetViewProps {
   formats: MediaFormatItem[];
   sizeGroups: GroupedFormatEntry[];
-  creativeGroups: GroupedFormatEntry[];
   mode: PlanListMode;
   canEdit: boolean;
   onSelectFormat: (formatId: string) => void;
   onDownloadTemplate: (format: MediaFormatItem) => void;
+  onDownloadDigital: (format: MediaFormatItem) => void;
+  onCycleStatus?: (formatId: string) => void;
+  onBulkUpdate?: (
+    ids: string[],
+    patch: { deadlineIso?: string; deadline?: string; status?: ProductionStatus }
+  ) => void;
+  onBulkDelete?: (ids: string[]) => void;
   onAddFormat?: () => void;
 }
 
@@ -93,27 +105,42 @@ function CategoryMarker({ format }: { format: MediaFormatItem }) {
   );
 }
 
-function DeadlineCell({ label }: { label?: string }) {
+function DeadlineCell({ label, time }: { label?: string; time?: string }) {
   if (!label || label === "TBD") return <span className="text-[#191A1C]/35">TBD</span>;
-  return <span className="whitespace-nowrap">{label}</span>;
+  return (
+    <span className="whitespace-nowrap">
+      {label}
+      {time ? <span className="text-[#191A1C]/45"> {time}</span> : null}
+    </span>
+  );
 }
 
 export function PlanSpreadsheetView({
   formats,
   sizeGroups,
-  creativeGroups,
   mode,
   canEdit,
   onSelectFormat,
   onDownloadTemplate,
+  onDownloadDigital,
+  onCycleStatus,
+  onBulkUpdate,
+  onBulkDelete,
   onAddFormat,
 }: PlanSpreadsheetViewProps) {
   const [sortField, setSortField] = useState<SortField>("deadline");
   const [sortAsc, setSortAsc] = useState(true);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [downloadedId, setDownloadedId] = useState<string | null>(null);
-  // Creative sets open on demand: the row is the set, the variants are details.
-  const [openSets, setOpenSets] = useState<Set<string>>(() => new Set());
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [bulkDateIso, setBulkDateIso] = useState("");
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+
+  const visibleIdSet = useMemo(() => new Set(formats.map((f) => f.id)), [formats]);
+  const activeSelectedIds = useMemo(
+    () => Array.from(selectedIds).filter((id) => visibleIdSet.has(id)),
+    [selectedIds, visibleIdSet]
+  );
 
   const showSourceRow = formats.some((f) => typeof f.sourceRow === "number");
 
@@ -134,7 +161,13 @@ export function PlanSpreadsheetView({
         NO_DATE
       );
       const count = allRows.length;
-      return { group, sections: sections.filter((entry) => entry.rows.length > 0), count, order, firstDeadline };
+      return {
+        group,
+        sections: sections.filter((entry) => entry.rows.length > 0),
+        count,
+        order,
+        firstDeadline,
+      };
     })
       .filter((entry) => entry.count > 0)
       .sort((a, b) => a.firstDeadline.localeCompare(b.firstDeadline) || a.order - b.order);
@@ -158,8 +191,8 @@ export function PlanSpreadsheetView({
     });
   };
 
-  const toggleSet = (id: string) => {
-    setOpenSets((prev) => {
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -167,9 +200,27 @@ export function PlanSpreadsheetView({
     });
   };
 
+  const allSelected =
+    formats.length > 0 && activeSelectedIds.length === formats.length;
+
+  const toggleSelectAll = () => {
+    if (allSelected) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(formats.map((f) => f.id)));
+    }
+  };
+
   const downloadTemplate = (event: React.MouseEvent, format: MediaFormatItem) => {
     event.stopPropagation();
     onDownloadTemplate(format);
+    setDownloadedId(format.id);
+    window.setTimeout(() => setDownloadedId((id) => (id === format.id ? null : id)), 2000);
+  };
+
+  const downloadDigital = (event: React.MouseEvent, format: MediaFormatItem) => {
+    event.stopPropagation();
+    onDownloadDigital(format);
     setDownloadedId(format.id);
     window.setTimeout(() => setDownloadedId((id) => (id === format.id ? null : id)), 2000);
   };
@@ -189,17 +240,57 @@ export function PlanSpreadsheetView({
     className: rowClass(format, ROW_BASE),
   });
 
-  const templateCell = (format: MediaFormatItem) =>
-    isIdmlEligible(format) ? (
-      <button
-        type="button"
-        onClick={(event) => downloadTemplate(event, format)}
-        className="font-semibold text-[#191A1C] underline-offset-2 hover:underline cursor-pointer whitespace-nowrap"
-        title="Download the blank InDesign template (.idml)"
-      >
-        {downloadedId === format.id ? "Downloaded" : "Template"}
-      </button>
-    ) : null;
+  const templateCell = (format: MediaFormatItem) => {
+    if (isIdmlEligible(format)) {
+      return (
+        <button
+          type="button"
+          onClick={(event) => downloadTemplate(event, format)}
+          className="font-semibold text-[#191A1C] underline-offset-2 hover:underline cursor-pointer whitespace-nowrap"
+          title="Download the blank InDesign template (.idml)"
+        >
+          {downloadedId === format.id ? "Downloaded" : "Template"}
+        </button>
+      );
+    }
+    if (isDigitalArtboardEligible(format)) {
+      return (
+        <button
+          type="button"
+          onClick={(event) => downloadDigital(event, format)}
+          className="font-semibold text-[#191A1C]/75 hover:text-[#191A1C] underline-offset-2 hover:underline cursor-pointer whitespace-nowrap"
+          title="Download SVG artboard with safe-zone guides"
+        >
+          {downloadedId === format.id ? "Downloaded" : "Artboard"}
+        </button>
+      );
+    }
+    return null;
+  };
+
+  const statusCell = (format: MediaFormatItem) => {
+    const meta = PRODUCTION_STATUS_META[format.status || "todo"];
+    if (canEdit && onCycleStatus) {
+      return (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onCycleStatus(format.id);
+          }}
+          title="Click to cycle production status"
+          className={`px-1.5 py-0.5 text-[10.5px] font-semibold cursor-pointer whitespace-nowrap hover:opacity-80 ${meta.pillClass}`}
+        >
+          {meta.label}
+        </button>
+      );
+    }
+    return (
+      <span className={`px-1.5 py-0.5 text-[10.5px] font-semibold whitespace-nowrap ${meta.pillClass}`}>
+        {meta.label}
+      </span>
+    );
+  };
 
   const sortHeader = (field: SortField, label: string, className = "") => (
     <th className={`py-2 px-3 font-medium ${className}`}>
@@ -215,14 +306,127 @@ export function PlanSpreadsheetView({
   );
 
   const cell = "py-2 px-3 align-middle";
+  const allColCount = (canEdit ? 1 : 0) + (showSourceRow ? 1 : 0) + 8;
 
   return (
     <div className="w-full flex flex-col gap-2">
+      {/* Bulk Action Bar */}
+      {mode === "all" && canEdit && activeSelectedIds.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2.5 bg-[#173537] text-white px-3.5 py-2.5 text-[12px]">
+          <span className="font-bold text-[#84CCEF] mr-1">
+            {activeSelectedIds.length} selected
+          </span>
+
+          {onBulkUpdate && (
+            <>
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="date"
+                  value={bulkDateIso}
+                  onChange={(e) => setBulkDateIso(e.target.value)}
+                  className="px-2 py-1 text-[11px] bg-white text-[#191A1C] border border-black/15"
+                  aria-label="Bulk deadline date"
+                />
+                <button
+                  type="button"
+                  disabled={!bulkDateIso}
+                  onClick={() => {
+                    if (!bulkDateIso) return;
+                    onBulkUpdate(activeSelectedIds, {
+                      deadlineIso: bulkDateIso,
+                      deadline: formatDeadlineLabel(bulkDateIso) || bulkDateIso,
+                    });
+                    setSelectedIds(new Set());
+                    setBulkDateIso("");
+                  }}
+                  className="px-2.5 py-1 bg-[#84CCEF] text-[#173537] text-[11px] font-bold disabled:opacity-40 cursor-pointer"
+                >
+                  Set deadline
+                </button>
+              </div>
+
+              <select
+                value=""
+                onChange={(e) => {
+                  const val = e.target.value as ProductionStatus;
+                  if (!val) return;
+                  onBulkUpdate(activeSelectedIds, { status: val });
+                  setSelectedIds(new Set());
+                }}
+                className="px-2 py-1 text-[11px] bg-white text-[#191A1C] border border-black/15 cursor-pointer"
+                aria-label="Set production status"
+              >
+                <option value="">Set status…</option>
+                {PRODUCTION_STATUS_ORDER.map((s) => (
+                  <option key={s} value={s}>
+                    {PRODUCTION_STATUS_META[s].label}
+                  </option>
+                ))}
+              </select>
+            </>
+          )}
+
+          {onBulkDelete &&
+            (confirmBulkDelete ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onBulkDelete(activeSelectedIds);
+                    setSelectedIds(new Set());
+                    setConfirmBulkDelete(false);
+                  }}
+                  className="px-2.5 py-1 bg-[#FFADEB] text-[#520037] text-[11px] font-bold cursor-pointer"
+                >
+                  Confirm delete ({activeSelectedIds.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setConfirmBulkDelete(false)}
+                  className="px-2 py-1 text-[11px] text-white/75 hover:text-white cursor-pointer"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmBulkDelete(true)}
+                className="px-2.5 py-1 border border-white/25 hover:border-white text-[11px] font-semibold cursor-pointer"
+              >
+                Delete
+              </button>
+            ))}
+
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedIds(new Set());
+              setConfirmBulkDelete(false);
+            }}
+            className="ml-auto text-[11px] text-white/75 hover:text-white underline cursor-pointer"
+          >
+            Clear
+          </button>
+        </div>
+      )}
+
       <div className="w-full border border-black/[0.08] overflow-x-auto">
         {mode === "all" ? (
-          <table className="w-full min-w-[760px] text-left border-collapse text-[12px] text-[#191A1C]">
+          <table className="w-full min-w-[820px] text-left border-collapse text-[12px] text-[#191A1C]">
             <thead>
               <tr className="text-[#191A1C]/55">
+                {canEdit && (
+                  <th className="py-2 pl-3 pr-1 w-8">
+                    <input
+                      type="checkbox"
+                      checked={allSelected}
+                      onChange={toggleSelectAll}
+                      aria-label="Select all formats"
+                      className="cursor-pointer accent-[#191A1C]"
+                    />
+                  </th>
+                )}
                 {showSourceRow && (
                   <th className="py-2 px-3 font-medium w-12" title="Row in the uploaded spreadsheet">
                     Row
@@ -233,8 +437,9 @@ export function PlanSpreadsheetView({
                 {sortHeader("publisher", "Publisher")}
                 {sortHeader("size", "Size", "w-44")}
                 <th className="py-2 px-3 font-medium w-16">Bleed</th>
-                {sortHeader("deadline", "Deadline", "w-24")}
-                <th className="w-28" aria-label="Template" />
+                {sortHeader("deadline", "Deadline", "w-28")}
+                <th className="py-2 px-3 font-medium w-24">Status</th>
+                <th className="w-24" aria-label="Template" />
               </tr>
             </thead>
             {groups.map(({ group, sections, count }) => {
@@ -243,7 +448,7 @@ export function PlanSpreadsheetView({
               return (
                 <tbody key={group.id}>
                   <tr className="border-t border-black/[0.08]">
-                    <td colSpan={showSourceRow ? 8 : 7} className="px-3 pt-4 pb-1.5">
+                    <td colSpan={allColCount} className="px-3 pt-4 pb-1.5">
                       <button
                         type="button"
                         onClick={() => toggleGroup(group.id)}
@@ -281,8 +486,8 @@ export function PlanSpreadsheetView({
                         {sections.length > 1 && (
                           <tr className="border-t border-black/[0.04]">
                             <td
-                              colSpan={showSourceRow ? 8 : 7}
-                              className={`pl-8 pr-3 pt-2.5 pb-1 text-[11px] font-semibold text-[#191A1C]/70`}
+                              colSpan={allColCount}
+                              className="pl-8 pr-3 pt-2.5 pb-1 text-[11px] font-semibold text-[#191A1C]/70"
                             >
                               <span className="inline-flex items-center gap-2">
                                 <span className={`w-2 h-2 rounded-full ${section.dot}`} />
@@ -302,47 +507,87 @@ export function PlanSpreadsheetView({
                             </td>
                           </tr>
                         )}
-                        {rows.map((format) => (
-                          <tr key={format.id} {...rowProps(format)}>
-                            {showSourceRow && (
-                              <td
-                                className={`${cell} text-[#191A1C]/45 tabular-nums`}
-                                title={
-                                  format.sourceRow
-                                    ? `${format.sourceSheet ? `${format.sourceSheet}, ` : ""}row ${format.sourceRow}`
-                                    : undefined
-                                }
-                              >
-                                {format.sourceRow ?? ""}
+                        {rows.map((format) => {
+                          const refLine = [format.bookingNumber, format.deliveryCode]
+                            .filter(Boolean)
+                            .join(" · ");
+                          return (
+                            <tr key={format.id} {...rowProps(format)}>
+                              {canEdit && (
+                                <td
+                                  className="py-2 pl-3 pr-1 align-middle"
+                                  onClick={(e) => e.stopPropagation()}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedIds.has(format.id)}
+                                    onChange={() => toggleSelect(format.id)}
+                                    aria-label={`Select ${format.formatName}`}
+                                    className="cursor-pointer accent-[#191A1C]"
+                                  />
+                                </td>
+                              )}
+                              {showSourceRow && (
+                                <td
+                                  className={`${cell} text-[#191A1C]/45 tabular-nums`}
+                                  title={
+                                    format.sourceRow
+                                      ? `${format.sourceSheet ? `${format.sourceSheet}, ` : ""}row ${format.sourceRow}`
+                                      : undefined
+                                  }
+                                >
+                                  {format.sourceRow ?? ""}
+                                </td>
+                              )}
+                              <td className={cell}>
+                                <div className="flex items-center gap-2">
+                                  <CategoryMarker format={format} />
+                                  <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
+                                </div>
                               </td>
-                            )}
-                            <td className={cell}>
-                              <div className="flex items-center gap-2">
-                                <CategoryMarker format={format} />
-                                <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
-                              </div>
-                            </td>
-                            <td className={`${cell} font-medium`}>{format.formatName}</td>
-                            <td className={`${cell} text-[#191A1C]/65`}>{format.publisher}</td>
-                            <td className={cell}>
-                              <SizeCell format={format} note={attentionNote(format)} />
-                            </td>
-                            <td className={`${cell} text-[#191A1C]/65 whitespace-nowrap`}>
-                              {format.unit === "mm" && hasSize(format) ? `${format.bleedMm} mm` : ""}
-                            </td>
-                            <td className={cell}>
-                              <DeadlineCell label={format.deadline} />
-                            </td>
-                            <td className={`${cell} text-right`}>{templateCell(format)}</td>
-                          </tr>
-                        ))}
+                              <td className={`${cell} font-medium`}>
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span>{format.formatName}</span>
+                                  {format.changeFlag && (
+                                    <span
+                                      className={`px-1 py-0.5 text-[9.5px] font-bold ${
+                                        format.changeFlag === "added"
+                                          ? "bg-[#84CCEF]/40 text-[#173537]"
+                                          : "bg-[#FFFFA8] text-[#4A4232]"
+                                      }`}
+                                    >
+                                      {format.changeFlag === "added" ? "New" : "Updated"}
+                                    </span>
+                                  )}
+                                </div>
+                                {refLine && (
+                                  <div className="text-[10.5px] font-normal text-[#191A1C]/50 tabular-nums">
+                                    {refLine}
+                                  </div>
+                                )}
+                              </td>
+                              <td className={`${cell} text-[#191A1C]/65`}>{format.publisher}</td>
+                              <td className={cell}>
+                                <SizeCell format={format} note={attentionNote(format)} />
+                              </td>
+                              <td className={`${cell} text-[#191A1C]/65 whitespace-nowrap`}>
+                                {format.unit === "mm" && hasSize(format) ? `${format.bleedMm} mm` : ""}
+                              </td>
+                              <td className={cell}>
+                                <DeadlineCell label={format.deadline} time={format.deadlineTime} />
+                              </td>
+                              <td className={cell}>{statusCell(format)}</td>
+                              <td className={`${cell} text-right`}>{templateCell(format)}</td>
+                            </tr>
+                          );
+                        })}
                       </React.Fragment>
                     ))}
                 </tbody>
               );
             })}
           </table>
-        ) : mode === "unique" ? (
+        ) : (
           <table className="w-full min-w-[760px] text-left border-collapse text-[12px] text-[#191A1C]">
             <thead>
               <tr className="text-[#191A1C]/55">
@@ -352,7 +597,7 @@ export function PlanSpreadsheetView({
                 <th className="py-2 px-3 font-medium">Used for</th>
                 <th className="py-2 px-3 font-medium w-16 text-right">Count</th>
                 <th className="py-2 px-3 font-medium w-28">First deadline</th>
-                <th className="w-28" aria-label="Template" />
+                <th className="w-24" aria-label="Template" />
               </tr>
             </thead>
             <tbody>
@@ -388,147 +633,6 @@ export function PlanSpreadsheetView({
                     </td>
                     <td className={`${cell} text-right`}>{templateCell(format)}</td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        ) : (
-          <table className="w-full min-w-[760px] text-left border-collapse text-[12px] text-[#191A1C]">
-            <thead>
-              <tr className="text-[#191A1C]/55">
-                <th className="w-12" aria-label="Shape" />
-                <th className="py-2 px-3 font-medium">Creative set</th>
-                <th className="py-2 px-3 font-medium w-52">Publisher</th>
-                <th className="py-2 px-3 font-medium">Sizes</th>
-                <th className="py-2 px-3 font-medium w-16 text-right">Formats</th>
-                <th className="py-2 px-3 font-medium w-24">Deadline</th>
-                <th className="w-28" aria-label="Template" />
-              </tr>
-            </thead>
-            <tbody>
-              {creativeGroups.map((entry) => {
-                const master = entry.master;
-                const isSet = entry.items.length > 1;
-                const isOpen = openSets.has(master.id);
-                const variants = Array.from(
-                  new Map(
-                    entry.items.map((item) => [
-                      `${item.width}x${item.height}${item.unit}`,
-                      item,
-                    ])
-                  ).values()
-                );
-                const flagged = entry.items.find(formatNeedsAttention);
-
-                if (!isSet) {
-                  return (
-                    <tr key={master.id} {...rowProps(master)}>
-                      <td className={cell}>
-                        <div className="flex items-center gap-2">
-                          <CategoryMarker format={master} />
-                          <FormatThumbnail format={master} boxWidth={28} boxHeight={20} />
-                        </div>
-                      </td>
-                      <td className={`${cell} font-medium`}>{master.formatName}</td>
-                      <td className={`${cell} text-[#191A1C]/65`}>{master.publisher}</td>
-                      <td className={cell}>
-                        <SizeCell format={master} note={flagged ? attentionNote(flagged) : null} />
-                      </td>
-                      <td className={`${cell} text-right tabular-nums text-[#191A1C]/45`}>1</td>
-                      <td className={cell}>
-                        <DeadlineCell label={entry.earliestDeadline} />
-                      </td>
-                      <td className={`${cell} text-right`}>{templateCell(master)}</td>
-                    </tr>
-                  );
-                }
-
-                return (
-                  <React.Fragment key={master.id}>
-                    <tr
-                      {...rowProps(master)}
-                      onClick={() => toggleSet(master.id)}
-                      onKeyDown={(event: React.KeyboardEvent) => {
-                        if (event.key === "Enter" || event.key === " ") {
-                          event.preventDefault();
-                          toggleSet(master.id);
-                        }
-                      }}
-                      className={rowClass(master, ROW_BASE)}
-                    >
-                      <td className={cell}>
-                        <div className="flex items-center gap-2">
-                          <ChevronDown
-                            className={`w-3.5 h-3.5 shrink-0 text-[#191A1C]/45 transition-transform ${
-                              isOpen ? "" : "-rotate-90"
-                            }`}
-                          />
-                          <FormatThumbnail format={master} boxWidth={22} boxHeight={16} />
-                          <CategoryMarker format={master} />
-                        </div>
-                      </td>
-                      <td className={`${cell} font-medium`}>
-                        {master.formatName.replace(/\s+[-\u2013\u2014]\s+[^|]{1,60}$/, "").trim() ||
-                          master.formatName}
-                      </td>
-                      <td className={`${cell} text-[#191A1C]/65`}>{master.publisher}</td>
-                      <td className={`${cell} text-[#191A1C]/70`}>
-                        <div className="flex flex-wrap gap-1">
-                          {variants.map((v) => (
-                            <span
-                              key={v.id}
-                              className="px-1.5 py-0.5 bg-black/[0.04] tabular-nums whitespace-nowrap"
-                            >
-                              {v.dimensions}
-                            </span>
-                          ))}
-                        </div>
-                        {flagged && (
-                          <div className="text-[#7C705A] font-medium mt-0.5 truncate">
-                            {attentionNote(flagged)}
-                          </div>
-                        )}
-                      </td>
-                      <td className={`${cell} text-right tabular-nums text-[#191A1C]/60`}>
-                        {entry.items.length}
-                      </td>
-                      <td className={cell}>
-                        <DeadlineCell label={entry.earliestDeadline} />
-                      </td>
-                      <td className={`${cell} text-right text-[#191A1C]/35`}>
-                        {isOpen ? "" : "Open set"}
-                      </td>
-                    </tr>
-
-                    {isOpen &&
-                      entry.items.map((variant) => (
-                        <tr
-                          key={variant.id}
-                          {...rowProps(variant)}
-                          className={rowClass(
-                            variant,
-                            "bg-black/[0.015] border-t border-black/[0.04] hover:bg-black/[0.04] focus:bg-black/[0.04] focus:outline-none cursor-pointer"
-                          )}
-                        >
-                          <td className={cell}>
-                            <span className="pl-[22px] flex items-center gap-2">
-                              <FormatThumbnail format={variant} boxWidth={22} boxHeight={16} />
-                              <CategoryMarker format={variant} />
-                            </span>
-                          </td>
-                          <td className={`${cell} pl-10 text-[#191A1C]/70`}>{variant.formatName}</td>
-                          <td className={`${cell} text-[#191A1C]/45`}>{variant.publisher}</td>
-                          <td className={cell}>
-                            <SizeCell format={variant} note={attentionNote(variant)} />
-                          </td>
-                          <td className={`${cell} text-right tabular-nums text-[#191A1C]/30`}>·</td>
-                          <td className={cell}>
-                            <DeadlineCell label={variant.deadline} />
-                          </td>
-                          <td className={`${cell} text-right`}>{templateCell(variant)}</td>
-                        </tr>
-                      ))}
-                  </React.Fragment>
                 );
               })}
             </tbody>

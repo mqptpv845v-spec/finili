@@ -37,18 +37,24 @@ export default function Home() {
 
         <FadeIn immediate delay={0.38} duration={0.95} y={12}>
           <div className="mt-6 sm:mt-8 flex flex-wrap items-center gap-4">
-            <a
-              href="#roadmap"
+            <Link
+              href="/plan"
               className="btn-morph bg-[#191A1C] text-white px-8 sm:px-9 py-3.5 text-body font-semibold hover:bg-black cursor-pointer"
             >
-              See what we&apos;re building
-            </a>
+              Try Finali Plan
+            </Link>
             <Link
               href="/products/plan"
               className="btn-morph border border-[#191A1C] text-[#191A1C] px-8 sm:px-9 py-3.5 text-body font-semibold hover:bg-[#191A1C]/5 cursor-pointer"
             >
               Read about Finali Plan
             </Link>
+            <a
+              href="#roadmap"
+              className="text-body font-semibold text-[#191A1C]/75 hover:text-[#191A1C] px-2 py-2 cursor-pointer"
+            >
+              See what we&apos;re building
+            </a>
           </div>
         </FadeIn>
       </section>

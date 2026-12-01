@@ -1,14 +1,36 @@
+import { createHash } from "node:crypto";
 import {
   DeliveryNote,
   MediaFormatItem,
   SanitizedWorkbookPayload,
 } from "@/types/mediaPlan";
 import { LLMProvider } from "@/lib/plan/agents/llmClient";
+import { serializeSanitizedForAI } from "@/lib/plan/privacySanitizer";
 import { runLayoutAgent } from "@/lib/plan/agents/layoutAgent";
 import { runExtractorAgent } from "@/lib/plan/agents/extractorAgent";
 import { runSpecMatcherAgent } from "@/lib/plan/agents/specMatcherAgent";
 import { runQAGuard } from "@/lib/plan/agents/qaGuard";
 import { expandGenericSoMeDeliverables } from "@/lib/plan/somePresets";
+
+const AI_CACHE_MAX_ENTRIES = 50;
+const AI_CACHE_TTL_MS = 30 * 60 * 1000;
+
+interface CachedAnalysisEntry {
+  expiresAt: number;
+  output: MultiAgentAnalysisOutput;
+}
+
+const aiAnalysisCache = new Map<string, CachedAnalysisEntry>();
+
+export function computePlanCacheKey(payload: SanitizedWorkbookPayload): string {
+  return createHash("sha256")
+    .update(serializeSanitizedForAI(payload))
+    .digest("hex");
+}
+
+export function clearPlanAnalysisCache(): void {
+  aiAnalysisCache.clear();
+}
 
 export interface AgentPipelineProgressEvent {
   stage: "layout" | "extract" | "match" | "qa";
@@ -34,6 +56,36 @@ export async function runMultiAgentPlanAnalysis(params: {
 }): Promise<MultiAgentAnalysisOutput> {
   const totalStart = Date.now();
   const { payload, onProgress } = params;
+  const cacheDisabled = process.env.FINALI_DISABLE_AI_CACHE === "1";
+  const cacheKey = computePlanCacheKey(payload);
+
+  if (!cacheDisabled) {
+    const cached = aiAnalysisCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      aiAnalysisCache.delete(cacheKey);
+      aiAnalysisCache.set(cacheKey, cached);
+      onProgress?.({
+        stage: "qa",
+        title: "Loaded cached spec check",
+        subtitle: "Using verified result",
+        progress: 94,
+      });
+      const cloned = structuredClone(cached.output);
+      return {
+        ...cloned,
+        agentTimingsMs: {
+          layout: 0,
+          extract: 0,
+          match: 0,
+          qa: 0,
+          total: Date.now() - totalStart,
+        },
+      };
+    }
+    if (cached) {
+      aiAnalysisCache.delete(cacheKey);
+    }
+  }
 
   // Agent 1: Layout & Structure
   onProgress?.({
@@ -103,7 +155,7 @@ export async function runMultiAgentPlanAnalysis(params: {
   const qaMs = Date.now() - tQa;
   console.info(`[Finali AI] Agent 4 qa: ${qaMs}ms (${formats.length} final formats)`);
 
-  return {
+  const output: MultiAgentAnalysisOutput = {
     clientName: layout.clientName,
     campaignName: layout.campaignName,
     formats,
@@ -119,4 +171,19 @@ export async function runMultiAgentPlanAnalysis(params: {
     },
     missingSpecsLogged: matched.missingSpecsLogged,
   };
+
+  if (!cacheDisabled && output.formats.length > 0) {
+    if (aiAnalysisCache.size >= AI_CACHE_MAX_ENTRIES) {
+      const oldestKey = aiAnalysisCache.keys().next().value;
+      if (oldestKey !== undefined) {
+        aiAnalysisCache.delete(oldestKey);
+      }
+    }
+    aiAnalysisCache.set(cacheKey, {
+      expiresAt: Date.now() + AI_CACHE_TTL_MS,
+      output: structuredClone(output),
+    });
+  }
+
+  return output;
 }

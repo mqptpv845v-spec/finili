@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:plan": "node scripts/verify-plan-pipeline.mjs"
   },
   "dependencies": {
     "@gsap/react": "^2.1.2",

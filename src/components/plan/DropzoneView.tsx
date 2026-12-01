@@ -63,6 +63,10 @@ interface DropzoneViewProps {
   onCancelToWorkspace?: () => void;
   savedDraftMeta?: { clientName: string; campaignName: string; count: number } | null;
   onResumeDraft?: () => void;
+  onTrySample?: () => void;
+  onDownloadSample?: () => void;
+  localOnly?: boolean;
+  onLocalOnlyChange?: (value: boolean) => void;
 }
 
 export function DropzoneView({
@@ -72,6 +76,10 @@ export function DropzoneView({
   onCancelToWorkspace,
   savedDraftMeta,
   onResumeDraft,
+  onTrySample,
+  onDownloadSample,
+  localOnly = false,
+  onLocalOnlyChange,
 }: DropzoneViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const onFileSelectedRef = useRef(onFileSelected);
@@ -250,8 +258,55 @@ export function DropzoneView({
             >
               Choose file
             </button>
+
+            {(onTrySample || onDownloadSample) && (
+              <div
+                className="flex flex-wrap items-center justify-center gap-4 text-[12.5px] text-[#191A1C]/70"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {onTrySample && (
+                  <button
+                    type="button"
+                    onClick={onTrySample}
+                    className="font-semibold text-[#191A1C] hover:underline underline-offset-4 cursor-pointer"
+                  >
+                    Try with sample campaign →
+                  </button>
+                )}
+                {onTrySample && onDownloadSample && <span aria-hidden="true">·</span>}
+                {onDownloadSample && (
+                  <button
+                    type="button"
+                    onClick={onDownloadSample}
+                    className="hover:text-[#191A1C] hover:underline underline-offset-4 cursor-pointer"
+                  >
+                    Download sample .xlsx
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </CropFrame>
+
+        {onLocalOnlyChange && (
+          <label className="w-full bg-white border border-black/10 px-4 py-3 flex items-start gap-3 text-left cursor-pointer hover:border-black/25 transition-colors">
+            <input
+              type="checkbox"
+              checked={localOnly}
+              onChange={(e) => onLocalOnlyChange(e.target.checked)}
+              className="mt-0.5 accent-[#173537] cursor-pointer"
+            />
+            <span className="flex flex-col gap-0.5">
+              <span className="text-[12.5px] font-semibold text-[#191A1C]">
+                Local-only mode (no AI — nothing leaves your browser)
+              </span>
+              <span className="text-[11.5px] text-[#191A1C]/65 leading-snug">
+                By default, budgets, prices, and personal contacts are stripped locally before AI
+                reads messy layouts. Enable Local-only for strict NDA files.
+              </span>
+            </span>
+          </label>
+        )}
       </div>
     </div>
   );

@@ -7,25 +7,26 @@
       "bauer",
       "bauer media outdoor",
       "bmo",
-      "bauermediaoutdoor"
+      "bauermediaoutdoor",
+      "clear channel",
+      "clearchannel"
     ],
     "country": "SE",
-    "formatName": "Adshel (citylight 70x100 / Eurosize)",
+    "formatName": "Adshel / Eurosize (1185×1750)",
     "formatAliases": [
       "adshel",
       "citylight",
       "eurosize",
       "1185x1750",
-      "70x100",
       "1185 x 1750"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 1185,
     "height": 1750,
     "unit": "mm",
     "bleedMm": 3,
-    "safeMarginMm": 0,
+    "safeMarginMm": 15,
     "safeZone": "Audience ±0 mm; artwork must sit inside visible 1160x1720 mm; fold lines not allowed",
     "fileType": "PDF (tryckfärdig, CMYK)",
     "colorProfile": "Coated FOGRA39 (ISO Coated v2)",
@@ -54,7 +55,7 @@
       "1020x1520"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 1020,
     "height": 1520,
     "unit": "mm",
@@ -79,22 +80,28 @@
       "bauer",
       "bauer media outdoor",
       "bmo",
-      "bauermediaoutdoor"
+      "bauermediaoutdoor",
+      "clear channel",
+      "clearchannel",
+      "bus",
+      "buss"
     ],
     "country": "SE",
     "formatName": "Adshel Move (baksida hållplats)",
     "formatAliases": [
       "adshel move",
       "1450x2144",
-      "backside"
+      "backside",
+      "adshel move bus",
+      "bussida"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 1450,
     "height": 2144,
     "unit": "mm",
     "bleedMm": 20,
-    "safeMarginMm": 0,
+    "safeMarginMm": 15,
     "safeZone": "20 mm bleed incl. crop marks; no separate safe area published",
     "fileType": "PDF/X-2:2008 (CMYK)",
     "colorProfile": "Coated FOGRA39",
@@ -124,7 +131,7 @@
       "1450x2144"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 1185,
     "height": 1750,
     "unit": "mm",
@@ -158,7 +165,7 @@
       "1725x770"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 1725,
     "height": 770,
     "unit": "mm",
@@ -192,7 +199,7 @@
       "2440x2580"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 2440,
     "height": 2580,
     "unit": "mm",
@@ -227,7 +234,7 @@
       "stor affisch"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 4202,
     "height": 2938,
     "unit": "mm",
@@ -260,7 +267,7 @@
       "billboard xl"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 4130,
     "height": 2903,
     "unit": "mm",
@@ -294,7 +301,7 @@
       "1585x3025"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 1585,
     "height": 3025,
     "unit": "mm",
@@ -328,7 +335,7 @@
       "3070x670"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 3070,
     "height": 670,
     "unit": "mm",
@@ -362,7 +369,7 @@
       "500x700"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 500,
     "height": 700,
     "unit": "mm",
@@ -396,7 +403,7 @@
       "1000x240"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 1000,
     "height": 240,
     "unit": "mm",
@@ -430,7 +437,7 @@
       "310x500"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 310,
     "height": 500,
     "unit": "mm",
@@ -465,7 +472,7 @@
       "500x700"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 500,
     "height": 700,
     "unit": "mm",
@@ -499,7 +506,7 @@
       "500x320"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 500,
     "height": 320,
     "unit": "mm",
@@ -515,43 +522,6 @@
     "verifiedAt": "2026-11",
     "source": "agent-discovered",
     "notes": "Window decal inside bus/metro. Synlig yta 500x300 mm."
-  },
-  {
-    "id": "ooh-adshel-move-bus",
-    "schemaVersion": 1,
-    "publisher": "Clear Channel / Bauer Media",
-    "publisherAliases": [
-      "bauer",
-      "clear channel",
-      "clearchannel",
-      "bus",
-      "buss"
-    ],
-    "country": "SE",
-    "formatName": "Adshel Move Bus",
-    "formatAliases": [
-      "adshel move",
-      "bus",
-      "buss",
-      "bussida",
-      "bus side",
-      "1450x2144"
-    ],
-    "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
-    "width": 1450,
-    "height": 2144,
-    "unit": "mm",
-    "bleedMm": 5,
-    "safeMarginMm": 15,
-    "safeZone": "+5 mm bleed on all edges · 15 mm text margin",
-    "fileType": "PDF/X-4 (CMYK 300 dpi)",
-    "colorProfile": "CoatedFOGRA39.icc",
-    "minDpi": 300,
-    "specsLabel": "bauermediaoutdoor.se/bus",
-    "specsUrl": "https://bauermediaoutdoor.se/specifikationer/adshel-move",
-    "verifiedAt": "2026-11",
-    "source": "curated"
   },
   {
     "id": "ooh-stortavla",
@@ -572,7 +542,7 @@
       "stortavlor"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 4000,
     "height": 2000,
     "unit": "mm",
@@ -584,48 +554,6 @@
     "minDpi": 150,
     "specsLabel": "bauermediaoutdoor.se/stortavla",
     "specsUrl": "https://bauermediaoutdoor.se/specifikationer",
-    "verifiedAt": "2026-11",
-    "source": "curated"
-  },
-  {
-    "id": "ooh-eurosize",
-    "schemaVersion": 1,
-    "publisher": "JCDecaux / Clear Channel",
-    "publisherAliases": [
-      "jcdecaux",
-      "bauer",
-      "clear channel",
-      "clearchannel",
-      "ströer",
-      "stroer",
-      "wall",
-      "citylight"
-    ],
-    "country": "EU",
-    "formatName": "Eurosize Classic",
-    "formatAliases": [
-      "eurosize",
-      "adshel",
-      "abribus",
-      "clp",
-      "city light",
-      "citylight",
-      "busskur",
-      "1185x1750"
-    ],
-    "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
-    "width": 1185,
-    "height": 1750,
-    "unit": "mm",
-    "bleedMm": 5,
-    "safeMarginMm": 15,
-    "safeZone": "Visible area: 1160 × 1720 mm · +5 mm bleed",
-    "fileType": "PDF/X-4 (CMYK 300 dpi)",
-    "colorProfile": "CoatedFOGRA39.icc",
-    "minDpi": 300,
-    "specsLabel": "jcdecaux.se/specs",
-    "specsUrl": "https://bauermediaoutdoor.se/specifikationer/adshel",
     "verifiedAt": "2026-11",
     "source": "curated"
   },
@@ -648,7 +576,7 @@
       "highway billboard"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 6096,
     "height": 3048,
     "unit": "mm",
@@ -682,7 +610,7 @@
       "464x912"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 464,
     "height": 912,
     "unit": "mm",
@@ -708,20 +636,21 @@
       "jcdecaux sverige"
     ],
     "country": "SE",
-    "formatName": "Eurosize (citylight / 70x100)",
+    "formatName": "Eurosize Classic (1185×1750)",
     "formatAliases": [
       "eurosize",
       "citylight",
       "1185x1750",
-      "70x100"
+      "abribus",
+      "busskur"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 1185,
     "height": 1750,
     "unit": "mm",
     "bleedMm": 5,
-    "safeMarginMm": 0,
+    "safeMarginMm": 15,
     "safeZone": "Inside visible 1155x1710 mm; keep advertiser marking (ANNONSÖR, v00, A) inside visible area",
     "fileType": "PDF/X (Acrobat 7 / PDF 1.6+)",
     "colorProfile": "Coated FOGRA39",
@@ -753,7 +682,7 @@
       "1200x1800"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 1200,
     "height": 1800,
     "unit": "mm",
@@ -783,16 +712,15 @@
     "formatAliases": [
       "eurosize",
       "citylight",
-      "1185x1750",
-      "70x100"
+      "1185x1750"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 1185,
     "height": 1750,
     "unit": "mm",
     "bleedMm": 0,
-    "safeMarginMm": 0,
+    "safeMarginMm": 15,
     "safeZone": "Visible 1160x1710 mm; print 100% at 150 dpi; no bleed published",
     "fileType": "print-ready PDF (CMYK)",
     "colorProfile": "ISO Coated v2 (if required)",
@@ -823,7 +751,7 @@
       "pendeltåg"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 700,
     "height": 1000,
     "unit": "mm",
@@ -858,7 +786,7 @@
       "affisch"
     ],
     "categoryTag": "OOH",
-    "sectionCategory": "Out of Home (OOH & DOOH)",
+    "sectionCategory": "Out of Home (OOH)",
     "width": 700,
     "height": 1000,
     "unit": "mm",
@@ -870,6 +798,72 @@
     "minDpi": 300,
     "specsLabel": "stockholm.se/kulturtavlor",
     "specsUrl": "https://foretag.stockholm/tillstand/reklam-och-evenemang/affischera-pa-kulturtavlor/",
+    "verifiedAt": "2026-11",
+    "source": "curated"
+  },
+  {
+    "id": "alta-media-tram-side-2350x755",
+    "schemaVersion": 1,
+    "publisher": "Alta Media",
+    "publisherAliases": [
+      "alta media",
+      "alta"
+    ],
+    "country": "SE",
+    "formatName": "Spårvagn Side Impact Liggande",
+    "formatAliases": [
+      "side impact",
+      "spårvagn",
+      "sparvagn",
+      "tvärbanan",
+      "2350x755"
+    ],
+    "categoryTag": "OOH",
+    "sectionCategory": "Out of Home (OOH)",
+    "width": 2350,
+    "height": 755,
+    "unit": "mm",
+    "bleedMm": 10,
+    "safeMarginMm": 20,
+    "safeZone": "+10 mm bleed / 20 mm safe margin",
+    "fileType": "PDF/X-4 (CMYK 150 dpi)",
+    "colorProfile": "CoatedFOGRA39.icc",
+    "minDpi": 150,
+    "specsLabel": "altamedia.se",
+    "specsUrl": "https://altamedia.se",
+    "verifiedAt": "2026-11",
+    "source": "curated"
+  },
+  {
+    "id": "alta-media-tram-side-835x2220",
+    "schemaVersion": 1,
+    "publisher": "Alta Media",
+    "publisherAliases": [
+      "alta media",
+      "alta"
+    ],
+    "country": "SE",
+    "formatName": "Spårvagn Side Impact Stående",
+    "formatAliases": [
+      "side impact",
+      "spårvagn",
+      "sparvagn",
+      "tvärbanan",
+      "835x2220"
+    ],
+    "categoryTag": "OOH",
+    "sectionCategory": "Out of Home (OOH)",
+    "width": 835,
+    "height": 2220,
+    "unit": "mm",
+    "bleedMm": 10,
+    "safeMarginMm": 20,
+    "safeZone": "+10 mm bleed / 20 mm safe margin",
+    "fileType": "PDF/X-4 (CMYK 150 dpi)",
+    "colorProfile": "CoatedFOGRA39.icc",
+    "minDpi": 150,
+    "specsLabel": "altamedia.se",
+    "specsUrl": "https://altamedia.se",
     "verifiedAt": "2026-11",
     "source": "curated"
   }

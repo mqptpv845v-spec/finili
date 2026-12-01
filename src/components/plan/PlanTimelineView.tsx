@@ -5,6 +5,11 @@ import { CalendarPlus, ChevronDown, AlertTriangle } from "lucide-react";
 import { MediaFormatItem } from "@/types/mediaPlan";
 import { CATEGORY_SECTIONS, getSectionStyle } from "@/lib/plan/categoryStyles";
 import { formatDeadlineLabel } from "@/lib/plan/formatHelpers";
+import {
+  SectionFilterBar,
+  matchesSectionFilter,
+  type SectionFilter,
+} from "@/components/plan/SectionFilterBar";
 
 interface PlanTimelineViewProps {
   formats: MediaFormatItem[];
@@ -85,13 +90,19 @@ function bucketByDeadline(formats: MediaFormatItem[]): DeadlineBucket[] {
 
 export function PlanTimelineView({ formats, onSelectFormat, onDownloadIcs }: PlanTimelineViewProps) {
   const [showUndated, setShowUndated] = useState(false);
+  const [filter, setFilter] = useState<SectionFilter>("all");
   const today = useMemo(() => todayIso(), []);
 
-  const buckets = useMemo(() => bucketByDeadline(formats), [formats]);
+  const visibleFormats = useMemo(
+    () => (filter === "all" ? formats : formats.filter((f) => matchesSectionFilter(f, filter))),
+    [formats, filter]
+  );
+
+  const buckets = useMemo(() => bucketByDeadline(visibleFormats), [visibleFormats]);
 
   const undated = useMemo(
-    () => formats.filter((f) => !f.deadlineIso || !ISO_DAY.test(f.deadlineIso)),
-    [formats]
+    () => visibleFormats.filter((f) => !f.deadlineIso || !ISO_DAY.test(f.deadlineIso)),
+    [visibleFormats]
   );
 
   const busiestCount = useMemo(
@@ -106,14 +117,14 @@ export function PlanTimelineView({ formats, onSelectFormat, onDownloadIcs }: Pla
 
   const sectionTotals = useMemo(() => {
     const totals = new Map<string, number>();
-    for (const fmt of formats) {
+    for (const fmt of visibleFormats) {
       const id = getSectionStyle(fmt.sectionCategory).id;
       totals.set(id, (totals.get(id) ?? 0) + 1);
     }
     return totals;
-  }, [formats]);
+  }, [visibleFormats]);
 
-  if (buckets.length === 0 && undated.length === 0) {
+  if (formats.length === 0) {
     return (
       <div className="w-full bg-white border border-black/[0.08] p-8 text-center">
         <p className="text-[13px] text-[#191A1C]/65">This plan has no formats yet.</p>
@@ -123,23 +134,25 @@ export function PlanTimelineView({ formats, onSelectFormat, onDownloadIcs }: Pla
 
   return (
     <div className="w-full flex flex-col gap-6">
-      {/* Control bar: the legend doubles as the section breakdown */}
+      {/* Control bar: filter chips + .ics export */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11.5px] text-[#191A1C]/75">
-          {CATEGORY_SECTIONS.map((section) => {
-            const count = sectionTotals.get(section.id) ?? 0;
-            if (count === 0) return null;
-            return (
-              <div key={section.id} className="flex items-center gap-1.5">
-                <span className={`inline-block w-2.5 h-2.5 rounded-full ${section.calendarBar}`} />
-                <span className="font-semibold text-[#191A1C]">{section.calendarLabel}</span>
-                <span className="text-[#191A1C]/50">{count}</span>
-              </div>
-            );
-          })}
-        </div>
+        <SectionFilterBar formats={formats} value={filter} onChange={setFilter} />
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-4 flex-wrap">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[11.5px] text-[#191A1C]/75">
+            {CATEGORY_SECTIONS.map((section) => {
+              const count = sectionTotals.get(section.id) ?? 0;
+              if (count === 0) return null;
+              return (
+                <div key={section.id} className="flex items-center gap-1.5">
+                  <span className={`inline-block w-2.5 h-2.5 rounded-full ${section.calendarBar}`} />
+                  <span className="font-semibold text-[#191A1C]">{section.calendarLabel}</span>
+                  <span className="text-[#191A1C]/50">{count}</span>
+                </div>
+              );
+            })}
+          </div>
+
           <button
             type="button"
             onClick={onDownloadIcs}

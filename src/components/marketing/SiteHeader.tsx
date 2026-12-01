@@ -48,12 +48,12 @@ export function SiteHeader({ activePath = "/" }: SiteHeaderProps) {
           <Link href="/#about" className="hover:opacity-60 transition-opacity hidden md:inline">
             About
           </Link>
-          <a
-            href="mailto:hello@finali.ai?subject=Finali%20Early%20Access"
+          <Link
+            href="/plan"
             className="btn-morph bg-[#191A1C] text-white px-4 sm:px-5 py-2 text-ui font-semibold hover:bg-black cursor-pointer shrink-0"
           >
-            Early Access
-          </a>
+            Try Finali Plan
+          </Link>
         </nav>
       </header>
     </CropFrame>

@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
+  ArrowRight,
   Check,
   Copy,
   Edit3,
@@ -15,6 +17,7 @@ import {
   CategoryTag,
   DimensionUnit,
   MediaFormatItem,
+  ProductionStatus,
   SectionCategory,
   computeAspectRatio,
   formatDimensionsLabel,
@@ -22,6 +25,7 @@ import {
 import {
   downloadDigitalSvgArtboard,
   downloadFormatIdml,
+  isDigitalArtboardEligible,
   isIdmlEligible,
 } from "@/lib/plan/idmlGenerator";
 import {
@@ -33,7 +37,11 @@ import {
   STANDARD_SOME_PRESETS,
   buildSoMeFormatVariantsFromTemplate,
 } from "@/lib/plan/somePresets";
-import { showsAspectRatio } from "@/lib/plan/formatHelpers";
+import {
+  PRODUCTION_STATUS_META,
+  PRODUCTION_STATUS_ORDER,
+  showsAspectRatio,
+} from "@/lib/plan/formatHelpers";
 import { IdmlTemplatePanel } from "@/components/plan/IdmlTemplatePanel";
 import { FormatContextMockup } from "@/components/plan/FormatContextMockup";
 
@@ -103,6 +111,7 @@ export function FormatDetailDrawer({
   const [canvasMode, setCanvasMode] = useState<"technical" | "context">("technical");
   const [copiedDims, setCopiedDims] = useState(false);
   const [isEditing, setIsEditing] = useState(initialEditing && canEdit);
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const [draftFormatName, setDraftFormatName] = useState(format?.formatName || "");
   const [draftPublisher, setDraftPublisher] = useState(format?.publisher || "");
@@ -117,6 +126,15 @@ export function FormatDetailDrawer({
   const [draftSafeMarginMm, setDraftSafeMarginMm] = useState(String(format?.safeMarginMm ?? 0));
   const [draftDeadline, setDraftDeadline] = useState(format?.deadline || "TBD");
   const [draftDeadlineIso, setDraftDeadlineIso] = useState(format?.deadlineIso || "");
+  const [draftDeadlineTime, setDraftDeadlineTime] = useState(format?.deadlineTime || "");
+  const [draftCampaignPeriod, setDraftCampaignPeriod] = useState(format?.campaignPeriod || "");
+  const [draftProofDeadline, setDraftProofDeadline] = useState(format?.proofDeadline || "");
+  const [draftBookingNumber, setDraftBookingNumber] = useState(format?.bookingNumber || "");
+  const [draftDeliveryCode, setDraftDeliveryCode] = useState(format?.deliveryCode || "");
+  const [draftDeliveryDestination, setDraftDeliveryDestination] = useState(
+    format?.deliveryDestination || ""
+  );
+  const [draftStatus, setDraftStatus] = useState<ProductionStatus>(format?.status || "todo");
   const [draftSafeZone, setDraftSafeZone] = useState(format?.safeZone || "");
   const [draftFileType, setDraftFileType] = useState(format?.fileType || "");
   const [draftSpecsUrl, setDraftSpecsUrl] = useState(format?.specsUrl || "");
@@ -135,10 +153,18 @@ export function FormatDetailDrawer({
     setDraftSafeMarginMm(String(format.safeMarginMm ?? 0));
     setDraftDeadline(format.deadline);
     setDraftDeadlineIso(format.deadlineIso || "");
+    setDraftDeadlineTime(format.deadlineTime || "");
+    setDraftCampaignPeriod(format.campaignPeriod || "");
+    setDraftProofDeadline(format.proofDeadline || "");
+    setDraftBookingNumber(format.bookingNumber || "");
+    setDraftDeliveryCode(format.deliveryCode || "");
+    setDraftDeliveryDestination(format.deliveryDestination || "");
+    setDraftStatus(format.status || "todo");
     setDraftSafeZone(format.safeZone);
     setDraftFileType(format.fileType);
     setDraftSpecsUrl(format.specsUrl);
     setDraftNotes(format.notes || "");
+    setConfirmDelete(false);
   };
 
   useEffect(() => {
@@ -160,7 +186,7 @@ export function FormatDetailDrawer({
   const hasDims = format.width > 0 && format.height > 0;
   const hasValidUrl = /^https?:\/\//i.test(format.specsUrl || "");
   const canDownloadIdml = isIdmlEligible(format);
-  const canDownloadSvg = format.unit === "px" && hasDims;
+  const canDownloadSvg = isDigitalArtboardEligible(format);
   const needsSizeDecision = Boolean(canEdit && format.anomaly && !format.anomaly.resolved);
   const outlineButton =
     "btn-morph px-4 py-2.5 bg-white border border-black/15 hover:border-black text-[#191A1C] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer";
@@ -248,6 +274,13 @@ export function FormatDetailDrawer({
       deadline: draftDeadline.trim() || "TBD",
       deadlineIso: draftDeadlineIso.trim() || undefined,
       deadlinePrecision: draftDeadlineIso.trim() ? "day" : "tbd",
+      deadlineTime: draftDeadlineTime.trim() || undefined,
+      campaignPeriod: draftCampaignPeriod.trim() || undefined,
+      proofDeadline: draftProofDeadline.trim() || undefined,
+      bookingNumber: draftBookingNumber.trim() || undefined,
+      deliveryCode: draftDeliveryCode.trim() || undefined,
+      deliveryDestination: draftDeliveryDestination.trim() || undefined,
+      status: draftStatus,
       safeZone: draftSafeZone.trim() || "Full canvas",
       fileType: draftFileType.trim() || format.fileType,
       specsUrl: cleanUrl,
@@ -470,16 +503,36 @@ export function FormatDetailDrawer({
               onSubmit={handleSaveEdit}
               className="bg-[#F7F7F7] border border-black/15 p-5 flex flex-col gap-4"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <h3 className="text-[14px] font-bold text-[#191A1C]">Edit format</h3>
-                <button
-                  type="button"
-                  onClick={() => onDeleteFormat(format.id)}
-                  className="text-[11px] font-bold text-[#520037] hover:underline flex items-center gap-1 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Delete</span>
-                </button>
+                {confirmDelete ? (
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-semibold text-[#520037]">Delete format?</span>
+                    <button
+                      type="button"
+                      onClick={() => onDeleteFormat(format.id)}
+                      className="px-2.5 py-1 bg-[#520037] text-[#FFADEB] text-[11px] font-bold cursor-pointer"
+                    >
+                      Delete
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(false)}
+                      className="px-2 py-1 text-[11px] font-semibold text-[#191A1C]/70 hover:text-[#191A1C] cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDelete(true)}
+                    className="text-[11px] font-bold text-[#520037] hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11.5px]">
@@ -664,6 +717,83 @@ export function FormatDetailDrawer({
                       if (formatted) setDraftDeadline(formatted);
                       else if (!nextIso) setDraftDeadline("TBD");
                     }}
+                    className="bg-white border border-black/15 px-2.5 py-1.5 text-[12px]"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-bold text-[#191A1C]/75">Deadline time</span>
+                  <input
+                    type="text"
+                    placeholder="e.g. 08:00"
+                    value={draftDeadlineTime}
+                    onChange={(e) => setDraftDeadlineTime(e.target.value)}
+                    className="bg-white border border-black/15 px-2.5 py-1.5 text-[12px]"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-bold text-[#191A1C]/75">Production status</span>
+                  <select
+                    value={draftStatus}
+                    onChange={(e) => setDraftStatus(e.target.value as ProductionStatus)}
+                    className="bg-white border border-black/15 px-2.5 py-1.5 text-[12px]"
+                  >
+                    {PRODUCTION_STATUS_ORDER.map((s) => (
+                      <option key={s} value={s}>
+                        {PRODUCTION_STATUS_META[s].label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-bold text-[#191A1C]/75">Booking / Order #</span>
+                  <input
+                    type="text"
+                    value={draftBookingNumber}
+                    onChange={(e) => setDraftBookingNumber(e.target.value)}
+                    className="bg-white border border-black/15 px-2.5 py-1.5 text-[12px]"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-bold text-[#191A1C]/75">Delivery code</span>
+                  <input
+                    type="text"
+                    value={draftDeliveryCode}
+                    onChange={(e) => setDraftDeliveryCode(e.target.value)}
+                    className="bg-white border border-black/15 px-2.5 py-1.5 text-[12px]"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-bold text-[#191A1C]/75">Campaign period</span>
+                  <input
+                    type="text"
+                    placeholder="e.g. v.39–40"
+                    value={draftCampaignPeriod}
+                    onChange={(e) => setDraftCampaignPeriod(e.target.value)}
+                    className="bg-white border border-black/15 px-2.5 py-1.5 text-[12px]"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1">
+                  <span className="font-bold text-[#191A1C]/75">Proof / sketch deadline</span>
+                  <input
+                    type="text"
+                    value={draftProofDeadline}
+                    onChange={(e) => setDraftProofDeadline(e.target.value)}
+                    className="bg-white border border-black/15 px-2.5 py-1.5 text-[12px]"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1 sm:col-span-2">
+                  <span className="font-bold text-[#191A1C]/75">Delivery destination / portal</span>
+                  <input
+                    type="text"
+                    value={draftDeliveryDestination}
+                    onChange={(e) => setDraftDeliveryDestination(e.target.value)}
                     className="bg-white border border-black/15 px-2.5 py-1.5 text-[12px]"
                   />
                 </label>
@@ -975,9 +1105,47 @@ export function FormatDetailDrawer({
                 <span className="text-[11px] text-[#191A1C]/55 block">Material deadline</span>
                 <span className="font-medium">
                   {format.deadline}
+                  {format.deadlineTime ? ` · ${format.deadlineTime}` : ""}
                   {format.deadlineIso ? ` (${format.deadlineIso})` : ""}
                 </span>
               </div>
+              <div>
+                <span className="text-[11px] text-[#191A1C]/55 block">Production status</span>
+                {canEdit ? (
+                  <select
+                    value={format.status || "todo"}
+                    onChange={(e) =>
+                      onUpdateFormat({
+                        ...format,
+                        status: e.target.value as ProductionStatus,
+                      })
+                    }
+                    className="mt-1 bg-[#F7F7F7] border border-black/15 px-2 py-1 text-[12px] font-semibold text-[#191A1C] cursor-pointer"
+                  >
+                    {PRODUCTION_STATUS_ORDER.map((s) => (
+                      <option key={s} value={s}>
+                        {PRODUCTION_STATUS_META[s].label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <span className="font-medium">
+                    {PRODUCTION_STATUS_META[format.status || "todo"].label}
+                  </span>
+                )}
+              </div>
+              {format.campaignPeriod && (
+                <div>
+                  <span className="text-[11px] text-[#191A1C]/55 block">Campaign period</span>
+                  <span>{format.campaignPeriod}</span>
+                </div>
+              )}
+              {format.proofDeadline && (
+                <div>
+                  <span className="text-[11px] text-[#191A1C]/55 block">Proof / sketch deadline</span>
+                  <span>{format.proofDeadline}</span>
+                </div>
+              )}
               <div>
                 <span className="text-[11px] text-[#191A1C]/55 block">Publisher</span>
                 <span>{format.publisher}</span>
@@ -986,6 +1154,24 @@ export function FormatDetailDrawer({
                 <span className="text-[11px] text-[#191A1C]/55 block">Channel</span>
                 <span>{format.sectionCategory}</span>
               </div>
+              {format.bookingNumber && (
+                <div>
+                  <span className="text-[11px] text-[#191A1C]/55 block">Booking / Order #</span>
+                  <span className="font-medium tabular-nums">{format.bookingNumber}</span>
+                </div>
+              )}
+              {format.deliveryCode && (
+                <div>
+                  <span className="text-[11px] text-[#191A1C]/55 block">Delivery code</span>
+                  <span className="font-medium tabular-nums">{format.deliveryCode}</span>
+                </div>
+              )}
+              {format.deliveryDestination && (
+                <div>
+                  <span className="text-[11px] text-[#191A1C]/55 block">Delivery destination</span>
+                  <span>{format.deliveryDestination}</span>
+                </div>
+              )}
               {format.notes && (
                 <div>
                   <span className="text-[11px] text-[#191A1C]/55 block">Notes</span>
@@ -1031,6 +1217,21 @@ export function FormatDetailDrawer({
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          {format.unit === "mm" && hasDims && (
+            <div className="border border-[#520037]/15 bg-[#FFADEB]/15 px-4 py-3 flex items-center justify-between gap-3 text-[12px]">
+              <span className="text-[#191A1C]/80">
+                Have a finished PDF? Validate bleed &amp; print colors against this spec.
+              </span>
+              <Link
+                href="/products/check"
+                className="inline-flex items-center gap-1 font-bold text-[#520037] hover:underline shrink-0"
+              >
+                <span>Finali Check</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
             </div>
           )}
         </div>

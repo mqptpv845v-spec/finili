@@ -223,6 +223,19 @@ export function runQAGuard(params: {
         ? raw.maxFileSizeMb
         : undefined;
 
+    const cleanField = (v?: string): string | undefined => {
+      const t = v?.trim();
+      if (!t || /^(?:n\/?a|null|none|-+|–|—)$/i.test(t)) return undefined;
+      return t;
+    };
+
+    const rawTimeMatch = `${raw.deadlineTime || ""} ${raw.deadlineLabel || ""}`.match(
+      /(?:kl\.?\s*)?(\d{1,2}[:.]\d{2})\b/i
+    );
+    const deadlineTime =
+      cleanField(raw.deadlineTime)?.replace(".", ":") ||
+      (rawTimeMatch ? rawTimeMatch[1].replace(".", ":") : undefined);
+
     results.push({
       id: `ai-fmt-${results.length + 1}`,
       publisher,
@@ -257,6 +270,12 @@ export function runQAGuard(params: {
       specMatchConfidence: raw.specMatchConfidence,
       durationSec: raw.durationSec,
       maxFileSizeMb,
+      bookingNumber: cleanField(raw.bookingNumber),
+      deliveryCode: cleanField(raw.deliveryCode),
+      campaignPeriod: cleanField(raw.campaignPeriod),
+      deadlineTime,
+      proofDeadline: cleanField(raw.proofDeadline),
+      deliveryDestination: cleanField(raw.deliveryDestination),
       parseWarning,
       anomaly: raw.anomaly,
     });

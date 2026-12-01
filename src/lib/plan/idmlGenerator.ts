@@ -1,4 +1,4 @@
-import { MediaFormatItem, MediaPlanDocument } from "@/types/mediaPlan";
+import { MediaFormatItem, MediaPlanDocument, groupFormatsBySize } from "@/types/mediaPlan";
 import { buildZip, ZipEntryInput } from "@/lib/plan/zipBuilder";
 import { idmlTemplateSpec } from "@/lib/plan/formatHelpers";
 
@@ -30,16 +30,27 @@ export function isIdmlEligible(format: MediaFormatItem): boolean {
   return format.unit === "mm" && format.width > 0 && format.height > 0;
 }
 
+export function isDigitalArtboardEligible(format: MediaFormatItem): boolean {
+  return (
+    format.unit === "px" &&
+    format.width > 0 &&
+    format.height > 0 &&
+    format.categoryTag !== "Audio"
+  );
+}
+
 export function buildIdmlFilename(
   format: MediaFormatItem,
   meta?: { clientName?: string; campaignName?: string },
   index?: number
 ): string {
+  const spec = idmlTemplateSpec(format);
+  const scaleSuffix = spec && spec.scaleDenominator > 1 ? `_1to${spec.scaleDenominator}` : "";
   const parts = [
     meta?.clientName ? slugifySegment(meta.clientName) : "",
     slugifySegment(format.publisher),
     slugifySegment(format.formatName),
-    `${Math.round(format.width)}x${Math.round(format.height)}mm`,
+    `${Math.round(format.width)}x${Math.round(format.height)}mm${scaleSuffix}`,
   ].filter(Boolean);
 
   const prefix = typeof index === "number" ? `${String(index + 1).padStart(2, "0")}_` : "";
@@ -75,11 +86,16 @@ export function buildIdmlBytes(
   const heightMm = spec?.heightMm ?? 297;
   const bleedMm = spec?.bleedMm ?? 0;
   const marginMm = spec?.safeMm ?? 0;
+  const docWidthMm = spec?.docWidthMm ?? widthMm;
+  const docHeightMm = spec?.docHeightMm ?? heightMm;
+  const docBleedMm = spec?.docBleedMm ?? bleedMm;
+  const docMarginMm = spec?.docSafeMm ?? marginMm;
+  const scaleDenominator = spec?.scaleDenominator ?? 1;
 
-  const wPtNum = widthMm * MM_TO_PT;
-  const hPtNum = heightMm * MM_TO_PT;
-  const bleedPtNum = bleedMm * MM_TO_PT;
-  const marginPtNum = marginMm * MM_TO_PT;
+  const wPtNum = docWidthMm * MM_TO_PT;
+  const hPtNum = docHeightMm * MM_TO_PT;
+  const bleedPtNum = docBleedMm * MM_TO_PT;
+  const marginPtNum = docMarginMm * MM_TO_PT;
 
   const wPt = wPtNum.toFixed(4);
   const hPt = hPtNum.toFixed(4);
@@ -98,11 +114,23 @@ export function buildIdmlBytes(
   const frameBottom = (-(bleedPtNum + 16)).toFixed(4);
   const frameRight = Math.max(260, Math.min(wPtNum, 680)).toFixed(4);
 
+  const refParts = [
+    format.bookingNumber ? `Booking: ${format.bookingNumber}` : "",
+    format.deliveryCode ? `Delivery code: ${format.deliveryCode}` : "",
+  ].filter(Boolean);
+
   const specLines = [
     `${meta?.clientName ? `${meta.clientName} — ` : ""}${format.publisher} · ${format.formatName}`,
-    `Size: ${format.dimensions} (${format.ratioLabel})  |  Bleed: ${bleedMm} mm  |  Safe margin: ${marginMm} mm`,
-    `Document: ${widthMm} × ${heightMm} mm page${bleedMm > 0 ? `, ${Math.round((widthMm + bleedMm * 2) * 10) / 10} × ${Math.round((heightMm + bleedMm * 2) * 10) / 10} mm incl. bleed` : ", no bleed"}`,
-    `File: ${format.fileType}${format.colorProfile ? `  |  Color: ${format.colorProfile}` : ""}  |  Deadline: ${format.deadline}`,
+    `Size: ${format.dimensions}  |  Bleed: ${bleedMm} mm  |  Safe margin: ${marginMm} mm`,
+    ...(scaleDenominator > 1
+      ? [
+          `SCALE 1:${scaleDenominator} — Full print size: ${widthMm} × ${heightMm} mm | Document: ${docWidthMm} × ${docHeightMm} mm (+${docBleedMm} mm bleed at 1:${scaleDenominator}) | Min 1000–1500 ppi effective`,
+        ]
+      : [
+          `Document: ${widthMm} × ${heightMm} mm page${bleedMm > 0 ? `, ${Math.round((widthMm + bleedMm * 2) * 10) / 10} × ${Math.round((heightMm + bleedMm * 2) * 10) / 10} mm incl. bleed` : ", no bleed"}`,
+        ]),
+    `File: ${format.fileType}${format.colorProfile ? `  |  Color: ${format.colorProfile}` : ""}  |  Deadline: ${format.deadline}${format.deadlineTime ? ` ${format.deadlineTime}` : ""}`,
+    ...(refParts.length > 0 ? [refParts.join("  |  ")] : []),
     `Safe zone: ${format.safeZone}`,
     `Prepared with Finali Plan (finali.ai/plan)`,
   ];
@@ -311,11 +339,13 @@ export function downloadAllIdmlZip(plan: MediaPlanDocument): number {
   const eligible = plan.formats.filter(isIdmlEligible);
   if (eligible.length === 0) return 0;
 
+  const uniqueGroups = groupFormatsBySize(eligible);
   const meta = { clientName: plan.clientName, campaignName: plan.campaignName };
   const usedNames = new Set<string>();
   const entries: ZipEntryInput[] = [];
 
-  eligible.forEach((fmt, idx) => {
+  uniqueGroups.forEach((group, idx) => {
+    const fmt = group.master;
     let filename = buildIdmlFilename(fmt, meta, idx);
     if (usedNames.has(filename)) {
       filename = filename.replace(/\.idml$/, `_${idx + 1}.idml`);
@@ -330,12 +360,23 @@ export function downloadAllIdmlZip(plan: MediaPlanDocument): number {
   const readmeLines = [
     `${plan.clientName} — ${plan.campaignName}`,
     `Generated with Finali Plan (finali.ai/plan)`,
-    `Total print & OOH InDesign templates: ${eligible.length}`,
+    `Unique InDesign templates: ${uniqueGroups.length} (covering ${eligible.length} print/OOH placements)`,
     "",
-    ...eligible.map(
-      (f, i) =>
-        `${String(i + 1).padStart(2, "0")}. ${f.publisher} · ${f.formatName} — ${f.dimensions} (+${f.bleedMm} mm bleed) | Deadline: ${f.deadline} | ${f.fileType}`
-    ),
+    ...uniqueGroups.map((group, i) => {
+      const f = group.master;
+      const spec = idmlTemplateSpec(f);
+      const scaleNote =
+        spec && spec.scaleDenominator > 1
+          ? ` | Scale 1:${spec.scaleDenominator} (${spec.docWidthMm}×${spec.docHeightMm} mm doc)`
+          : "";
+      const placements = group.items
+        .map((item) => {
+          const ref = item.bookingNumber ? ` [${item.bookingNumber}]` : "";
+          return `${item.publisher} · ${item.formatName}${ref} (${item.deadline})`;
+        })
+        .join("; ");
+      return `${String(i + 1).padStart(2, "0")}. ${f.dimensions} (+${f.bleedMm} mm bleed${scaleNote}) · ${group.items.length}× -> ${placements}`;
+    }),
   ];
 
   entries.push({
@@ -349,12 +390,13 @@ export function downloadAllIdmlZip(plan: MediaPlanDocument): number {
       .filter(Boolean)
       .join("_") || "Finali_Plan";
   triggerBinaryDownload(zipBytes, `${slug}_InDesign_Templates.zip`, "application/zip");
-  return eligible.length;
+  return uniqueGroups.length;
 }
 
-export function downloadDigitalSvgArtboard(format: MediaFormatItem): void {
-  if (format.unit !== "px" || format.width <= 0 || format.height <= 0) return;
-
+export function buildDigitalSvgBytes(
+  format: MediaFormatItem,
+  index?: number
+): { bytes: Uint8Array; filename: string } {
   const w = Math.round(format.width);
   const h = Math.round(format.height);
   const isVertical916 = format.ratioLabel === "9:16";
@@ -377,6 +419,7 @@ export function downloadDigitalSvgArtboard(format: MediaFormatItem): void {
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <!-- ${escapeXml(format.publisher)} · ${escapeXml(format.formatName)} (${w} x ${h} px) -->
+  <!-- Safe zone: ${escapeXml(format.safeZone)} -->
   <!-- Generated with Finali Plan (finali.ai/plan) -->
   <g id="Artwork">
     <rect id="Canvas_Background" x="0" y="0" width="${w}" height="${h}" fill="#FFFFFF" />
@@ -387,6 +430,59 @@ ${safeRectMarkup}
 </svg>
 `;
 
-  const filename = `${slugifySegment(format.publisher)}_${slugifySegment(format.formatName)}_${w}x${h}px.svg`;
-  triggerBinaryDownload(new TextEncoder().encode(svg), filename, "image/svg+xml");
+  const prefix = typeof index === "number" ? `${String(index + 1).padStart(2, "0")}_` : "";
+  const filename = `${prefix}${slugifySegment(format.publisher)}_${slugifySegment(format.formatName)}_${w}x${h}px.svg`;
+  return {
+    bytes: new TextEncoder().encode(svg),
+    filename,
+  };
+}
+
+export function downloadDigitalSvgArtboard(format: MediaFormatItem): void {
+  if (!isDigitalArtboardEligible(format)) return;
+  const { bytes, filename } = buildDigitalSvgBytes(format);
+  triggerBinaryDownload(bytes, filename, "image/svg+xml");
+}
+
+export function downloadAllDigitalSvgZip(plan: MediaPlanDocument): number {
+  const eligible = plan.formats.filter(isDigitalArtboardEligible);
+  if (eligible.length === 0) return 0;
+
+  const uniqueGroups = groupFormatsBySize(eligible);
+  const usedNames = new Set<string>();
+  const entries: ZipEntryInput[] = [];
+
+  uniqueGroups.forEach((group, idx) => {
+    const { bytes, filename: rawName } = buildDigitalSvgBytes(group.master, idx);
+    let filename = rawName;
+    if (usedNames.has(filename)) {
+      filename = filename.replace(/\.svg$/, `_${idx + 1}.svg`);
+    }
+    usedNames.add(filename);
+    entries.push({ name: filename, data: bytes });
+  });
+
+  const readmeLines = [
+    `${plan.clientName} — ${plan.campaignName}`,
+    `Generated with Finali Plan (finali.ai/plan)`,
+    `Unique digital SVG artboards: ${uniqueGroups.length} (covering ${eligible.length} digital placements)`,
+    "",
+    ...uniqueGroups.map((group, i) => {
+      const f = group.master;
+      const placements = group.items
+        .map((item) => `${item.publisher} · ${item.formatName} (${item.deadline})`)
+        .join("; ");
+      return `${String(i + 1).padStart(2, "0")}. ${f.dimensions} (${f.ratioLabel}) · ${f.safeZone} · ${group.items.length}× -> ${placements}`;
+    }),
+  ];
+
+  entries.push({ name: "README.txt", data: readmeLines.join("\n") });
+
+  const zipBytes = buildZip(entries);
+  const slug =
+    [slugifySegment(plan.clientName), slugifySegment(plan.campaignName)]
+      .filter(Boolean)
+      .join("_") || "Finali_Plan";
+  triggerBinaryDownload(zipBytes, `${slug}_Digital_Artboards.zip`, "application/zip");
+  return uniqueGroups.length;
 }

@@ -168,6 +168,7 @@ export async function runLayoutAgent(
     tier: "standard",
     temperature: 0.05,
     timeoutMs: 45_000,
+    attemptTimeoutMs: 24_000,
   });
 
   const fallbackMeta = prettifyFileFallback(payload.fileName);

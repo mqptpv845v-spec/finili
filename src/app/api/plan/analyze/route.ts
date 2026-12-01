@@ -2,41 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { SanitizedWorkbookPayload } from "@/types/mediaPlan";
 import { hasConfiguredAIProvider } from "@/lib/plan/agents/llmClient";
 import { runMultiAgentPlanAnalysis } from "@/lib/plan/agents/orchestrator";
+import { createSlidingWindowRateLimiter, getClientIp } from "@/lib/api/rateLimit";
 
 export const runtime = "nodejs";
 
-const RATE_WINDOW_MS = 10 * 60 * 1000;
-const RATE_LIMIT_MAX = 20;
-const ipRequests = new Map<string, number[]>();
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const prev = ipRequests.get(ip) || [];
-  const recent = prev.filter((ts) => now - ts < RATE_WINDOW_MS);
-  if (recent.length >= RATE_LIMIT_MAX) {
-    ipRequests.set(ip, recent);
-    return false;
-  }
-  recent.push(now);
-  ipRequests.set(ip, recent);
-  if (ipRequests.size > 2000) {
-    for (const [key, stamps] of ipRequests.entries()) {
-      if (stamps.every((ts) => now - ts >= RATE_WINDOW_MS)) {
-        ipRequests.delete(key);
-      }
-    }
-  }
-  return true;
-}
+const checkAnalyzeRateLimit = createSlidingWindowRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  maxRequests: 20,
+});
 
 export async function POST(req: NextRequest) {
   try {
-    const ip =
-      req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-      req.headers.get("x-real-ip")?.trim() ||
-      "anonymous";
+    const ip = getClientIp(req);
 
-    if (!checkRateLimit(ip)) {
+    if (!checkAnalyzeRateLimit(ip)) {
       return NextResponse.json(
         { available: false, reason: "rate_limited" },
         { status: 429 }

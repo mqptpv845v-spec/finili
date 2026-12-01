@@ -124,11 +124,17 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
       {/* Calm Control Bar */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-1.5">
-          {SCALE_FILTER_TABS.filter(
-            (item) =>
-              item.id === "all" ||
-              formats.some((f) => f.sectionCategory === item.section)
-          ).map((item) => {
+          {SCALE_FILTER_TABS.filter((item) => {
+            if (item.id === "all") return true;
+            if (item.id === "ooh") {
+              return formats.some(
+                (f) =>
+                  f.sectionCategory === "Out of Home (OOH)" ||
+                  f.sectionCategory === "Digital Out of Home (DOOH)"
+              );
+            }
+            return formats.some((f) => f.sectionCategory === item.section);
+          }).map((item) => {
             const secStyle = item.section ? getSectionStyle(item.section) : null;
             const active = filter === item.id;
             return (

@@ -21,15 +21,15 @@ const CAPABILITIES = [
   },
   {
     number: "02",
-    title: "See every format in true size",
+    title: "Verified specs & fewer master files",
     detail:
-      "Compare a bus shelter poster next to a newspaper page and a 175 cm person, so you immediately get a feel for the scale before you start designing.",
+      "Cross-checks dimensions, bleed, and color profiles against Nordic publisher rules, flags typos early, and groups identical sizes so designers only build what is needed.",
   },
   {
     number: "03",
-    title: "Ready-to-use InDesign templates",
+    title: "Ready-to-use InDesign & digital templates",
     detail:
-      "Download blank InDesign (.idml) files with the right width, height, bleed, and margins already set up. Open them and start designing straight away.",
+      "Download blank InDesign (.idml) files with trim, bleed, safe margins, and automatic 1:10 scaling for large outdoor formats — plus SVG artboards for digital placements.",
   },
   {
     number: "04",
@@ -66,15 +66,21 @@ export default function FinaliPlanProductPage() {
         </p>
 
         <div className="mt-2 flex flex-wrap items-center gap-4">
+          <Link
+            href="/plan"
+            className="btn-morph bg-[#191A1C] text-white px-8 py-3.5 text-body font-semibold hover:bg-black cursor-pointer"
+          >
+            Try Finali Plan
+          </Link>
           <a
             href="mailto:hello@finali.ai?subject=Finali%20Plan%20Q1%20Early%20Access"
-            className="btn-morph bg-[#191A1C] text-white px-8 py-3.5 text-body font-semibold hover:bg-black cursor-pointer"
+            className="btn-morph border border-[#191A1C] text-[#191A1C] px-7 py-3.5 text-body font-semibold hover:bg-[#191A1C]/5 cursor-pointer"
           >
             Join Q1 early access
           </a>
           <Link
             href="/products/check"
-            className="btn-morph border border-[#191A1C] text-[#191A1C] px-7 py-3.5 text-body font-semibold inline-flex items-center gap-2 hover:bg-[#191A1C]/5 cursor-pointer"
+            className="text-body font-semibold text-[#191A1C]/75 hover:text-[#191A1C] inline-flex items-center gap-2 px-2 py-2 cursor-pointer"
           >
             <span>Next: Finali Check (Q2 2027)</span>
             <ArrowRight className="w-4 h-4" />

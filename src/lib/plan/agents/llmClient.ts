@@ -17,6 +17,8 @@ export interface StructuredLLMRequest {
   tier?: ModelTier;
   temperature?: number;
   timeoutMs?: number;
+  thinkingBudget?: number;
+  attemptTimeoutMs?: number;
 }
 
 export interface StructuredLLMResult<T> {
@@ -241,6 +243,8 @@ function getGeminiCandidateModels(
   return healthyOnly.length > 0 ? healthyOnly : deduped;
 }
 
+const modelsWithoutThinkingConfig = new Set<string>();
+
 async function invokeGeminiRaw(params: {
   endpointMode: GeminiEndpointMode;
   apiKey: string;
@@ -250,6 +254,8 @@ async function invokeGeminiRaw(params: {
   schema: JsonSchemaNode;
   temperature: number;
   timeoutMs: number;
+  thinkingBudget?: number;
+  attemptTimeoutMs?: number;
 }): Promise<{ text: string; status: number }> {
   const endpoint =
     params.endpointMode === "vertex"
@@ -260,80 +266,98 @@ async function invokeGeminiRaw(params: {
           params.model
         )}:generateContent`;
 
-  const attemptTimeoutMs = Math.min(params.timeoutMs, 14_000);
-  const startedAt = Date.now();
-  console.info("[Finali AI] ->", params.endpointMode, params.model);
+  const attemptTimeoutMs = Math.min(params.timeoutMs, params.attemptTimeoutMs ?? 14_000);
+  const modelKey = `${params.endpointMode}:${params.model}`;
 
-  try {
-    const res = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": params.apiKey,
-      },
-      signal: AbortSignal.timeout(attemptTimeoutMs),
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: params.systemPrompt }],
+  const runAttempt = async (attachThinkingConfig: boolean): Promise<{ text: string; status: number }> => {
+    const startedAt = Date.now();
+    console.info("[Finali AI] ->", params.endpointMode, params.model);
+
+    const generationConfig: Record<string, unknown> = {
+      temperature: params.temperature,
+      responseMimeType: "application/json",
+      responseSchema: params.schema,
+    };
+    if (attachThinkingConfig && params.thinkingBudget !== undefined) {
+      generationConfig.thinkingConfig = { thinkingBudget: params.thinkingBudget };
+    }
+
+    try {
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": params.apiKey,
         },
-        contents: [
-          {
-            role: "user",
-            parts: [{ text: params.userPrompt }],
+        signal: AbortSignal.timeout(attemptTimeoutMs),
+        body: JSON.stringify({
+          systemInstruction: {
+            parts: [{ text: params.systemPrompt }],
           },
-        ],
-        generationConfig: {
-          temperature: params.temperature,
-          responseMimeType: "application/json",
-          responseSchema: params.schema,
-        },
-      }),
-    });
+          contents: [
+            {
+              role: "user",
+              parts: [{ text: params.userPrompt }],
+            },
+          ],
+          generationConfig,
+        }),
+      });
 
-    const elapsedMs = Date.now() - startedAt;
+      const elapsedMs = Date.now() - startedAt;
 
-    if (!res.ok) {
-      let snippet = "";
-      try {
-        snippet = (await res.text()).replace(/\s+/g, " ").trim().slice(0, 200);
-      } catch {
-        snippet = "";
+      if (!res.ok) {
+        let snippet = "";
+        try {
+          snippet = (await res.text()).replace(/\s+/g, " ").trim().slice(0, 200);
+        } catch {
+          snippet = "";
+        }
+        console.warn(
+          "[Finali AI] x",
+          params.endpointMode,
+          params.model,
+          res.status,
+          `(${elapsedMs}ms)`,
+          snippet
+        );
+        return { text: "", status: res.status };
       }
+
+      const payload = (await res.json()) as {
+        candidates?: Array<{
+          content?: {
+            parts?: Array<{ text?: string }>;
+          };
+        }>;
+      };
+
+      const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      console.info("[Finali AI] ok", params.endpointMode, params.model, `(${elapsedMs}ms)`);
+      return { text, status: res.status };
+    } catch (err) {
+      const elapsedMs = Date.now() - startedAt;
+      const msg = err instanceof Error ? err.message : "network_timeout";
       console.warn(
         "[Finali AI] x",
         params.endpointMode,
         params.model,
-        res.status,
+        "504",
         `(${elapsedMs}ms)`,
-        snippet
+        msg.slice(0, 120)
       );
-      return { text: "", status: res.status };
+      return { text: "", status: 504 };
     }
+  };
 
-    const payload = (await res.json()) as {
-      candidates?: Array<{
-        content?: {
-          parts?: Array<{ text?: string }>;
-        };
-      }>;
-    };
-
-    const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-    console.info("[Finali AI] ok", params.endpointMode, params.model, `(${elapsedMs}ms)`);
-    return { text, status: res.status };
-  } catch (err) {
-    const elapsedMs = Date.now() - startedAt;
-    const msg = err instanceof Error ? err.message : "network_timeout";
-    console.warn(
-      "[Finali AI] x",
-      params.endpointMode,
-      params.model,
-      "504",
-      `(${elapsedMs}ms)`,
-      msg.slice(0, 120)
-    );
-    return { text: "", status: 504 };
+  const shouldUseThinkingConfig =
+    params.thinkingBudget !== undefined && !modelsWithoutThinkingConfig.has(modelKey);
+  const first = await runAttempt(shouldUseThinkingConfig);
+  if (first.status === 400 && shouldUseThinkingConfig) {
+    modelsWithoutThinkingConfig.add(modelKey);
+    return runAttempt(false);
   }
+  return first;
 }
 
 async function invokeOpenAICompatRaw(params: {
@@ -408,7 +432,8 @@ async function callSingleProvider<T>(
         activeEndpointMode ? [activeEndpointMode] : getGeminiEndpoints(apiKey)
       );
 
-      const deadlineAt = Date.now() + Math.min(timeoutMs, 28_000);
+      const maxDeadlineBudget = Math.max(28_000, (req.attemptTimeoutMs ?? 14_000) + 12_000);
+      const deadlineAt = Date.now() + Math.min(timeoutMs, maxDeadlineBudget);
       let lastStatus = 0;
       let overloadedEndpoints = 0;
       for (const endpointMode of endpoints) {
@@ -445,6 +470,8 @@ async function callSingleProvider<T>(
             schema: req.schema,
             temperature,
             timeoutMs: Math.min(timeoutMs, Math.max(4_000, deadlineAt - Date.now())),
+            thinkingBudget: req.thinkingBudget,
+            attemptTimeoutMs: req.attemptTimeoutMs,
           });
 
           if (res.text) {

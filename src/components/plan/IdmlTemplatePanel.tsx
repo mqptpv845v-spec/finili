@@ -41,6 +41,7 @@ export function IdmlTemplatePanel({
 
   const fullWidth = Math.round((spec.widthMm + spec.bleedMm * 2) * 10) / 10;
   const fullHeight = Math.round((spec.heightMm + spec.bleedMm * 2) * 10) / 10;
+  const isScaled = spec.scaleDenominator > 1;
 
   const handleCopy = async () => {
     const text = idmlTemplateClipboardText(format, { clientName, campaignName });
@@ -58,10 +59,17 @@ export function IdmlTemplatePanel({
     <div className="border border-black/[0.08] p-4 flex flex-col gap-3">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#191A1C]/55 flex items-center gap-1.5">
-            <Ruler className="w-3.5 h-3.5" />
-            <span>InDesign template</span>
-          </h3>
+          <div className="flex items-center gap-2 flex-wrap">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#191A1C]/55 flex items-center gap-1.5">
+              <Ruler className="w-3.5 h-3.5" />
+              <span>InDesign template</span>
+            </h3>
+            {isScaled && (
+              <span className="px-1.5 py-0.5 text-[10px] font-bold bg-[#84CCEF]/35 text-[#173537]">
+                Scale 1:{spec.scaleDenominator}
+              </span>
+            )}
+          </div>
           <p className="text-[11px] text-[#191A1C]/55 leading-snug">
             What opens when you download the .idml.
           </p>
@@ -90,24 +98,45 @@ export function IdmlTemplatePanel({
       </div>
 
       <div className="flex flex-col">
-        <Row
-          label="Page size"
-          value={`${spec.widthMm} × ${spec.heightMm} mm`}
-          muted={`${spec.widthPt} × ${spec.heightPt} pt`}
-        />
+        {isScaled ? (
+          <>
+            <Row
+              label="InDesign document"
+              value={`${spec.docWidthMm} × ${spec.docHeightMm} mm`}
+              muted={`1:${spec.scaleDenominator} scale · ${spec.widthPt} × ${spec.heightPt} pt`}
+            />
+            <Row
+              label="Full print size"
+              value={`${spec.widthMm} × ${spec.heightMm} mm`}
+              muted="keep images ≥ 1000–1500 ppi at 1:10"
+            />
+          </>
+        ) : (
+          <Row
+            label="Page size"
+            value={`${spec.widthMm} × ${spec.heightMm} mm`}
+            muted={`${spec.widthPt} × ${spec.heightPt} pt`}
+          />
+        )}
         <Row
           label="Bleed"
           value={spec.bleedMm > 0 ? `${spec.bleedMm} mm all edges` : "None"}
           muted={
             spec.bleedMm > 0
-              ? `document ${fullWidth} × ${fullHeight} mm · ${spec.bleedPt} pt`
+              ? isScaled
+                ? `${spec.docBleedMm} mm in doc · full ${fullWidth} × ${fullHeight} mm`
+                : `document ${fullWidth} × ${fullHeight} mm · ${spec.bleedPt} pt`
               : undefined
           }
         />
         <Row
           label="Safe area"
           value={`${spec.safeMm} mm margin`}
-          muted={`${spec.safePt} pt${spec.safeIsDefault ? " · Finali default" : ""}`}
+          muted={
+            isScaled
+              ? `${spec.docSafeMm} mm in doc · ${spec.safePt} pt`
+              : `${spec.safePt} pt${spec.safeIsDefault ? " · Finali default" : ""}`
+          }
         />
       </div>
 
