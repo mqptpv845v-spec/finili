@@ -393,6 +393,36 @@ export function DropzoneView({
           </div>
         )}
 
+        <div className="w-full grid grid-cols-1 sm:grid-cols-3 border border-black/10 bg-white divide-y sm:divide-y-0 sm:divide-x divide-black/10 text-left">
+          <div className="p-3.5 flex flex-col gap-1">
+            <div className="flex items-center gap-2 text-[11px] font-bold text-[#191A1C]">
+              <span className="w-2.5 h-2.5 bg-[#84CCEF] border border-[#173537] shrink-0" />
+              <span>01 · Prices stay local</span>
+            </div>
+            <p className="text-[11.5px] text-[#191A1C]/65 leading-snug">
+              Budgets, discounts &amp; personal contacts are stripped in your browser.
+            </p>
+          </div>
+          <div className="p-3.5 flex flex-col gap-1">
+            <div className="flex items-center gap-2 text-[11px] font-bold text-[#191A1C]">
+              <span className="w-2.5 h-2.5 bg-[#FFFFA8] border border-[#7C705A] shrink-0" />
+              <span>02 · Nordic Spec Hub</span>
+            </div>
+            <p className="text-[11.5px] text-[#191A1C]/65 leading-snug">
+              Checked against DN, SvD, JCDecaux, Clear Channel &amp; Meta rules.
+            </p>
+          </div>
+          <div className="p-3.5 flex flex-col gap-1">
+            <div className="flex items-center gap-2 text-[11px] font-bold text-[#191A1C]">
+              <span className="w-2.5 h-2.5 bg-[#191A1C] shrink-0" />
+              <span>03 · Ready to produce</span>
+            </div>
+            <p className="text-[11.5px] text-[#191A1C]/65 leading-snug">
+              Blank .idml (with 1:10 scaling), .svg artboards &amp; one share link.
+            </p>
+          </div>
+        </div>
+
         {onLocalOnlyChange && (
           <label className="w-full bg-white border border-black/10 px-4 py-3 flex items-start gap-3 text-left cursor-pointer hover:border-black/25 transition-colors">
             <input

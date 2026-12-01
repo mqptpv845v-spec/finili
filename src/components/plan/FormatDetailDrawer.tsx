@@ -1,9 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import {
-  ArrowRight,
   Check,
   Copy,
   Edit3,
@@ -33,7 +31,6 @@ import {
   PRODUCTION_STATUS_META,
   PRODUCTION_STATUS_ORDER,
   buildDeliverableFilename,
-  buildFinaliCheckHref,
   showsAspectRatio,
 } from "@/lib/plan/formatHelpers";
 import { IdmlTemplatePanel } from "@/components/plan/IdmlTemplatePanel";
@@ -746,22 +743,6 @@ export function FormatDetailDrawer({
             </div>
           )}
 
-          {(format.unit === "mm" || format.unit === "px") && hasDims && (
-            <div className="border border-[#520037]/15 bg-[#FFADEB]/15 px-4 py-3 flex items-center justify-between gap-3 text-[12px]">
-              <span className="text-[#191A1C]/80">
-                {format.unit === "mm"
-                  ? "Have a finished PDF? Check trim size & bleed against this spec."
-                  : "Have a finished image? Check pixel size & ratio against this spec."}
-              </span>
-              <Link
-                href={buildFinaliCheckHref(format, { clientName, campaignName })}
-                className="inline-flex items-center gap-1 font-bold text-[#520037] hover:underline shrink-0"
-              >
-                <span>Finali Check</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          )}
         </div>
       </aside>
     </div>

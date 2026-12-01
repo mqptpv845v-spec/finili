@@ -32,7 +32,6 @@ require.extensions[".ts"] = function compileTs(mod, filename) {
 const { jsonSpecRepository } = require("@/lib/plan/specHub/repository");
 const {
   buildDeliverableFilename,
-  buildFinaliCheckHref,
   idmlTemplateSpec,
 } = require("@/lib/plan/formatHelpers");
 const { buildIdmlBytes, buildDigitalSvgBytes } = require("@/lib/plan/idmlGenerator");
@@ -50,10 +49,6 @@ const { buildPlanBriefText } = require("@/lib/plan/planExport");
 const { SAMPLE_CAMPAIGN_PLAN } = require("@/lib/plan/sampleCampaign");
 const { computePlanCacheKey } = require("@/lib/plan/agents/orchestrator");
 const { tryBuildFastSingleTableLayout } = require("@/lib/plan/agents/layoutAgent");
-const {
-  parsePdfPageBoxesMm,
-  evaluateLocalPreflight,
-} = require("@/lib/check/localPreflight");
 
 let passed = 0;
 
@@ -201,8 +196,8 @@ check("Dimension & ratio parser converts SoMe ratios accurately without breaking
   );
 });
 
-// 5. Campaign brief, deterministic cache key, filenames & Finali Check bridge
-check("Campaign brief, cache key, delivery filenames, and Finali Check href", () => {
+// 5. Campaign brief, deterministic cache key & delivery filenames
+check("Campaign brief, cache key, and delivery filenames", () => {
   const brief = buildPlanBriefText(SAMPLE_CAMPAIGN_PLAN);
   assert.ok(brief.includes(SAMPLE_CAMPAIGN_PLAN.clientName));
   assert.ok(brief.includes(SAMPLE_CAMPAIGN_PLAN.campaignName));
@@ -226,12 +221,6 @@ check("Campaign brief, cache key, delivery filenames, and Finali Check href", ()
     clientName: SAMPLE_CAMPAIGN_PLAN.clientName,
   });
   assert.ok(storyFile.includes("1080x1920px"), `Unexpected story filename: ${storyFile}`);
-
-  const checkHref = buildFinaliCheckHref(billboard, {
-    clientName: SAMPLE_CAMPAIGN_PLAN.clientName,
-  });
-  assert.ok(checkHref.startsWith("/products/check?"));
-  assert.ok(checkHref.includes("w=4000") && checkHref.includes("h=2000") && checkHref.includes("bleed="));
 
   const payloadA = {
     fileName: "test.xlsx",
@@ -371,7 +360,7 @@ if (fs.existsSync(mediaplanDir)) {
   });
 }
 
-// 7. Pasted TSV plan parsing & Local Finali Check preflight
+// 7. Pasted TSV plan parsing
 check("Pasted TSV parser strips Netto SEK and keeps booking #", () => {
   const tsv = [
     "Publicist\tFormat\tMått (BxH)\tBokningsnummer\tNetto SEK\tDeadline",
@@ -382,53 +371,6 @@ check("Pasted TSV parser strips Netto SEK and keeps booking #", () => {
   assert.equal(parsed.plan.formats.length, 2);
   assert.equal(parsed.plan.formats[0].bookingNumber, "DN-771");
   assert.ok(!serializeSanitizedForAI(parsed.sanitized).includes("52000"));
-});
-
-check("Local Finali Check PDF boxes & image evaluation", () => {
-  const mmToPt = (mm) => ((mm * 72) / 25.4).toFixed(2);
-  const makePdf = (trimW, trimH, bleedEachSide) => {
-    const mediaW = trimW + bleedEachSide * 2;
-    const mediaH = trimH + bleedEachSide * 2;
-    const src = `%PDF-1.4\n1 0 obj << /Type /Page /MediaBox [0 0 ${mmToPt(mediaW)} ${mmToPt(mediaH)}] /TrimBox [${mmToPt(bleedEachSide)} ${mmToPt(bleedEachSide)} ${mmToPt(bleedEachSide + trimW)} ${mmToPt(bleedEachSide + trimH)}] >> endobj\n%%EOF`;
-    return new TextEncoder().encode(src);
-  };
-
-  // Valid +3mm bleed PDF
-  const goodPdf = parsePdfPageBoxesMm(makePdf(215, 280, 3));
-  const goodRes = evaluateLocalPreflight(
-    { fileName: "mag_215x280.pdf", fileSizeBytes: 240_000, mimeType: "application/pdf", pdf: goodPdf },
-    { publisher: "Di Weekend", formatName: "Helsida", width: 215, height: 280, unit: "mm", bleedMm: 3 }
-  );
-  assert.equal(goodRes.verdict, "pass");
-
-  // Missing bleed PDF
-  const noBleedPdf = parsePdfPageBoxesMm(makePdf(215, 280, 0));
-  const badRes = evaluateLocalPreflight(
-    { fileName: "mag_no_bleed.pdf", fileSizeBytes: 240_000, mimeType: "application/pdf", pdf: noBleedPdf },
-    { publisher: "Di Weekend", formatName: "Helsida", width: 215, height: 280, unit: "mm", bleedMm: 3 }
-  );
-  assert.equal(badRes.verdict, "fail");
-
-  // 1:10 scaled Stortavla (400x200 mm trim, 401x201 mm media = 0.5 mm bleed at 1:10 -> 5 mm full scale)
-  const scaledPdf = parsePdfPageBoxesMm(makePdf(400, 200, 0.5));
-  const scaledRes = evaluateLocalPreflight(
-    { fileName: "stortavla_1to10.pdf", fileSizeBytes: 800_000, mimeType: "application/pdf", pdf: scaledPdf },
-    { publisher: "JCDecaux", formatName: "Stortavla", width: 4000, height: 2000, unit: "mm", bleedMm: 5 }
-  );
-  assert.equal(scaledRes.verdict, "pass");
-
-  // Pixel image checks
-  const okImg = evaluateLocalPreflight(
-    { fileName: "story.jpg", fileSizeBytes: 120_000, mimeType: "image/jpeg", imageDims: { width: 1080, height: 1920 } },
-    { formatName: "Meta Story", width: 1080, height: 1920, unit: "px" }
-  );
-  assert.equal(okImg.verdict, "pass");
-
-  const wrongImg = evaluateLocalPreflight(
-    { fileName: "square.jpg", fileSizeBytes: 120_000, mimeType: "image/jpeg", imageDims: { width: 1080, height: 1080 } },
-    { formatName: "Meta Story", width: 1080, height: 1920, unit: "px" }
-  );
-  assert.equal(wrongImg.verdict, "fail");
 });
 
 console.log(`\nAll ${passed} pipeline verification checks passed.`);

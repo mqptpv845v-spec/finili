@@ -23,31 +23,31 @@ export function SiteFooter() {
             />
           </Link>
           <p className="text-[#FFFE7D]/85 leading-relaxed mt-1">
-            Simple, thoughtful tools that take the stress out of campaign production. Built by
-            agency people in Stockholm.
+            Calm, accurate tools that bridge media planning and creative production. Built by agency
+            people in Stockholm.
           </p>
         </div>
 
         <div className="flex flex-col gap-2.5">
-          <span className="font-bold text-[#FFFE7D]">Suite</span>
+          <span className="font-bold text-[#FFFE7D]">Product</span>
           <div className="flex flex-col gap-1.5 text-[#FFFE7D]/85">
+            <Link
+              href="/plan"
+              className="hover:text-[#FFFE7D] hover:underline transition-all"
+            >
+              Open Finali Plan
+            </Link>
             <Link
               href="/products/plan"
               className="hover:text-[#FFFE7D] hover:underline transition-all"
             >
-              Finali Plan
-            </Link>
-            <Link
-              href="/products/check"
-              className="hover:text-[#FFFE7D] hover:underline transition-all"
-            >
-              Finali Check
+              How Finali Plan works
             </Link>
             <Link
               href="/#roadmap"
               className="hover:text-[#FFFE7D] hover:underline transition-all"
             >
-              The five tools
+              Product roadmap
             </Link>
           </div>
         </div>
@@ -56,7 +56,7 @@ export function SiteFooter() {
           <span className="font-bold text-[#FFFE7D]">Company</span>
           <div className="flex flex-col gap-1.5 text-[#FFFE7D]/85">
             <Link href="/" className="hover:text-[#FFFE7D] hover:underline transition-all">
-              Overview
+              Home
             </Link>
             <Link
               href="/#about"
@@ -65,34 +65,34 @@ export function SiteFooter() {
               About Finali
             </Link>
             <a
-              href="mailto:hello@finali.ai?subject=Finali%20Early%20Access"
+              href="mailto:hello@finali.ai?subject=Hello%20Finali"
               className="hover:text-[#FFFE7D] hover:underline transition-all"
             >
-              Early Access &amp; Inquiries
+              Say hello
             </a>
           </div>
         </div>
 
         <div className="flex flex-col gap-2.5">
-          <span className="font-bold text-[#FFFE7D]">Highlights</span>
+          <span className="font-bold text-[#FFFE7D]">Built for agencies</span>
           <div className="flex flex-col gap-1.5 text-[#FFFE7D]/85">
             <Link
               href="/products/plan"
               className="hover:text-[#FFFE7D] hover:underline transition-all"
             >
-              Prices stay on your computer
+              Prices stay on your device
+            </Link>
+            <Link
+              href="/plan?demo=1"
+              className="hover:text-[#FFFE7D] hover:underline transition-all"
+            >
+              InDesign &amp; SVG templates
             </Link>
             <Link
               href="/products/check"
               className="hover:text-[#FFFE7D] hover:underline transition-all"
             >
-              Check a PDF before you send
-            </Link>
-            <Link
-              href="/#roadmap"
-              className="hover:text-[#FFFE7D] hover:underline transition-all"
-            >
-              From the plan to the printer
+              Finali Check (Up next)
             </Link>
           </div>
         </div>

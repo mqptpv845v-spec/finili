@@ -1293,8 +1293,8 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
               <Link href="/" className="hover:text-[#191A1C] hover:underline">
                 Home
               </Link>
-              <Link href="/products/check" className="hover:text-[#191A1C] hover:underline">
-                Finali Check
+              <Link href="/products/plan" className="hover:text-[#191A1C] hover:underline">
+                About Finali Plan
               </Link>
               <a href="mailto:hello@finali.ai" className="hover:text-[#191A1C] hover:underline">
                 Contact

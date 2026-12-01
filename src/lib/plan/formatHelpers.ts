@@ -350,29 +350,3 @@ export function buildDeliverableFilename(
 
   return `${stem || "Finali_Deliverable"}${inferDeliverableExtension(format)}`;
 }
-
-/** Link carrying this format's target spec into Finali Check. */
-export function buildFinaliCheckHref(
-  format: MediaFormatItem,
-  meta?: { clientName?: string; campaignName?: string }
-): string {
-  const params = new URLSearchParams();
-  if (format.publisher) params.set("publisher", format.publisher);
-  if (format.formatName) params.set("format", format.formatName);
-  if (format.width > 0) params.set("w", String(format.width));
-  if (format.height > 0) params.set("h", String(format.height));
-  if (format.unit) params.set("unit", format.unit);
-  if (format.unit === "mm") {
-    params.set("bleed", String(format.bleedMm ?? 0));
-    if (format.safeMarginMm !== undefined) {
-      params.set("safe", String(format.safeMarginMm));
-    }
-  }
-  if (format.colorProfile) params.set("icc", format.colorProfile);
-  if (format.fileType) params.set("fileType", format.fileType);
-  if (format.deadline && format.deadline !== "TBD") {
-    params.set("deadline", format.deadline);
-  }
-  params.set("filename", buildDeliverableFilename(format, meta));
-  return `/products/check?${params.toString()}`;
-}

@@ -22,9 +22,6 @@ export function SiteHeader({ activePath = "/" }: SiteHeaderProps) {
         </Link>
 
         <nav className="flex items-center gap-4 sm:gap-7 text-body font-medium text-[#191A1C]">
-          <Link href="/#roadmap" className="hover:opacity-60 transition-opacity hidden sm:inline">
-            Tools
-          </Link>
           <Link
             href="/products/plan"
             className={`transition-opacity ${
@@ -35,15 +32,8 @@ export function SiteHeader({ activePath = "/" }: SiteHeaderProps) {
           >
             Plan
           </Link>
-          <Link
-            href="/products/check"
-            className={`transition-opacity ${
-              activePath === "/products/check"
-                ? "font-bold underline underline-offset-4"
-                : "hover:opacity-60"
-            }`}
-          >
-            Check
+          <Link href="/#roadmap" className="hover:opacity-60 transition-opacity hidden sm:inline">
+            Roadmap
           </Link>
           <Link href="/#about" className="hover:opacity-60 transition-opacity hidden md:inline">
             About
@@ -52,7 +42,7 @@ export function SiteHeader({ activePath = "/" }: SiteHeaderProps) {
             href="/plan"
             className="btn-morph bg-[#191A1C] text-white px-4 sm:px-5 py-2 text-ui font-semibold hover:bg-black cursor-pointer shrink-0"
           >
-            Try Finali Plan
+            Open Finali Plan
           </Link>
         </nav>
       </header>
