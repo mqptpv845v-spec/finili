@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { LayoutGrid, Ruler, Table2, X } from "lucide-react";
+import { Ruler, X } from "lucide-react";
 import { CropFrame } from "@/components/CropFrame";
 import {
   DeliveryNote,
@@ -18,17 +18,9 @@ import {
 } from "@/types/mediaPlan";
 import { parseMediaPlanHybrid } from "@/lib/plan/excelParser";
 import { SAMPLE_CAMPAIGN_PLAN } from "@/lib/plan/sampleCampaign";
-import {
-  downloadAllDigitalSvgZip,
-  downloadAllIdmlZip,
-  downloadDigitalSvgArtboard,
-  downloadFormatIdml,
-  isDigitalArtboardEligible,
-  isIdmlEligible,
-} from "@/lib/plan/idmlGenerator";
 import { downloadPlanIcs } from "@/lib/plan/calendarExport";
 import { DropzoneView } from "@/components/plan/DropzoneView";
-import { WorkspaceTopBar } from "@/components/plan/WorkspaceTopBar";
+import { WorkspaceTopBar, type WorkspaceTab } from "@/components/plan/WorkspaceTopBar";
 import { PreflightLoader } from "@/components/plan/PreflightLoader";
 import { FormatDetailDrawer } from "@/components/plan/FormatDetailDrawer";
 import { SpatialScaleView } from "@/components/plan/SpatialScaleView";
@@ -92,8 +84,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
   const [viewState, setViewState] = useState<"dropzone" | "loading" | "workspace">(
     initialPlan ? "workspace" : "dropzone"
   );
-  const [activeTab, setActiveTab] = useState<"plan" | "calendar" | "notes">("plan");
-  const [planView, setPlanView] = useState<"table" | "cards">("table");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("list");
   const [showScale, setShowScale] = useState(false);
   const [deadlineMode, setDeadlineMode] = useState<DeadlineMode>("calendar");
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>("all");
@@ -287,7 +278,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
       setHasUnsavedChanges(false);
     }
     setHasLoadedPlan(true);
-    setActiveTab("plan");
+    setActiveTab("list");
     setShowScale(false);
     setSectionFilter("all");
     setListMode("all");
@@ -684,16 +675,6 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     return plan.formats.find((f) => f.id === selectedFormatId) || null;
   }, [plan.formats, selectedFormatId]);
 
-  const uniqueIdmlCount = useMemo(
-    () => groupFormatsBySize(plan.formats.filter(isIdmlEligible)).length,
-    [plan.formats]
-  );
-
-  const uniqueDigitalCount = useMemo(
-    () => groupFormatsBySize(plan.formats.filter(isDigitalArtboardEligible)).length,
-    [plan.formats]
-  );
-
   const hasScaleEligibleFormats = useMemo(
     () => plan.formats.some((f) => f.width > 0 && f.height > 0),
     [plan.formats]
@@ -804,8 +785,6 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
               lastEditFull={lastEditFull}
               activeTab={activeTab}
               isReviewing={isReviewing}
-              uniqueIdmlCount={uniqueIdmlCount}
-              uniqueDigitalCount={uniqueDigitalCount}
               datedCount={datedCount}
               briefCopied={briefCopied}
               copiedPublicLink={copiedPublicLink}
@@ -813,10 +792,9 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
               onOpenShareModal={() => setIsShareModalOpen(true)}
               onSelectTab={(tab) => {
                 setActiveTab(tab);
+                setShowScale(false);
                 setIsReviewing(false);
               }}
-              onDownloadIdml={() => downloadAllIdmlZip(plan)}
-              onDownloadDigitalZip={() => downloadAllDigitalSvgZip(plan)}
               onPrintSummary={handlePrintSummary}
               onCopyBrief={handleCopyBrief}
               onDownloadCsv={() => downloadPlanCsv(plan)}
@@ -918,8 +896,8 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
               </div>
             )}
 
-            {/* Channel filter + View switches */}
-            {activeTab === "plan" && !isReviewing && (
+            {/* Channel filter + sub-view mode switches */}
+            {(activeTab === "list" || activeTab === "cards") && !isReviewing && (
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 {showScale ? (
                   <p className="text-[12px] text-[#191A1C]/65">
@@ -962,42 +940,6 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                       ))}
                     </div>
                   )}
-
-                  {/* List vs Cards */}
-                  <div className="flex p-0.5 bg-[#F7F7F7] border border-black/[0.06]">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowScale(false);
-                        setPlanView("table");
-                      }}
-                      aria-pressed={!showScale && planView === "table"}
-                      className={`px-2.5 py-1.5 text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                        !showScale && planView === "table"
-                          ? "bg-white text-[#191A1C]"
-                          : "text-[#191A1C]/60 hover:text-[#191A1C]"
-                      }`}
-                    >
-                      <Table2 className="w-3.5 h-3.5" />
-                      <span>List</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowScale(false);
-                        setPlanView("cards");
-                      }}
-                      aria-pressed={!showScale && planView === "cards"}
-                      className={`px-2.5 py-1.5 text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer ${
-                        !showScale && planView === "cards"
-                          ? "bg-white text-[#191A1C]"
-                          : "text-[#191A1C]/60 hover:text-[#191A1C]"
-                      }`}
-                    >
-                      <LayoutGrid className="w-3.5 h-3.5" />
-                      <span>Cards</span>
-                    </button>
-                  </div>
 
                   {/* Quiet secondary scale comparison */}
                   {hasScaleEligibleFormats && (
@@ -1066,7 +1008,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
               />
             ) : showScale ? (
               <SpatialScaleView formats={plan.formats} onSelectFormat={handleSelectFormat} />
-            ) : planView === "table" ? (
+            ) : activeTab === "list" ? (
               <PlanSpreadsheetView
                 formats={visibleFormats}
                 sizeGroups={visibleSizeGroups}
@@ -1074,13 +1016,6 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 mode={effectiveListMode}
                 canEdit={canEdit}
                 onSelectFormat={handleSelectFormat}
-                onDownloadTemplate={(fmt) =>
-                  downloadFormatIdml(fmt, {
-                    clientName: plan.clientName,
-                    campaignName: plan.campaignName,
-                  })
-                }
-                onDownloadDigital={downloadDigitalSvgArtboard}
                 onCycleStatus={handleCycleStatus}
                 onBulkUpdate={handleBulkUpdate}
                 onBulkDelete={handleBulkDelete}
@@ -1094,13 +1029,6 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 mode={effectiveListMode}
                 canEdit={canEdit}
                 onSelectFormat={handleSelectFormat}
-                onDownloadIdml={(fmt) =>
-                  downloadFormatIdml(fmt, {
-                    clientName: plan.clientName,
-                    campaignName: plan.campaignName,
-                  })
-                }
-                onDownloadDigital={downloadDigitalSvgArtboard}
                 onCycleStatus={handleCycleStatus}
                 onAddFormat={handleAddFormat}
               />
@@ -1123,8 +1051,8 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 href="/plan"
                 className="font-semibold text-[#191A1C] hover:underline underline-offset-4"
               >
-                Made with Finali Plan — turn messy Excel media plans into visual format cards &amp;
-                ready-to-build templates for free →
+                Made with Finali Plan — turn messy Excel media plans into a clear production plan
+                &amp; shareable link for free →
               </Link>
             ) : (
               <span>
@@ -1219,7 +1147,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
             }));
             setHasUnsavedChanges(Boolean(shareId));
             setPendingExcelRevision(null);
-            setActiveTab("plan");
+            setActiveTab((prev) => (prev === "cards" ? "cards" : "list"));
             setIsReviewing(false);
           }}
         />

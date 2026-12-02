@@ -10,7 +10,6 @@ import {
   getFormatVariantLabel,
 } from "@/types/mediaPlan";
 import { CATEGORY_GROUPS, getSectionStyle } from "@/lib/plan/categoryStyles";
-import { isDigitalArtboardEligible, isIdmlEligible } from "@/lib/plan/idmlGenerator";
 import {
   PRODUCTION_STATUS_META,
   PRODUCTION_STATUS_ORDER,
@@ -34,8 +33,6 @@ interface PlanSpreadsheetViewProps {
   mode: PlanListMode;
   canEdit: boolean;
   onSelectFormat: (formatId: string) => void;
-  onDownloadTemplate: (format: MediaFormatItem) => void;
-  onDownloadDigital: (format: MediaFormatItem) => void;
   onCycleStatus?: (formatId: string) => void;
   onBulkUpdate?: (
     ids: string[],
@@ -132,8 +129,6 @@ export function PlanSpreadsheetView({
   mode,
   canEdit,
   onSelectFormat,
-  onDownloadTemplate,
-  onDownloadDigital,
   onCycleStatus,
   onBulkUpdate,
   onBulkDelete,
@@ -142,7 +137,6 @@ export function PlanSpreadsheetView({
   const [sortField, setSortField] = useState<SortField>("deadline");
   const [sortAsc, setSortAsc] = useState(true);
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
-  const [downloadedId, setDownloadedId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [bulkDateIso, setBulkDateIso] = useState("");
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
@@ -155,27 +149,21 @@ export function PlanSpreadsheetView({
 
   const showSourceRow = formats.some((f) => typeof f.sourceRow === "number");
 
-  // OOH and DOOH are separate lists (print vs pixels) but one group, so the
-  // plan reads as one medium while the production difference stays obvious.
   const groups = useMemo(() => {
     const direction = sortAsc ? 1 : -1;
     return CATEGORY_GROUPS.map((group, order) => {
-      const sections = group.sections.map((section) => ({
-        section,
-        rows: formats
-          .filter((f) => f.sectionCategory === section.category)
-          .sort((a, b) => direction * compareFormats(a, b, sortField)),
-      }));
-      const allRows = sections.flatMap((entry) => entry.rows);
-      const firstDeadline = allRows.reduce(
+      const categorySet = new Set(group.sections.map((s) => s.category));
+      const rows = formats
+        .filter((f) => categorySet.has(f.sectionCategory))
+        .sort((a, b) => direction * compareFormats(a, b, sortField));
+      const firstDeadline = rows.reduce(
         (min, f) => ((f.deadlineIso || NO_DATE) < min ? f.deadlineIso || NO_DATE : min),
         NO_DATE
       );
-      const count = allRows.length;
       return {
         group,
-        sections: sections.filter((entry) => entry.rows.length > 0),
-        count,
+        rows,
+        count: rows.length,
         order,
         firstDeadline,
       };
@@ -222,20 +210,6 @@ export function PlanSpreadsheetView({
     }
   };
 
-  const downloadTemplate = (event: React.MouseEvent, format: MediaFormatItem) => {
-    event.stopPropagation();
-    onDownloadTemplate(format);
-    setDownloadedId(format.id);
-    window.setTimeout(() => setDownloadedId((id) => (id === format.id ? null : id)), 2000);
-  };
-
-  const downloadDigital = (event: React.MouseEvent, format: MediaFormatItem) => {
-    event.stopPropagation();
-    onDownloadDigital(format);
-    setDownloadedId(format.id);
-    window.setTimeout(() => setDownloadedId((id) => (id === format.id ? null : id)), 2000);
-  };
-
   const ROW_BASE =
     "border-t border-black/[0.05] hover:bg-black/[0.025] focus:bg-black/[0.04] focus:outline-none cursor-pointer";
 
@@ -250,34 +224,6 @@ export function PlanSpreadsheetView({
     tabIndex: 0,
     className: rowClass(format, ROW_BASE),
   });
-
-  const templateCell = (format: MediaFormatItem) => {
-    if (isIdmlEligible(format)) {
-      return (
-        <button
-          type="button"
-          onClick={(event) => downloadTemplate(event, format)}
-          className="font-semibold text-[#191A1C] underline-offset-2 hover:underline cursor-pointer whitespace-nowrap"
-          title="Download the blank InDesign template (.idml)"
-        >
-          {downloadedId === format.id ? "Downloaded" : "Template"}
-        </button>
-      );
-    }
-    if (isDigitalArtboardEligible(format)) {
-      return (
-        <button
-          type="button"
-          onClick={(event) => downloadDigital(event, format)}
-          className="font-semibold text-[#191A1C]/75 hover:text-[#191A1C] underline-offset-2 hover:underline cursor-pointer whitespace-nowrap"
-          title="Download SVG artboard with safe-zone guides"
-        >
-          {downloadedId === format.id ? "Downloaded" : "Artboard"}
-        </button>
-      );
-    }
-    return null;
-  };
 
   const statusCell = (format: MediaFormatItem) => {
     const meta = PRODUCTION_STATUS_META[format.status || "todo"];
@@ -317,7 +263,7 @@ export function PlanSpreadsheetView({
   );
 
   const cell = "py-2 px-3 align-middle";
-  const allColCount = (canEdit ? 1 : 0) + (showSourceRow ? 1 : 0) + 8;
+  const allColCount = (canEdit ? 1 : 0) + (showSourceRow ? 1 : 0) + 7;
 
   const renderTableHead = () => (
     <thead>
@@ -344,8 +290,7 @@ export function PlanSpreadsheetView({
         {sortHeader("size", "Size", "w-44")}
         <th className="py-2 px-3 font-medium w-16">Bleed</th>
         {sortHeader("deadline", "Deadline", "w-28")}
-        <th className="py-2 px-3 font-medium w-24">Status</th>
-        <th className="w-24" aria-label="Template" />
+        <th className="py-2 px-3 font-medium w-28">Status</th>
       </tr>
     </thead>
   );
@@ -413,7 +358,6 @@ export function PlanSpreadsheetView({
           <DeadlineCell label={format.deadline} time={format.deadlineTime} />
         </td>
         <td className={cell}>{statusCell(format)}</td>
-        <td className={`${cell} text-right`}>{templateCell(format)}</td>
       </tr>
     );
   };
@@ -525,9 +469,9 @@ export function PlanSpreadsheetView({
 
       <div className="w-full border border-black/[0.08] overflow-x-auto">
         {mode === "all" ? (
-          <table className="w-full min-w-[820px] text-left border-collapse text-[12px] text-[#191A1C]">
+          <table className="w-full min-w-[780px] text-left border-collapse text-[12px] text-[#191A1C]">
             {renderTableHead()}
-            {groups.map(({ group, sections, count }) => {
+            {groups.map(({ group, rows, count }) => {
               const isCollapsed = collapsed.has(group.id);
               const lead = group.sections[0];
               return (
@@ -548,53 +492,10 @@ export function PlanSpreadsheetView({
                         <span className={`w-[3px] h-3 ${lead.stripe}`} aria-hidden="true" />
                         <span className="font-semibold">{group.title}</span>
                         <span className="text-[#191A1C]/45">{count}</span>
-                        {sections.length > 1 && (
-                          <span className="ml-1 flex items-center gap-1" aria-hidden="true">
-                            {sections.map(({ section, rows }) => (
-                              <span
-                                key={section.id}
-                                title={`${section.title}: ${rows.length}`}
-                                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-semibold text-[#191A1C]/60 bg-black/[0.035]"
-                              >
-                                <span className={`w-2 h-2 rounded-full ${section.dot}`} />
-                                {section.shortLabel} {rows.length}
-                              </span>
-                            ))}
-                          </span>
-                        )}
                       </button>
                     </td>
                   </tr>
-                  {!isCollapsed &&
-                    sections.map(({ section, rows }) => (
-                      <React.Fragment key={section.id}>
-                        {sections.length > 1 && (
-                          <tr className="border-t border-black/[0.04]">
-                            <td
-                              colSpan={allColCount}
-                              className="pl-8 pr-3 pt-2.5 pb-1 text-[11px] font-semibold text-[#191A1C]/70"
-                            >
-                              <span className="inline-flex items-center gap-2">
-                                <span className={`w-2 h-2 rounded-full ${section.dot}`} />
-                                {section.title}
-                                <span className="text-[#191A1C]/40">{rows.length}</span>
-                                {section.id === "dooh" && (
-                                  <span className="text-[11px] font-normal text-[#191A1C]/45">
-                                    screens · pixel files
-                                  </span>
-                                )}
-                                {section.id === "ooh" && (
-                                  <span className="text-[11px] font-normal text-[#191A1C]/45">
-                                    printed · bleed + safe area
-                                  </span>
-                                )}
-                              </span>
-                            </td>
-                          </tr>
-                        )}
-                        {rows.map((format) => renderFormatRow(format))}
-                      </React.Fragment>
-                    ))}
+                  {!isCollapsed && rows.map((format) => renderFormatRow(format))}
                 </tbody>
               );
             })}
@@ -684,7 +585,7 @@ export function PlanSpreadsheetView({
             )}
           </table>
         ) : (
-          <table className="w-full min-w-[760px] text-left border-collapse text-[12px] text-[#191A1C]">
+          <table className="w-full min-w-[720px] text-left border-collapse text-[12px] text-[#191A1C]">
             <thead>
               <tr className="text-[#191A1C]/55">
                 <th className="w-12" aria-label="Shape" />
@@ -693,7 +594,6 @@ export function PlanSpreadsheetView({
                 <th className="py-2 px-3 font-medium">Used for</th>
                 <th className="py-2 px-3 font-medium w-16 text-right">Count</th>
                 <th className="py-2 px-3 font-medium w-28">First deadline</th>
-                <th className="w-24" aria-label="Template" />
               </tr>
             </thead>
             <tbody>
@@ -727,7 +627,6 @@ export function PlanSpreadsheetView({
                     <td className={cell}>
                       <DeadlineCell label={entry.earliestDeadline} />
                     </td>
-                    <td className={`${cell} text-right`}>{templateCell(format)}</td>
                   </tr>
                 );
               })}

@@ -6,7 +6,6 @@ import {
   Copy,
   Edit3,
   ExternalLink,
-  FileDown,
   Volume2,
   X,
 } from "lucide-react";
@@ -16,12 +15,6 @@ import {
   computeAspectRatio,
   formatDimensionsLabel,
 } from "@/types/mediaPlan";
-import {
-  downloadDigitalSvgArtboard,
-  downloadFormatIdml,
-  isDigitalArtboardEligible,
-  isIdmlEligible,
-} from "@/lib/plan/idmlGenerator";
 import {
   getSectionStyle,
   getTagBadgeStyle,
@@ -33,7 +26,6 @@ import {
   buildDeliverableFilename,
   showsAspectRatio,
 } from "@/lib/plan/formatHelpers";
-import { IdmlTemplatePanel } from "@/components/plan/IdmlTemplatePanel";
 import { FormatContextMockup } from "@/components/plan/FormatContextMockup";
 import { FormatEditForm } from "@/components/plan/FormatEditForm";
 
@@ -85,8 +77,6 @@ export function FormatDetailDrawer({
   const stripeColor = sectionStyle.stripe;
   const hasDims = format.width > 0 && format.height > 0;
   const hasValidUrl = /^https?:\/\//i.test(format.specsUrl || "");
-  const canDownloadIdml = isIdmlEligible(format);
-  const canDownloadSvg = isDigitalArtboardEligible(format);
   const needsSizeDecision = Boolean(canEdit && format.anomaly && !format.anomaly.resolved);
   const outlineButton =
     "btn-morph px-4 py-2.5 bg-white border border-black/15 hover:border-black text-[#191A1C] text-[12px] font-semibold inline-flex items-center gap-1.5 cursor-pointer";
@@ -290,28 +280,6 @@ export function FormatDetailDrawer({
                   <span>Keep plan size</span>
                 </button>
               </>
-            )}
-
-            {canDownloadIdml && (
-              <button
-                type="button"
-                onClick={() => downloadFormatIdml(format, { clientName, campaignName })}
-                className={needsSizeDecision ? outlineButton : primaryButton}
-              >
-                <FileDown className="w-4 h-4" />
-                <span>Download .idml</span>
-              </button>
-            )}
-
-            {canDownloadSvg && (
-              <button
-                type="button"
-                onClick={() => downloadDigitalSvgArtboard(format)}
-                className={needsSizeDecision || canDownloadIdml ? outlineButton : primaryButton}
-              >
-                <FileDown className="w-4 h-4" />
-                <span>Download SVG artboard</span>
-              </button>
             )}
 
             <button type="button" onClick={handleCopyDimensions} className={outlineButton}>
@@ -545,18 +513,6 @@ export function FormatDetailDrawer({
               </div>
             )}
           </div>
-
-          {/* What the downloadable .idml actually contains */}
-          <IdmlTemplatePanel
-            format={format}
-            clientName={clientName}
-            campaignName={campaignName}
-            onDownload={
-              canDownloadIdml
-                ? () => downloadFormatIdml(format, { clientName, campaignName })
-                : undefined
-            }
-          />
 
           {/* Spec Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-[13px]">

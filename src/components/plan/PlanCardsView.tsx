@@ -24,8 +24,6 @@ interface PlanCardsViewProps {
   mode: "all" | "creative" | "unique";
   canEdit: boolean;
   onSelectFormat: (formatId: string) => void;
-  onDownloadIdml: (format: MediaFormatItem) => void;
-  onDownloadDigital: (format: MediaFormatItem) => void;
   onCycleStatus?: (formatId: string) => void;
   onAddFormat?: () => void;
 }
@@ -64,8 +62,6 @@ export function PlanCardsView({
   mode,
   canEdit,
   onSelectFormat,
-  onDownloadIdml,
-  onDownloadDigital,
   onCycleStatus,
   onAddFormat,
 }: PlanCardsViewProps) {
@@ -75,27 +71,17 @@ export function PlanCardsView({
 
   const groups = useMemo(() => {
     return CATEGORY_GROUPS.map((group, order) => {
-      const sections = group.sections
-        .map((section) => {
-          const rows = formats
-            .filter((f) => f.sectionCategory === section.category)
-            .sort((a, b) => (a.deadlineIso || NO_DATE).localeCompare(b.deadlineIso || NO_DATE));
-          return {
-            section,
-            rows,
-            creative: groupFormatsByCreative(rows),
-          };
-        })
-        .filter((entry) => entry.rows.length > 0);
-      const allRows = sections.flatMap((entry) => entry.rows);
-      const firstDeadline = allRows.reduce(
+      const categorySet = new Set(group.sections.map((s) => s.category));
+      const rows = formats
+        .filter((f) => categorySet.has(f.sectionCategory))
+        .sort((a, b) => (a.deadlineIso || NO_DATE).localeCompare(b.deadlineIso || NO_DATE));
+      const creative = groupFormatsByCreative(rows);
+      const firstDeadline = rows.reduce(
         (min, f) => ((f.deadlineIso || NO_DATE) < min ? f.deadlineIso || NO_DATE : min),
         NO_DATE
       );
-      const subGroupKeys = sections.flatMap((s) =>
-        s.creative.creativeGroups.map((cg) => `${s.section.id}:${cg.key}`)
-      );
-      return { group, sections, count: allRows.length, order, firstDeadline, subGroupKeys };
+      const subGroupKeys = creative.creativeGroups.map((cg) => `${group.id}:${cg.key}`);
+      return { group, rows, creative, count: rows.length, order, firstDeadline, subGroupKeys };
     })
       .filter((entry) => entry.count > 0)
       .sort((a, b) => a.firstDeadline.localeCompare(b.firstDeadline) || a.order - b.order);
@@ -247,8 +233,6 @@ export function PlanCardsView({
                               sectionFormats={cg.items}
                               canEdit={canEdit}
                               onSelect={onSelectFormat}
-                              onDownloadIdml={onDownloadIdml}
-                              onDownloadDigital={onDownloadDigital}
                               onCycleStatus={onCycleStatus}
                             />
                           ))}
@@ -280,8 +264,6 @@ export function PlanCardsView({
                       sectionFormats={standalone}
                       canEdit={canEdit}
                       onSelect={onSelectFormat}
-                      onDownloadIdml={onDownloadIdml}
-                      onDownloadDigital={onDownloadDigital}
                       onCycleStatus={onCycleStatus}
                     />
                   ))}
@@ -329,8 +311,6 @@ export function PlanCardsView({
                   groupSubtitle={subtitle}
                   canEdit={canEdit}
                   onSelect={onSelectFormat}
-                  onDownloadIdml={onDownloadIdml}
-                  onDownloadDigital={onDownloadDigital}
                   onCycleStatus={onCycleStatus}
                 />
               );
@@ -359,12 +339,13 @@ export function PlanCardsView({
           No formats match the current filter.
         </div>
       ) : (
-        groups.map(({ group, sections, count, subGroupKeys }) => {
+        groups.map(({ group, rows, creative, count, subGroupKeys }) => {
           const isCollapsed = collapsed.has(group.id);
           const lead = group.sections[0];
           const allSubCollapsed =
             subGroupKeys.length > 0 &&
             subGroupKeys.every((key) => collapsedSubgroups.has(key));
+          const hasSubgroups = creative.creativeGroups.length > 0;
 
           return (
             <section key={group.id} className="w-full flex flex-col gap-3">
@@ -409,142 +390,111 @@ export function PlanCardsView({
               </div>
 
               {!isCollapsed &&
-                sections.map(({ section, rows, creative }) => {
-                  const hasSubgroups = creative.creativeGroups.length > 0;
-                  return (
-                    <div key={section.id} className="flex flex-col gap-3">
-                      {sections.length > 1 && (
-                        <div className="flex items-center gap-2 text-[12px] font-semibold text-[#191A1C]/70 pt-1">
-                          <span className={`w-2 h-2 rounded-full ${section.dot}`} />
-                          <span>{section.title}</span>
-                          <span className="text-[#191A1C]/40">{rows.length}</span>
-                          {section.id === "dooh" && (
-                            <span className="text-[11px] font-normal text-[#191A1C]/45">
-                              screens · pixel files
-                            </span>
-                          )}
-                          {section.id === "ooh" && (
-                            <span className="text-[11px] font-normal text-[#191A1C]/45">
-                              printed · bleed + safe area
-                            </span>
-                          )}
-                        </div>
-                      )}
+                (hasSubgroups ? (
+                  <div className="flex flex-col gap-3.5">
+                    {creative.creativeGroups.map((cg) => {
+                      const subKey = `${group.id}:${cg.key}`;
+                      const isSubCollapsed = collapsedSubgroups.has(subKey);
+                      const reps = uniqueSizeReps(cg.items).slice(0, 5);
+                      const pubs = publisherSummary(cg.items);
 
-                      {hasSubgroups ? (
-                        <div className="flex flex-col gap-3.5">
-                          {creative.creativeGroups.map((cg) => {
-                            const subKey = `${section.id}:${cg.key}`;
-                            const isSubCollapsed = collapsedSubgroups.has(subKey);
-                            const reps = uniqueSizeReps(cg.items).slice(0, 5);
-                            const pubs = publisherSummary(cg.items);
-
-                            return (
-                              <div key={subKey} className="flex flex-col gap-2.5">
-                                <button
-                                  type="button"
-                                  onClick={() => toggleSubgroup(subKey)}
-                                  aria-expanded={!isSubCollapsed}
-                                  className="w-full px-3 py-2 bg-[#F7F7F7] border border-black/[0.06] hover:border-black/20 flex flex-wrap items-center justify-between gap-2 text-left cursor-pointer transition-colors"
-                                >
-                                  <div className="flex items-center gap-2 min-w-0">
-                                    <ChevronDown
-                                      className={`w-3.5 h-3.5 text-[#191A1C]/45 shrink-0 transition-transform ${
-                                        isSubCollapsed ? "-rotate-90" : ""
-                                      }`}
-                                    />
-                                    <span className="text-[13px] font-bold text-[#191A1C] tracking-tight">
-                                      {cg.creativeName}
-                                    </span>
-                                    <span className="text-[11px] font-semibold text-[#191A1C]/45">
-                                      {cg.items.length}
-                                    </span>
-                                    <span className="text-[11px] text-[#191A1C]/55 truncate">
-                                      · {pubs}
-                                    </span>
-                                  </div>
-
-                                  <div className="flex items-center gap-2 shrink-0">
-                                    {isSubCollapsed && (
-                                      <div className="hidden sm:flex items-center gap-1" aria-hidden="true">
-                                        {reps.map((rep) => (
-                                          <FormatThumbnail
-                                            key={rep.id}
-                                            format={rep}
-                                            boxWidth={20}
-                                            boxHeight={15}
-                                          />
-                                        ))}
-                                      </div>
-                                    )}
-                                    <span className="text-[11px] font-medium text-[#191A1C]/60 tabular-nums">
-                                      {cg.earliestDeadline}
-                                    </span>
-                                  </div>
-                                </button>
-
-                                {!isSubCollapsed && (
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-                                    {cg.items.map((format) => (
-                                      <FormatCardItem
-                                        key={format.id}
-                                        format={format}
-                                        displayTitle={getFormatVariantLabel(format, cg.creativeName)}
-                                        sectionFormats={rows}
-                                        canEdit={canEdit}
-                                        onSelect={onSelectFormat}
-                                        onDownloadIdml={onDownloadIdml}
-                                        onDownloadDigital={onDownloadDigital}
-                                        onCycleStatus={onCycleStatus}
-                                      />
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-
-                          {creative.standalone.length > 0 && (
-                            <div className="flex flex-col gap-2">
-                              <span className="text-[11px] font-semibold text-[#191A1C]/50">
-                                Other placements ({creative.standalone.length})
+                      return (
+                        <div key={subKey} className="flex flex-col gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => toggleSubgroup(subKey)}
+                            aria-expanded={!isSubCollapsed}
+                            className="w-full px-3 py-2 bg-[#F7F7F7] border border-black/[0.06] hover:border-black/20 flex flex-wrap items-center justify-between gap-2 text-left cursor-pointer transition-colors"
+                          >
+                            <div className="flex items-center gap-2 min-w-0">
+                              <ChevronDown
+                                className={`w-3.5 h-3.5 text-[#191A1C]/45 shrink-0 transition-transform ${
+                                  isSubCollapsed ? "-rotate-90" : ""
+                                }`}
+                              />
+                              <span className="text-[13px] font-bold text-[#191A1C] tracking-tight">
+                                {cg.creativeName}
                               </span>
-                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-                                {creative.standalone.map((format) => (
-                                  <FormatCardItem
-                                    key={format.id}
-                                    format={format}
-                                    sectionFormats={rows}
-                                    canEdit={canEdit}
-                                    onSelect={onSelectFormat}
-                                    onDownloadIdml={onDownloadIdml}
-                                    onDownloadDigital={onDownloadDigital}
-                                    onCycleStatus={onCycleStatus}
-                                  />
-                                ))}
-                              </div>
+                              <span className="text-[11px] font-semibold text-[#191A1C]/45">
+                                {cg.items.length}
+                              </span>
+                              <span className="text-[11px] text-[#191A1C]/55 truncate">
+                                · {pubs}
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0">
+                              {isSubCollapsed && (
+                                <div className="hidden sm:flex items-center gap-1" aria-hidden="true">
+                                  {reps.map((rep) => (
+                                    <FormatThumbnail
+                                      key={rep.id}
+                                      format={rep}
+                                      boxWidth={20}
+                                      boxHeight={15}
+                                    />
+                                  ))}
+                                </div>
+                              )}
+                              <span className="text-[11px] font-medium text-[#191A1C]/60 tabular-nums">
+                                {cg.earliestDeadline}
+                              </span>
+                            </div>
+                          </button>
+
+                          {!isSubCollapsed && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                              {cg.items.map((format) => (
+                                <FormatCardItem
+                                  key={format.id}
+                                  format={format}
+                                  displayTitle={getFormatVariantLabel(format, cg.creativeName)}
+                                  sectionFormats={rows}
+                                  canEdit={canEdit}
+                                  onSelect={onSelectFormat}
+                                  onCycleStatus={onCycleStatus}
+                                />
+                              ))}
                             </div>
                           )}
                         </div>
-                      ) : (
+                      );
+                    })}
+
+                    {creative.standalone.length > 0 && (
+                      <div className="flex flex-col gap-2">
+                        <span className="text-[11px] font-semibold text-[#191A1C]/50">
+                          Other placements ({creative.standalone.length})
+                        </span>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-                          {rows.map((format) => (
+                          {creative.standalone.map((format) => (
                             <FormatCardItem
                               key={format.id}
                               format={format}
                               sectionFormats={rows}
                               canEdit={canEdit}
                               onSelect={onSelectFormat}
-                              onDownloadIdml={onDownloadIdml}
-                              onDownloadDigital={onDownloadDigital}
                               onCycleStatus={onCycleStatus}
                             />
                           ))}
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                    {rows.map((format) => (
+                      <FormatCardItem
+                        key={format.id}
+                        format={format}
+                        sectionFormats={rows}
+                        canEdit={canEdit}
+                        onSelect={onSelectFormat}
+                        onCycleStatus={onCycleStatus}
+                      />
+                    ))}
+                  </div>
+                ))}
             </section>
           );
         })

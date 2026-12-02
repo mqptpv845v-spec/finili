@@ -1,14 +1,11 @@
 "use client";
 
-import React, { useState } from "react";
-import { AlertTriangle, Check, FileDown, Film, Volume2 } from "lucide-react";
+import React from "react";
+import { AlertTriangle, Film, Volume2 } from "lucide-react";
 import { MediaFormatItem } from "@/types/mediaPlan";
-import { isDigitalArtboardEligible, isIdmlEligible } from "@/lib/plan/idmlGenerator";
 import {
   PRODUCTION_STATUS_META,
   formatNeedsAttention,
-  idmlTemplateSpec,
-  idmlTemplateSummary,
   showsAspectRatio,
 } from "@/lib/plan/formatHelpers";
 import { getSectionStyle, getTagBadgeStyle } from "@/lib/plan/categoryStyles";
@@ -22,8 +19,6 @@ interface FormatCardItemProps {
   groupSubtitle?: string;
   canEdit?: boolean;
   onSelect?: (id: string) => void;
-  onDownloadIdml?: (format: MediaFormatItem) => void;
-  onDownloadDigital?: (format: MediaFormatItem) => void;
   onCycleStatus?: (id: string) => void;
 }
 
@@ -130,33 +125,12 @@ export function FormatCardItem({
   groupSubtitle,
   canEdit = false,
   onSelect,
-  onDownloadIdml,
-  onDownloadDigital,
   onCycleStatus,
 }: FormatCardItemProps) {
-  const [downloaded, setDownloaded] = useState(false);
   const peers = sectionFormats && sectionFormats.length > 0 ? sectionFormats : [format];
   const tagStyle = getTagBadgeStyle(format.categoryTag);
   const needsAttention = formatNeedsAttention(format);
-  const canDownloadIdml = isIdmlEligible(format);
-  const canDownloadDigital = isDigitalArtboardEligible(format);
-  const templateSpec = canDownloadIdml ? idmlTemplateSpec(format) : null;
-  const templateSummary = canDownloadIdml ? idmlTemplateSummary(format) : null;
   const statusMeta = PRODUCTION_STATUS_META[format.status || "todo"];
-
-  const handleDownloadIdml = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onDownloadIdml?.(format);
-    setDownloaded(true);
-    setTimeout(() => setDownloaded(false), 1800);
-  };
-
-  const handleDownloadDigital = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    onDownloadDigital?.(format);
-    setDownloaded(true);
-    setTimeout(() => setDownloaded(false), 1800);
-  };
 
   const refSummary = [format.bookingNumber, format.deliveryCode].filter(Boolean).join(" · ");
 
@@ -266,57 +240,16 @@ export function FormatCardItem({
           </div>
         </div>
 
-        {/* 4. Bottom Row: Material Deadline + Quick template download */}
+        {/* 4. Bottom Row: Material Deadline + Specs link */}
         <div className="pt-2.5 border-t border-black/[0.06] flex items-center justify-between gap-2">
           <span className="text-[11px] text-[#191A1C]/75 truncate min-w-0">
             {format.deadline}
             {format.deadlineTime ? ` · ${format.deadlineTime}` : ""}
-            {templateSpec && (templateSpec.bleedMm > 0 || templateSpec.scaleDenominator > 1) && (
-              <span
-                className="block text-[10px] text-[#191A1C]/45 tabular-nums truncate"
-                title="Page size + bleed inside the .idml"
-              >
-                {templateSpec.scaleDenominator > 1
-                  ? `1:${templateSpec.scaleDenominator} (${templateSpec.docWidthMm}×${templateSpec.docHeightMm} mm)`
-                  : `${templateSpec.widthMm}×${templateSpec.heightMm} +${templateSpec.bleedMm} mm`}
-              </span>
-            )}
           </span>
 
-          {canDownloadIdml && templateSpec ? (
-            <button
-              type="button"
-              onClick={handleDownloadIdml}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold border transition-colors cursor-pointer shrink-0 ${
-                downloaded
-                  ? "bg-[#A7F3CF]/40 border-[#149B63]/40 text-[#0E3B2A]"
-                  : "bg-[#F7F7F7] hover:bg-[#191A1C] hover:text-white border-black/10 text-[#191A1C]"
-              }`}
-              title={`InDesign template: ${templateSummary} · ${templateSpec.safeMm} mm safe area`}
-              aria-label={`Download InDesign template: ${templateSummary}`}
-            >
-              {downloaded ? <Check className="w-3 h-3" /> : <FileDown className="w-3 h-3" />}
-              <span>{downloaded ? "Saved" : ".idml"}</span>
-            </button>
-          ) : canDownloadDigital && onDownloadDigital ? (
-            <button
-              type="button"
-              onClick={handleDownloadDigital}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold border transition-colors cursor-pointer shrink-0 ${
-                downloaded
-                  ? "bg-[#A7F3CF]/40 border-[#149B63]/40 text-[#0E3B2A]"
-                  : "bg-[#F7F7F7] hover:bg-[#191A1C] hover:text-white border-black/10 text-[#191A1C]"
-              }`}
-              title={`Download SVG artboard (${format.dimensions}) with safe zone guides`}
-            >
-              {downloaded ? <Check className="w-3 h-3" /> : <FileDown className="w-3 h-3" />}
-              <span>{downloaded ? "Saved" : "Artboard"}</span>
-            </button>
-          ) : (
-            <span className="text-[11px] font-semibold text-[#191A1C]/45 group-hover:text-[#191A1C] transition-colors shrink-0">
-              Specs →
-            </span>
-          )}
+          <span className="text-[11px] font-semibold text-[#191A1C]/45 group-hover:text-[#191A1C] transition-colors shrink-0">
+            Specs →
+          </span>
         </div>
       </div>
     </div>

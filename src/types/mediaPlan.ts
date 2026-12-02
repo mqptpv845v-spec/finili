@@ -1,6 +1,6 @@
 export type DimensionUnit = "mm" | "px";
 
-export type ProductionStatus = "todo" | "in_progress" | "ready" | "delivered";
+export type ProductionStatus = "todo" | "in_progress" | "needs_info" | "ready" | "delivered";
 
 export type CategoryTag =
   | "SoMe"

@@ -1,10 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import { CalendarDays, FileText, LayoutGrid, Table2 } from "lucide-react";
 import { ExportMenu } from "@/components/plan/ExportMenu";
 import type { PlanConflict } from "@/components/plan/PlanConflictBanner";
 
-export type WorkspaceTab = "plan" | "calendar" | "notes";
+export type WorkspaceTab = "list" | "cards" | "calendar" | "notes";
 
 interface WorkspaceTopBarProps {
   clientName: string;
@@ -19,16 +20,12 @@ interface WorkspaceTopBarProps {
   lastEditFull: string;
   activeTab: WorkspaceTab;
   isReviewing: boolean;
-  uniqueIdmlCount: number;
-  uniqueDigitalCount: number;
   datedCount: number;
   briefCopied: boolean;
   copiedPublicLink: boolean;
   onSaveMeta: (clientName: string, campaignName: string) => void;
   onOpenShareModal: () => void;
   onSelectTab: (tab: WorkspaceTab) => void;
-  onDownloadIdml: () => void;
-  onDownloadDigitalZip: () => void;
   onPrintSummary: () => void;
   onCopyBrief: () => void;
   onDownloadCsv: () => void;
@@ -50,16 +47,12 @@ export function WorkspaceTopBar({
   lastEditFull,
   activeTab,
   isReviewing,
-  uniqueIdmlCount,
-  uniqueDigitalCount,
   datedCount,
   briefCopied,
   copiedPublicLink,
   onSaveMeta,
   onOpenShareModal,
   onSelectTab,
-  onDownloadIdml,
-  onDownloadDigitalZip,
   onPrintSummary,
   onCopyBrief,
   onDownloadCsv,
@@ -79,7 +72,7 @@ export function WorkspaceTopBar({
   };
 
   return (
-    <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-black/[0.08] py-3.5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+    <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-black/[0.08] py-3.5 grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] items-center gap-4">
       {/* Left: Client & Campaign Lockup */}
       <div className="min-w-0 flex items-center gap-3">
         {isEditingMeta && canEdit ? (
@@ -171,39 +164,44 @@ export function WorkspaceTopBar({
         )}
       </div>
 
-      {/* Center: Plan / Calendar / Notes */}
-      <div className="flex self-start lg:self-auto p-0.5 bg-[#F7F7F7] border border-black/[0.06]">
+      {/* Center: Primary Top-Level View Switcher */}
+      <nav
+        aria-label="Workspace views"
+        className="inline-flex flex-wrap items-center self-start lg:justify-self-center p-1 bg-[#F5F5F5] border border-black/12"
+      >
         {(
           [
-            { id: "plan", label: "Plan" },
-            { id: "calendar", label: "Calendar" },
-            { id: "notes", label: "Notes" },
+            { id: "list", label: "List", icon: Table2 },
+            { id: "cards", label: "Cards", icon: LayoutGrid },
+            { id: "calendar", label: "Calendar", icon: CalendarDays },
+            { id: "notes", label: "Notes", icon: FileText },
           ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => onSelectTab(tab.id)}
-            aria-pressed={activeTab === tab.id && !isReviewing}
-            className={`px-3 py-1.5 text-[12px] font-semibold cursor-pointer ${
-              activeTab === tab.id && !isReviewing
-                ? "bg-white text-[#191A1C]"
-                : "text-[#191A1C]/60 hover:text-[#191A1C]"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id && !isReviewing;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => onSelectTab(tab.id)}
+              aria-pressed={isActive}
+              className={`px-3.5 py-2 text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                isActive
+                  ? "bg-[#191A1C] text-white"
+                  : "text-[#191A1C]/65 hover:text-[#191A1C]"
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
+      </nav>
 
       {/* Right: Export and Share */}
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 lg:justify-self-end">
         <ExportMenu
-          idmlCount={uniqueIdmlCount}
-          digitalCount={uniqueDigitalCount}
           datedCount={datedCount}
-          onDownloadIdml={onDownloadIdml}
-          onDownloadDigitalZip={onDownloadDigitalZip}
           onPrintSummary={onPrintSummary}
           onCopyBrief={onCopyBrief}
           briefCopied={briefCopied}

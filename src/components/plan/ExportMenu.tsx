@@ -4,11 +4,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 interface ExportMenuProps {
-  idmlCount: number;
-  digitalCount: number;
   datedCount: number;
-  onDownloadIdml: () => void;
-  onDownloadDigitalZip: () => void;
   onPrintSummary: () => void;
   onCopyBrief?: () => void;
   briefCopied?: boolean;
@@ -17,11 +13,7 @@ interface ExportMenuProps {
 }
 
 export function ExportMenu({
-  idmlCount,
-  digitalCount,
   datedCount,
-  onDownloadIdml,
-  onDownloadDigitalZip,
   onPrintSummary,
   onCopyBrief,
   briefCopied = false,
@@ -56,16 +48,6 @@ export function ExportMenu({
   };
 
   const items = [
-    idmlCount > 0 && {
-      label: "InDesign templates",
-      detail: `${idmlCount} unique .idml`,
-      action: onDownloadIdml,
-    },
-    digitalCount > 0 && {
-      label: "Digital artboards",
-      detail: `${digitalCount} unique .svg`,
-      action: onDownloadDigitalZip,
-    },
     { label: "Plan summary", detail: "PDF", action: onPrintSummary },
     onCopyBrief && {
       label: briefCopied ? "Brief copied" : "Campaign brief",

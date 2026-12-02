@@ -8,6 +8,7 @@ import {
 export const PRODUCTION_STATUS_ORDER: readonly ProductionStatus[] = [
   "todo",
   "in_progress",
+  "needs_info",
   "ready",
   "delivered",
 ] as const;
@@ -23,6 +24,10 @@ export const PRODUCTION_STATUS_META: Record<
   in_progress: {
     label: "In progress",
     pillClass: "bg-[#FFFFA8]/70 text-[#4A4232] border border-[#7C705A]/35",
+  },
+  needs_info: {
+    label: "Needs info",
+    pillClass: "bg-[#FFADEB]/60 text-[#520037] border border-[#520037]/35",
   },
   ready: {
     label: "Ready",
