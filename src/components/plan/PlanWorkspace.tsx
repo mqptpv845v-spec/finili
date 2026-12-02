@@ -326,7 +326,8 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     isRefiningRef.current = false;
     userEditedDuringImportRef.current = false;
 
-    const wasUpdatingExisting = hasLoadedPlan;
+    const hadExistingPlan = hasLoadedPlan;
+    const isRevisingSharedPlan = Boolean(sharedPlanId);
     let provisionalShown = false;
     let latestPartialPlan: MediaPlanDocument | null = null;
     let latestReportedProgress = 8;
@@ -341,7 +342,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     }, 80);
 
     const provisionalTimeout = window.setTimeout(() => {
-      if (runId !== importRunIdRef.current || provisionalShown || wasUpdatingExisting) return;
+      if (runId !== importRunIdRef.current || provisionalShown || isRevisingSharedPlan) return;
       if (latestPartialPlan) {
         provisionalShown = true;
         window.clearInterval(smoothTimer);
@@ -362,7 +363,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
             latestPartialPlan = update.partialPlan;
             if (
               !provisionalShown &&
-              !wasUpdatingExisting &&
+              !isRevisingSharedPlan &&
               Date.now() - startedAt >= MIN_LOADER_MS
             ) {
               provisionalShown = true;
@@ -393,7 +394,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
       if (nextPlan.formats.length === 0) {
         isRefiningRef.current = false;
         setRefiningFormats(null);
-        setViewState(wasUpdatingExisting ? "workspace" : "dropzone");
+        setViewState(hadExistingPlan ? "workspace" : "dropzone");
         setParseError(
           `We couldn't find any media formats in ${displayLabel}. Make sure it includes format names, publishers, or dimensions.`
         );
@@ -403,8 +404,8 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
       isRefiningRef.current = false;
       setRefiningFormats(null);
 
-      if (wasUpdatingExisting) {
-        // Show the diff modal so revising a plan highlights changes and preserves production status.
+      if (isRevisingSharedPlan) {
+        // Only compare revisions inside shared /p/[id] links so updating a campaign preserves statuses.
         setPendingExcelRevision({ previous: plan, next: nextPlan });
         setViewState("workspace");
         return;
@@ -444,7 +445,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
         );
         return;
       }
-      setViewState(wasUpdatingExisting ? "workspace" : "dropzone");
+      setViewState(hadExistingPlan ? "workspace" : "dropzone");
       setParseError(err instanceof Error ? err.message : "Failed to read spreadsheet data.");
     }
   };
@@ -757,7 +758,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                       }}
                       className="px-3.5 py-2 text-[12px] font-semibold text-[#191A1C] border border-black/15 hover:border-black cursor-pointer"
                     >
-                      {hasLoadedPlan ? "Update Excel" : "New upload"}
+                      {sharedPlanId ? "Update Excel" : "New upload"}
                     </button>
                   )}
                 </>
