@@ -64,8 +64,6 @@ interface DropzoneViewProps {
   onCancelToWorkspace?: () => void;
   savedDraftMeta?: { clientName: string; campaignName: string; count: number } | null;
   onResumeDraft?: () => void;
-  onTrySample?: () => void;
-  onDownloadSample?: () => void;
 }
 
 function looksLikeTabularPaste(text: string): boolean {
@@ -87,8 +85,6 @@ export function DropzoneView({
   onCancelToWorkspace,
   savedDraftMeta,
   onResumeDraft,
-  onTrySample,
-  onDownloadSample,
 }: DropzoneViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const onFileSelectedRef = useRef(onFileSelected);
@@ -103,8 +99,6 @@ export function DropzoneView({
   }, [onTextPasted]);
 
   const [isDragging, setIsDragging] = useState(false);
-  const [showPasteBox, setShowPasteBox] = useState(false);
-  const [pastedText, setPastedText] = useState("");
 
   useEffect(() => {
     const handleWindowPaste = (e: ClipboardEvent) => {
@@ -300,95 +294,8 @@ export function DropzoneView({
             >
               Choose file
             </button>
-
-            {(onTrySample || onDownloadSample || onTextPasted) && (
-              <div
-                className="flex flex-wrap items-center justify-center gap-3 sm:gap-4 text-[13px] text-[#191A1C]/70"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {onTrySample && (
-                  <button
-                    type="button"
-                    onClick={onTrySample}
-                    className="font-semibold text-[#191A1C] hover:underline underline-offset-4 cursor-pointer"
-                  >
-                    Try with sample campaign →
-                  </button>
-                )}
-                {onTrySample && (onDownloadSample || onTextPasted) && (
-                  <span aria-hidden="true">·</span>
-                )}
-                {onTextPasted && (
-                  <button
-                    type="button"
-                    onClick={() => setShowPasteBox((v) => !v)}
-                    className="font-semibold text-[#173537] hover:underline underline-offset-4 cursor-pointer"
-                  >
-                    Paste from Excel / Sheets
-                  </button>
-                )}
-                {onTextPasted && onDownloadSample && <span aria-hidden="true">·</span>}
-                {onDownloadSample && (
-                  <button
-                    type="button"
-                    onClick={onDownloadSample}
-                    className="hover:text-[#191A1C] hover:underline underline-offset-4 cursor-pointer"
-                  >
-                    Download sample .xlsx
-                  </button>
-                )}
-              </div>
-            )}
           </div>
         </CropFrame>
-
-        {showPasteBox && onTextPasted && (
-          <div className="w-full bg-white border border-black/15 p-4 sm:p-5 flex flex-col gap-3">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[13px] font-bold text-[#191A1C]">
-                Paste rows from Excel, Google Sheets, or Notion
-              </span>
-              <span className="text-[11px] text-[#191A1C]/55">Or press Cmd/Ctrl+V anywhere</span>
-            </div>
-            <textarea
-              value={pastedText}
-              onChange={(e) => setPastedText(e.target.value)}
-              placeholder="Paste rows copied from Google Sheets, Excel, or Notion (Cmd+V / Ctrl+V)…"
-              rows={6}
-              className="w-full bg-[#F7F7F7] border border-black/15 p-3 text-[12px] text-[#191A1C] focus:bg-white focus:border-black focus:outline-none resize-y"
-              autoFocus
-            />
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[11px] text-[#191A1C]/60">
-                Financial columns and personal contacts stay in your browser.
-              </span>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowPasteBox(false);
-                    setPastedText("");
-                  }}
-                  className="px-3 py-1.5 text-[12px] font-semibold text-[#191A1C]/70 hover:text-[#191A1C] border border-black/15 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={!pastedText.trim()}
-                  onClick={() => {
-                    if (pastedText.trim()) {
-                      onTextPasted(pastedText);
-                    }
-                  }}
-                  className="btn-morph px-4 py-1.5 bg-[#191A1C] text-white text-[12px] font-semibold hover:bg-black disabled:opacity-40 cursor-pointer"
-                >
-                  Import pasted rows
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );

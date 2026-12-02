@@ -15,6 +15,7 @@ import { getSectionStyle, getTagBadgeStyle } from "@/lib/plan/categoryStyles";
 
 interface FormatCardItemProps {
   format: MediaFormatItem;
+  displayTitle?: string;
   /** Formats in the same channel, so previews share one scale. */
   sectionFormats?: MediaFormatItem[];
   groupCount?: number;
@@ -123,6 +124,7 @@ function CardSpatialPreview({
 
 export function FormatCardItem({
   format,
+  displayTitle,
   sectionFormats,
   groupCount = 1,
   groupSubtitle,
@@ -191,8 +193,11 @@ export function FormatCardItem({
         {/* 2. Format Title & Publisher + Category Badge */}
         <div className="flex flex-col gap-1 min-w-0">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="text-[#191A1C] font-bold text-[16px] tracking-tight leading-snug group-hover:underline underline-offset-2 truncate">
-              {format.formatName}
+            <h3
+              className="text-[#191A1C] font-bold text-[16px] tracking-tight leading-snug group-hover:underline underline-offset-2 truncate"
+              title={format.formatName}
+            >
+              {displayTitle || format.formatName}
             </h3>
             {groupCount > 1 && (
               <span

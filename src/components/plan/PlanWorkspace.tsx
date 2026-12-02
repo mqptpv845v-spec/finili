@@ -12,14 +12,12 @@ import {
   MediaPlanDocument,
   PlanEditInfo,
   ProductionStatus,
+  groupFormatsByCreative,
   groupFormatsBySize,
   normalizePlanDocument,
 } from "@/types/mediaPlan";
 import { parseMediaPlanHybrid } from "@/lib/plan/excelParser";
-import {
-  SAMPLE_CAMPAIGN_PLAN,
-  downloadSampleExcelFile,
-} from "@/lib/plan/sampleCampaign";
+import { SAMPLE_CAMPAIGN_PLAN } from "@/lib/plan/sampleCampaign";
 import {
   downloadAllDigitalSvgZip,
   downloadAllIdmlZip,
@@ -255,22 +253,6 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     }
   };
 
-  const handleTrySample = () => {
-    clearFormatQueryParam();
-    setParseError(null);
-    setPendingAiPlan(null);
-    setPendingExcelRevision(null);
-    setPlan(normalizePlanDocument(SAMPLE_CAMPAIGN_PLAN));
-    setShareId(null);
-    setEditToken(null);
-    setHasUnsavedChanges(false);
-    setHasLoadedPlan(true);
-    setActiveTab("plan");
-    setShowScale(false);
-    setIsReviewing(false);
-    setViewState("workspace");
-  };
-
   const handleSelectFormat = useCallback((id: string | null) => {
     setEditingNewId(null);
     if (id !== null) {
@@ -308,6 +290,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     setActiveTab("plan");
     setShowScale(false);
     setSectionFilter("all");
+    setListMode("all");
     setIsReviewing(false);
     setViewState("workspace");
   };
@@ -671,6 +654,16 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
   );
 
   const visibleSizeGroups = useMemo(() => groupFormatsBySize(visibleFormats), [visibleFormats]);
+  const hasCreativeGroups = useMemo(
+    () => groupFormatsByCreative(plan.formats).creativeGroups.length > 0,
+    [plan.formats]
+  );
+  const visibleCreativeGrouping = useMemo(
+    () => groupFormatsByCreative(visibleFormats),
+    [visibleFormats]
+  );
+  const effectiveListMode: PlanListMode =
+    listMode === "creative" && !hasCreativeGroups ? "all" : listMode;
 
   const datedCount = useMemo(
     () =>
@@ -785,8 +778,6 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
             onCancelToWorkspace={() => setViewState("workspace")}
             savedDraftMeta={savedDraftMeta}
             onResumeDraft={handleResumeDraft}
-            onTrySample={handleTrySample}
-            onDownloadSample={downloadSampleExcelFile}
           />
         )}
 
@@ -942,12 +933,15 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 )}
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {/* All placements vs Unique sizes */}
+                  {/* All placements vs By creative vs Unique sizes */}
                   {!showScale && (
                     <div className="flex p-0.5 bg-[#F7F7F7] border border-black/[0.06]">
                       {(
                         [
                           { id: "all", label: "All placements" },
+                          ...(hasCreativeGroups
+                            ? [{ id: "creative", label: "By creative" } as const]
+                            : []),
                           { id: "unique", label: "Unique sizes" },
                         ] as const
                       ).map((option) => (
@@ -955,9 +949,9 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                           key={option.id}
                           type="button"
                           onClick={() => setListMode(option.id)}
-                          aria-pressed={listMode === option.id}
+                          aria-pressed={effectiveListMode === option.id}
                           className={`px-3 py-1.5 text-[12px] font-semibold cursor-pointer ${
-                            listMode === option.id
+                            effectiveListMode === option.id
                               ? "bg-white text-[#191A1C]"
                               : "text-[#191A1C]/60 hover:text-[#191A1C]"
                           }`}
@@ -1075,7 +1069,8 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
               <PlanSpreadsheetView
                 formats={visibleFormats}
                 sizeGroups={visibleSizeGroups}
-                mode={listMode}
+                creativeGrouping={visibleCreativeGrouping}
+                mode={effectiveListMode}
                 canEdit={canEdit}
                 onSelectFormat={handleSelectFormat}
                 onDownloadTemplate={(fmt) =>
@@ -1094,7 +1089,8 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
               <PlanCardsView
                 formats={visibleFormats}
                 sizeGroups={visibleSizeGroups}
-                mode={listMode}
+                creativeGrouping={visibleCreativeGrouping}
+                mode={effectiveListMode}
                 canEdit={canEdit}
                 onSelectFormat={handleSelectFormat}
                 onDownloadIdml={(fmt) =>

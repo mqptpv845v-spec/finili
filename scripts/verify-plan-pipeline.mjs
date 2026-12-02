@@ -46,6 +46,11 @@ const {
   parseMediaPlanTextLocal,
 } = require("@/lib/plan/excelParser");
 const { buildPlanBriefText } = require("@/lib/plan/planExport");
+const {
+  extractCreativeParts,
+  getFormatVariantLabel,
+  groupFormatsByCreative,
+} = require("@/types/mediaPlan");
 const { SAMPLE_CAMPAIGN_PLAN } = require("@/lib/plan/sampleCampaign");
 const { computePlanCacheKey } = require("@/lib/plan/agents/orchestrator");
 const { tryBuildFastSingleTableLayout } = require("@/lib/plan/agents/layoutAgent");
@@ -373,7 +378,39 @@ check("Pasted TSV parser strips Netto SEK and keeps booking #", () => {
   assert.ok(!serializeSanitizedForAI(parsed.sanitized).includes("52000"));
 });
 
-// 8. Brand & design system invariants across src/
+// 8. Creative set extraction & smart grouping
+check("Creative set grouping extracts variants safely without breaking hyphenated formats", () => {
+  assert.deepEqual(extractCreativeParts("Kreativ 3 - 320x320"), {
+    creativeName: "Kreativ 3",
+    variantName: "320x320",
+  });
+  assert.deepEqual(extractCreativeParts("Kreativ 3- 320x480"), {
+    creativeName: "Kreativ 3",
+    variantName: "320x480",
+  });
+  assert.equal(extractCreativeParts("Helsida 6-spalt (248×372)"), null);
+  assert.equal(extractCreativeParts("Adnami High-Impact"), null);
+
+  const sampleFormats = [
+    { id: "1", formatName: "Kreativ 3 - 320x320", publisher: "Programmatic", categoryTag: "Display", sectionCategory: "Digital Display & High-Impact", width: 320, height: 320, unit: "px", bleedMm: 0, dimensions: "320 × 320 px", widthRatio: 1, heightRatio: 1, ratioLabel: "1:1", deadline: "6 Mar", deadlineIso: "2027-03-06", safeZone: "", fileType: "PNG", specsLabel: "", specsUrl: "" },
+    { id: "2", formatName: "Kreativ 3- 320x480", publisher: "Programmatic", categoryTag: "Display", sectionCategory: "Digital Display & High-Impact", width: 320, height: 480, unit: "px", bleedMm: 0, dimensions: "320 × 480 px", widthRatio: 2, heightRatio: 3, ratioLabel: "2:3", deadline: "5 Mar", deadlineIso: "2027-03-05", safeZone: "", fileType: "PNG", specsLabel: "", specsUrl: "" },
+    { id: "3", formatName: "FriScanning - 320x320", publisher: "Programmatic", categoryTag: "Display", sectionCategory: "Digital Display & High-Impact", width: 320, height: 320, unit: "px", bleedMm: 0, dimensions: "320 × 320 px", widthRatio: 1, heightRatio: 1, ratioLabel: "1:1", deadline: "6 Mar", deadlineIso: "2027-03-06", safeZone: "", fileType: "PNG", specsLabel: "", specsUrl: "" },
+    { id: "4", formatName: "FriScanning - 980x240", publisher: "Programmatic", categoryTag: "Display", sectionCategory: "Digital Display & High-Impact", width: 980, height: 240, unit: "px", bleedMm: 0, dimensions: "980 × 240 px", widthRatio: 4, heightRatio: 1, ratioLabel: "4:1", deadline: "7 Mar", deadlineIso: "2027-03-07", safeZone: "", fileType: "PNG", specsLabel: "", specsUrl: "" },
+    { id: "5", formatName: "Eurosize Klassisk", publisher: "Bauer Media Outdoor", categoryTag: "OOH", sectionCategory: "Out of Home (OOH)", width: 1185, height: 1750, unit: "mm", bleedMm: 5, dimensions: "1185 × 1750 mm", widthRatio: 1, heightRatio: 1.48, ratioLabel: "1:1.48", deadline: "6 Mar", deadlineIso: "2027-03-06", safeZone: "", fileType: "PDF", specsLabel: "", specsUrl: "" },
+  ];
+
+  const grouped = groupFormatsByCreative(sampleFormats);
+  assert.equal(grouped.creativeGroups.length, 2);
+  assert.equal(grouped.creativeGroups[0].creativeName, "Kreativ 3");
+  assert.equal(grouped.creativeGroups[0].items.length, 2);
+  assert.equal(grouped.creativeGroups[0].earliestDeadline, "5 Mar");
+  assert.equal(grouped.creativeGroups[1].creativeName, "FriScanning");
+  assert.equal(grouped.standalone.length, 1);
+  assert.equal(grouped.standalone[0].id, "5");
+  assert.equal(getFormatVariantLabel(sampleFormats[1], "Kreativ 3"), "320x480");
+});
+
+// 9. Brand & design system invariants across src/
 check("Brand & design system invariants across src/", () => {
   const srcDir = path.join(process.cwd(), "src");
   const files = [];

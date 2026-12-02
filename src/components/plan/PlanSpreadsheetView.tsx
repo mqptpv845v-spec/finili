@@ -2,7 +2,13 @@
 
 import React, { useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { GroupedFormatEntry, MediaFormatItem, ProductionStatus } from "@/types/mediaPlan";
+import {
+  CreativeFormatGroup,
+  GroupedFormatEntry,
+  MediaFormatItem,
+  ProductionStatus,
+  getFormatVariantLabel,
+} from "@/types/mediaPlan";
 import { CATEGORY_GROUPS, getSectionStyle } from "@/lib/plan/categoryStyles";
 import { isDigitalArtboardEligible, isIdmlEligible } from "@/lib/plan/idmlGenerator";
 import {
@@ -14,13 +20,17 @@ import {
 } from "@/lib/plan/formatHelpers";
 import { FormatThumbnail } from "@/components/plan/FormatThumbnail";
 
-export type PlanListMode = "all" | "unique";
+export type PlanListMode = "all" | "creative" | "unique";
 
 type SortField = "deadline" | "formatName" | "publisher" | "size";
 
 interface PlanSpreadsheetViewProps {
   formats: MediaFormatItem[];
   sizeGroups: GroupedFormatEntry[];
+  creativeGrouping: {
+    creativeGroups: CreativeFormatGroup[];
+    standalone: MediaFormatItem[];
+  };
   mode: PlanListMode;
   canEdit: boolean;
   onSelectFormat: (formatId: string) => void;
@@ -118,6 +128,7 @@ function DeadlineCell({ label, time }: { label?: string; time?: string }) {
 export function PlanSpreadsheetView({
   formats,
   sizeGroups,
+  creativeGrouping,
   mode,
   canEdit,
   onSelectFormat,
@@ -308,10 +319,111 @@ export function PlanSpreadsheetView({
   const cell = "py-2 px-3 align-middle";
   const allColCount = (canEdit ? 1 : 0) + (showSourceRow ? 1 : 0) + 8;
 
+  const renderTableHead = () => (
+    <thead>
+      <tr className="text-[#191A1C]/55">
+        {canEdit && (
+          <th className="py-2 pl-3 pr-1 w-8">
+            <input
+              type="checkbox"
+              checked={allSelected}
+              onChange={toggleSelectAll}
+              aria-label="Select all formats"
+              className="cursor-pointer accent-[#191A1C]"
+            />
+          </th>
+        )}
+        {showSourceRow && (
+          <th className="py-2 px-3 font-medium w-12" title="Row in the uploaded spreadsheet">
+            Row
+          </th>
+        )}
+        <th className="w-12" aria-label="Shape" />
+        {sortHeader("formatName", "Format")}
+        {sortHeader("publisher", "Publisher")}
+        {sortHeader("size", "Size", "w-44")}
+        <th className="py-2 px-3 font-medium w-16">Bleed</th>
+        {sortHeader("deadline", "Deadline", "w-28")}
+        <th className="py-2 px-3 font-medium w-24">Status</th>
+        <th className="w-24" aria-label="Template" />
+      </tr>
+    </thead>
+  );
+
+  const renderFormatRow = (format: MediaFormatItem, displayLabel?: string) => {
+    const refLine = [format.bookingNumber, format.deliveryCode].filter(Boolean).join(" · ");
+    return (
+      <tr key={format.id} {...rowProps(format)}>
+        {canEdit && (
+          <td className="py-2 pl-3 pr-1 align-middle" onClick={(e) => e.stopPropagation()}>
+            <input
+              type="checkbox"
+              checked={selectedIds.has(format.id)}
+              onChange={() => toggleSelect(format.id)}
+              aria-label={`Select ${format.formatName}`}
+              className="cursor-pointer accent-[#191A1C]"
+            />
+          </td>
+        )}
+        {showSourceRow && (
+          <td
+            className={`${cell} text-[#191A1C]/45 tabular-nums`}
+            title={
+              format.sourceRow
+                ? `${format.sourceSheet ? `${format.sourceSheet}, ` : ""}row ${format.sourceRow}`
+                : undefined
+            }
+          >
+            {format.sourceRow ?? ""}
+          </td>
+        )}
+        <td className={cell}>
+          <div className="flex items-center gap-2">
+            <CategoryMarker format={format} />
+            <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
+          </div>
+        </td>
+        <td className={`${cell} font-medium`}>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <span title={format.formatName}>{displayLabel || format.formatName}</span>
+            {format.changeFlag && (
+              <span
+                className={`px-1 py-0.5 text-[10px] font-bold ${
+                  format.changeFlag === "added"
+                    ? "bg-[#84CCEF]/40 text-[#173537]"
+                    : "bg-[#FFFFA8] text-[#4A4232]"
+                }`}
+              >
+                {format.changeFlag === "added" ? "New" : "Updated"}
+              </span>
+            )}
+          </div>
+          {refLine && (
+            <div className="text-[11px] font-normal text-[#191A1C]/50 tabular-nums">{refLine}</div>
+          )}
+        </td>
+        <td className={`${cell} text-[#191A1C]/65`}>{format.publisher}</td>
+        <td className={cell}>
+          <SizeCell format={format} note={attentionNote(format)} />
+        </td>
+        <td className={`${cell} text-[#191A1C]/65 whitespace-nowrap`}>
+          {format.unit === "mm" && hasSize(format) ? `${format.bleedMm} mm` : ""}
+        </td>
+        <td className={cell}>
+          <DeadlineCell label={format.deadline} time={format.deadlineTime} />
+        </td>
+        <td className={cell}>{statusCell(format)}</td>
+        <td className={`${cell} text-right`}>{templateCell(format)}</td>
+      </tr>
+    );
+  };
+
+  const direction = sortAsc ? 1 : -1;
+
   return (
     <div className="w-full flex flex-col gap-2">
       {/* Bulk Action Bar */}
-      {mode === "all" && canEdit && activeSelectedIds.length > 0 && (
+      {(mode === "all" || mode === "creative") && canEdit && activeSelectedIds.length > 0 && (
         <div className="flex flex-wrap items-center gap-2.5 bg-[#173537] text-white px-3.5 py-2.5 text-[12px]">
           <span className="font-bold text-[#84CCEF] mr-1">
             {activeSelectedIds.length} selected
@@ -414,34 +526,7 @@ export function PlanSpreadsheetView({
       <div className="w-full border border-black/[0.08] overflow-x-auto">
         {mode === "all" ? (
           <table className="w-full min-w-[820px] text-left border-collapse text-[12px] text-[#191A1C]">
-            <thead>
-              <tr className="text-[#191A1C]/55">
-                {canEdit && (
-                  <th className="py-2 pl-3 pr-1 w-8">
-                    <input
-                      type="checkbox"
-                      checked={allSelected}
-                      onChange={toggleSelectAll}
-                      aria-label="Select all formats"
-                      className="cursor-pointer accent-[#191A1C]"
-                    />
-                  </th>
-                )}
-                {showSourceRow && (
-                  <th className="py-2 px-3 font-medium w-12" title="Row in the uploaded spreadsheet">
-                    Row
-                  </th>
-                )}
-                <th className="w-12" aria-label="Shape" />
-                {sortHeader("formatName", "Format")}
-                {sortHeader("publisher", "Publisher")}
-                {sortHeader("size", "Size", "w-44")}
-                <th className="py-2 px-3 font-medium w-16">Bleed</th>
-                {sortHeader("deadline", "Deadline", "w-28")}
-                <th className="py-2 px-3 font-medium w-24">Status</th>
-                <th className="w-24" aria-label="Template" />
-              </tr>
-            </thead>
+            {renderTableHead()}
             {groups.map(({ group, sections, count }) => {
               const isCollapsed = collapsed.has(group.id);
               const lead = group.sections[0];
@@ -507,85 +592,96 @@ export function PlanSpreadsheetView({
                             </td>
                           </tr>
                         )}
-                        {rows.map((format) => {
-                          const refLine = [format.bookingNumber, format.deliveryCode]
-                            .filter(Boolean)
-                            .join(" · ");
-                          return (
-                            <tr key={format.id} {...rowProps(format)}>
-                              {canEdit && (
-                                <td
-                                  className="py-2 pl-3 pr-1 align-middle"
-                                  onClick={(e) => e.stopPropagation()}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={selectedIds.has(format.id)}
-                                    onChange={() => toggleSelect(format.id)}
-                                    aria-label={`Select ${format.formatName}`}
-                                    className="cursor-pointer accent-[#191A1C]"
-                                  />
-                                </td>
-                              )}
-                              {showSourceRow && (
-                                <td
-                                  className={`${cell} text-[#191A1C]/45 tabular-nums`}
-                                  title={
-                                    format.sourceRow
-                                      ? `${format.sourceSheet ? `${format.sourceSheet}, ` : ""}row ${format.sourceRow}`
-                                      : undefined
-                                  }
-                                >
-                                  {format.sourceRow ?? ""}
-                                </td>
-                              )}
-                              <td className={cell}>
-                                <div className="flex items-center gap-2">
-                                  <CategoryMarker format={format} />
-                                  <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
-                                </div>
-                              </td>
-                              <td className={`${cell} font-medium`}>
-                                <div className="flex items-center gap-1.5 flex-wrap">
-                                  <span>{format.formatName}</span>
-                                  {format.changeFlag && (
-                                    <span
-                                      className={`px-1 py-0.5 text-[10px] font-bold ${
-                                        format.changeFlag === "added"
-                                          ? "bg-[#84CCEF]/40 text-[#173537]"
-                                          : "bg-[#FFFFA8] text-[#4A4232]"
-                                      }`}
-                                    >
-                                      {format.changeFlag === "added" ? "New" : "Updated"}
-                                    </span>
-                                  )}
-                                </div>
-                                {refLine && (
-                                  <div className="text-[11px] font-normal text-[#191A1C]/50 tabular-nums">
-                                    {refLine}
-                                  </div>
-                                )}
-                              </td>
-                              <td className={`${cell} text-[#191A1C]/65`}>{format.publisher}</td>
-                              <td className={cell}>
-                                <SizeCell format={format} note={attentionNote(format)} />
-                              </td>
-                              <td className={`${cell} text-[#191A1C]/65 whitespace-nowrap`}>
-                                {format.unit === "mm" && hasSize(format) ? `${format.bleedMm} mm` : ""}
-                              </td>
-                              <td className={cell}>
-                                <DeadlineCell label={format.deadline} time={format.deadlineTime} />
-                              </td>
-                              <td className={cell}>{statusCell(format)}</td>
-                              <td className={`${cell} text-right`}>{templateCell(format)}</td>
-                            </tr>
-                          );
-                        })}
+                        {rows.map((format) => renderFormatRow(format))}
                       </React.Fragment>
                     ))}
                 </tbody>
               );
             })}
+          </table>
+        ) : mode === "creative" ? (
+          <table className="w-full min-w-[820px] text-left border-collapse text-[12px] text-[#191A1C]">
+            {renderTableHead()}
+            {creativeGrouping.creativeGroups.map((cg) => {
+              const groupKey = `creative:${cg.key}`;
+              const isCollapsed = collapsed.has(groupKey);
+              const sortedRows = [...cg.items].sort(
+                (a, b) => direction * compareFormats(a, b, sortField)
+              );
+              const cats = Array.from(new Set(cg.items.map((item) => item.sectionCategory)));
+              const pubs = Array.from(new Set(cg.items.map((item) => item.publisher)));
+              return (
+                <tbody key={groupKey}>
+                  <tr className="border-t border-black/[0.08]">
+                    <td colSpan={allColCount} className="px-3 pt-4 pb-1.5">
+                      <button
+                        type="button"
+                        onClick={() => toggleGroup(groupKey)}
+                        aria-expanded={!isCollapsed}
+                        className="w-full inline-flex flex-wrap items-center justify-between gap-2 cursor-pointer text-left"
+                      >
+                        <span className="inline-flex items-center gap-2 min-w-0">
+                          <ChevronDown
+                            className={`w-3.5 h-3.5 text-[#191A1C]/45 shrink-0 transition-transform ${
+                              isCollapsed ? "-rotate-90" : ""
+                            }`}
+                          />
+                          <span className="inline-flex items-center gap-1 shrink-0" aria-hidden="true">
+                            {cats.map((cat) => (
+                              <span
+                                key={cat}
+                                className={`w-2 h-2 rounded-full ${getSectionStyle(cat).dot}`}
+                              />
+                            ))}
+                          </span>
+                          <span className="font-semibold text-[#191A1C]">{cg.creativeName}</span>
+                          <span className="text-[#191A1C]/45">{cg.items.length}</span>
+                          <span className="text-[11px] font-normal text-[#191A1C]/55 truncate">
+                            {pubs.slice(0, 4).join(" · ")}
+                            {pubs.length > 4 ? ` +${pubs.length - 4}` : ""}
+                          </span>
+                        </span>
+                        <span className="text-[11px] font-normal text-[#191A1C]/55 tabular-nums shrink-0">
+                          {cg.earliestDeadline}
+                        </span>
+                      </button>
+                    </td>
+                  </tr>
+                  {!isCollapsed &&
+                    sortedRows.map((format) =>
+                      renderFormatRow(format, getFormatVariantLabel(format, cg.creativeName))
+                    )}
+                </tbody>
+              );
+            })}
+            {creativeGrouping.standalone.length > 0 && (
+              <tbody>
+                <tr className="border-t border-black/[0.08]">
+                  <td colSpan={allColCount} className="px-3 pt-4 pb-1.5">
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup("creative:standalone")}
+                      aria-expanded={!collapsed.has("creative:standalone")}
+                      className="inline-flex items-center gap-2 cursor-pointer"
+                    >
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 text-[#191A1C]/45 transition-transform ${
+                          collapsed.has("creative:standalone") ? "-rotate-90" : ""
+                        }`}
+                      />
+                      <span className="font-semibold text-[#191A1C]">Standalone formats</span>
+                      <span className="text-[#191A1C]/45">
+                        {creativeGrouping.standalone.length}
+                      </span>
+                    </button>
+                  </td>
+                </tr>
+                {!collapsed.has("creative:standalone") &&
+                  [...creativeGrouping.standalone]
+                    .sort((a, b) => direction * compareFormats(a, b, sortField))
+                    .map((format) => renderFormatRow(format))}
+              </tbody>
+            )}
           </table>
         ) : (
           <table className="w-full min-w-[760px] text-left border-collapse text-[12px] text-[#191A1C]">

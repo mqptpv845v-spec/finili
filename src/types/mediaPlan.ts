@@ -283,6 +283,14 @@ export interface GroupedFormatEntry {
   earliestDeadline: string;
 }
 
+export interface CreativeFormatGroup {
+  key: string;
+  creativeName: string;
+  items: MediaFormatItem[];
+  earliestDeadlineIso?: string;
+  earliestDeadline: string;
+}
+
 export function formatDimensionsLabel(
   width: number,
   height: number,
@@ -415,4 +423,108 @@ function groupFormats(
       earliestDeadline: earliest?.deadline || "TBD",
     };
   });
+}
+
+const CREATIVE_SEPARATOR_RE =
+  /^(.+?)(?:\s+[-\u2013\u2014]\s+|\s*[-\u2013\u2014]\s+|\s+[-\u2013\u2014]\s*|\s*\|\s*)(.+)$/;
+const CREATIVE_PREFIX_RE =
+  /^((?:kreativ|creative|enhet|uttryck|budskap|tema|koncept|version|variant)\s*[A-Z0-9]+)\s+(.+)$/i;
+
+/**
+ * Splits a format label like "Kreativ 1 - 1x1" or "FriScanning - 320x320"
+ * into its creative name ("Kreativ 1") and variant label ("1x1"), without
+ * breaking hyphenated words such as "High-Impact" or "6-spalt".
+ */
+export function extractCreativeParts(
+  formatName: string
+): { creativeName: string; variantName: string } | null {
+  const trimmed = formatName.trim();
+  if (!trimmed) return null;
+
+  const sepMatch = trimmed.match(CREATIVE_SEPARATOR_RE);
+  if (sepMatch) {
+    const creativeName = sepMatch[1].trim();
+    const variantName = sepMatch[2].trim();
+    if (creativeName.length >= 2 && creativeName.length <= 48 && variantName.length >= 1) {
+      return { creativeName, variantName };
+    }
+  }
+
+  const prefixMatch = trimmed.match(CREATIVE_PREFIX_RE);
+  if (prefixMatch) {
+    const creativeName = prefixMatch[1].trim();
+    const variantName = prefixMatch[2].trim();
+    if (creativeName.length >= 2 && creativeName.length <= 48 && variantName.length >= 1) {
+      return { creativeName, variantName };
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Groups formats that share a creative name across sizes/channels (2+ items)
+ * while keeping singletons or non-matching formats in `standalone`.
+ */
+export function groupFormatsByCreative(formats: MediaFormatItem[]): {
+  creativeGroups: CreativeFormatGroup[];
+  standalone: MediaFormatItem[];
+} {
+  const buckets = new Map<string, { displayName: string; items: MediaFormatItem[] }>();
+  const orderedKeys: string[] = [];
+  const itemKeys = new Map<string, string>();
+
+  for (const fmt of formats) {
+    const parts = extractCreativeParts(fmt.formatName);
+    if (!parts) continue;
+    const key = parts.creativeName.toLowerCase().replace(/\s+/g, " ");
+    itemKeys.set(fmt.id, key);
+    const existing = buckets.get(key);
+    if (existing) {
+      existing.items.push(fmt);
+    } else {
+      buckets.set(key, { displayName: parts.creativeName, items: [fmt] });
+      orderedKeys.push(key);
+    }
+  }
+
+  const creativeGroups: CreativeFormatGroup[] = [];
+  const groupedKeys = new Set<string>();
+
+  for (const key of orderedKeys) {
+    const bucket = buckets.get(key)!;
+    if (bucket.items.length < 2) continue;
+    groupedKeys.add(key);
+
+    const dated = bucket.items
+      .filter((item) => Boolean(item.deadlineIso && /^\d{4}-\d{2}-\d{2}$/.test(item.deadlineIso)))
+      .sort((a, b) => (a.deadlineIso || "").localeCompare(b.deadlineIso || ""));
+    const earliest = dated[0] || bucket.items[0];
+
+    creativeGroups.push({
+      key,
+      creativeName: bucket.displayName,
+      items: bucket.items,
+      earliestDeadlineIso: earliest?.deadlineIso,
+      earliestDeadline: earliest?.deadline || "TBD",
+    });
+  }
+
+  const standalone = formats.filter((fmt) => {
+    const key = itemKeys.get(fmt.id);
+    return !key || !groupedKeys.has(key);
+  });
+
+  return { creativeGroups, standalone };
+}
+
+/** Returns the stripped variant label inside a creative group (e.g. "320x320"). */
+export function getFormatVariantLabel(format: MediaFormatItem, creativeName: string): string {
+  const parts = extractCreativeParts(format.formatName);
+  if (!parts) return format.formatName;
+  const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
+  if (norm(parts.creativeName) === norm(creativeName)) {
+    return parts.variantName;
+  }
+  return format.formatName;
 }
