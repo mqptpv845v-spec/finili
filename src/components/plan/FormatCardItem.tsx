@@ -26,18 +26,8 @@ interface FormatCardItemProps {
   onCycleStatus?: (id: string) => void;
 }
 
-const PREVIEW_MAX_W = 160;
-const PREVIEW_MAX_H = 112;
-
-function previewPixelsPerUnit(format: MediaFormatItem, sectionFormats: MediaFormatItem[]): number {
-  const peers = sectionFormats.filter(
-    (item) => item.unit === format.unit && item.width > 0 && item.height > 0
-  );
-  const maxW = Math.max(format.width, ...peers.map((item) => item.width));
-  const maxH = Math.max(format.height, ...peers.map((item) => item.height));
-  if (maxW <= 0 || maxH <= 0) return 0;
-  return Math.min(PREVIEW_MAX_W / maxW, PREVIEW_MAX_H / maxH);
-}
+const PREVIEW_MAX_W = 216;
+const PREVIEW_MAX_H = 116;
 
 function sectionMixesUnits(sectionFormats: MediaFormatItem[]): boolean {
   const units = new Set(
@@ -55,7 +45,7 @@ function CardSpatialPreview({
 }) {
   if (format.categoryTag === "Audio") {
     return (
-      <div className="w-full h-36 bg-[#A7F3CF]/25 border border-[#149B63]/30 flex flex-col items-center justify-center gap-1.5 text-[#0E3B2A]">
+      <div className="w-full h-40 bg-[#A7F3CF]/25 border border-[#149B63]/30 flex flex-col items-center justify-center gap-1.5 text-[#0E3B2A]">
         <div className="w-10 h-10 bg-white border border-[#149B63]/35 flex items-center justify-center">
           <Volume2 className="w-4 h-4" />
         </div>
@@ -70,7 +60,7 @@ function CardSpatialPreview({
   if (!hasDims) {
     if (format.categoryTag === "Video") {
       return (
-        <div className="w-full h-36 bg-[#FFC8B4]/25 border border-[#C94420]/30 flex flex-col items-center justify-center gap-1.5 text-[#5C1C0C]">
+        <div className="w-full h-40 bg-[#FFC8B4]/25 border border-[#C94420]/30 flex flex-col items-center justify-center gap-1.5 text-[#5C1C0C]">
           <div className="w-10 h-10 bg-white border border-[#C94420]/35 flex items-center justify-center">
             <Film className="w-4 h-4" />
           </div>
@@ -82,7 +72,7 @@ function CardSpatialPreview({
     }
 
     return (
-      <div className="w-full h-36 bg-[#F7F7F7] border border-black/[0.06] flex flex-col items-center justify-center gap-1 text-black/45">
+      <div className="w-full h-40 bg-[#F7F7F7] border border-black/[0.06] flex flex-col items-center justify-center gap-1 text-black/45">
         <div className="w-9 h-9 border border-dashed border-black/30 flex items-center justify-center text-[11px] font-bold">
           ?
         </div>
@@ -91,13 +81,9 @@ function CardSpatialPreview({
     );
   }
 
-  const scale = previewPixelsPerUnit(format, sectionFormats);
-  // Tiny formats grow evenly to a 4 px short side so their shape stays true.
   const fitScale = Math.min(PREVIEW_MAX_W / format.width, PREVIEW_MAX_H / format.height);
-  const minScale = Math.min(4 / Math.min(format.width, format.height), fitScale);
-  const shapeScale = Math.max(scale, minScale);
-  const drawW = Math.round(format.width * shapeScale);
-  const drawH = Math.round(format.height * shapeScale);
+  const drawW = Math.max(24, Math.min(PREVIEW_MAX_W, Math.round(format.width * fitScale)));
+  const drawH = Math.max(18, Math.min(PREVIEW_MAX_H, Math.round(format.height * fitScale)));
   const showRatio = showsAspectRatio(format) && drawW >= 44 && drawH >= 28;
   const showUnit = sectionMixesUnits(sectionFormats);
 
@@ -105,7 +91,7 @@ function CardSpatialPreview({
   const hasBleed = format.unit === "mm" && format.bleedMm > 0;
 
   return (
-    <div className="w-full h-36 bg-[#F7F7F7] border border-black/[0.05] relative flex items-center justify-center p-3 overflow-hidden">
+    <div className="w-full h-40 bg-[#F7F7F7] border border-black/[0.05] relative flex items-center justify-center p-3 overflow-hidden">
       {showUnit && (
         <span className="absolute top-2 left-2 text-[11px] font-medium text-[#191A1C]/45">
           {format.unit}

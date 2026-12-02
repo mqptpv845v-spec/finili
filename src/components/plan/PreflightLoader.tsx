@@ -67,6 +67,14 @@ export function PreflightLoader({
   }, [isControlled, controlledProgress]);
 
   const activeProgress = isControlled ? displayProgress : internalProgress;
+  const stageLabel =
+    activeProgress < 30
+      ? "Reading spreadsheet structure"
+      : activeProgress < 65
+      ? "Matching publisher dimensions"
+      : activeProgress < 90
+      ? "Checking bleed & safe areas"
+      : "Preparing your production plan";
 
   return (
     <div className="w-full max-w-lg mx-auto bg-transparent p-6 sm:p-10 flex flex-col items-center justify-center text-center gap-6">
@@ -75,6 +83,7 @@ export function PreflightLoader({
           {title}
         </h2>
         <span className="text-[16px] font-bold text-black/75">{activeProgress}%</span>
+        <span className="text-[13px] text-[#191A1C]/60">{stageLabel}</span>
       </div>
 
       <div className="flex items-end justify-center gap-3 sm:gap-4 my-2">

@@ -5,6 +5,7 @@ import { AlertTriangle, FileText, Maximize2, Ruler, User } from "lucide-react";
 import { MediaFormatItem, SectionCategory } from "@/types/mediaPlan";
 import { HumanScaleFigure } from "./HumanScaleFigure";
 import { getSectionStyle } from "@/lib/plan/categoryStyles";
+import { showsAspectRatio } from "@/lib/plan/formatHelpers";
 
 interface SpatialScaleViewProps {
   formats: MediaFormatItem[];
@@ -394,7 +395,7 @@ export function SpatialScaleView({ formats, onSelectFormat }: SpatialScaleViewPr
                         } ${style.scaleFill} relative flex items-center justify-center overflow-hidden transition-opacity group-hover:opacity-85`}
                         style={{ width: `${drawW}px`, height: `${drawH}px` }}
                       >
-                        {drawW >= 42 && drawH >= 24 && (
+                        {showsAspectRatio(fmt) && drawW >= 42 && drawH >= 24 && (
                           <span className="text-[10px] font-bold text-[#191A1C]/80 px-1 text-center">
                             {fmt.ratioLabel}
                           </span>

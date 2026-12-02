@@ -66,8 +66,6 @@ interface DropzoneViewProps {
   onResumeDraft?: () => void;
   onTrySample?: () => void;
   onDownloadSample?: () => void;
-  localOnly?: boolean;
-  onLocalOnlyChange?: (value: boolean) => void;
 }
 
 function looksLikeTabularPaste(text: string): boolean {
@@ -91,8 +89,6 @@ export function DropzoneView({
   onResumeDraft,
   onTrySample,
   onDownloadSample,
-  localOnly = false,
-  onLocalOnlyChange,
 }: DropzoneViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const onFileSelectedRef = useRef(onFileSelected);
@@ -289,7 +285,8 @@ export function DropzoneView({
                 Drop your media plan.
               </h1>
               <p className="text-[16px] sm:text-[18px] font-normal text-[#191A1C]/75 leading-relaxed">
-                Turn messy Excel sheets into visual format cards and a shareable link.
+                Turn messy Excel sheets into a clean production list, format cards, and a
+                shareable link.
               </p>
             </div>
 
@@ -363,7 +360,7 @@ export function DropzoneView({
             />
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[11px] text-[#191A1C]/60">
-                Financial columns and personal emails are stripped in your browser before analysis.
+                Financial columns and personal contacts stay in your browser.
               </span>
               <div className="flex items-center gap-2">
                 <button
@@ -391,56 +388,6 @@ export function DropzoneView({
               </div>
             </div>
           </div>
-        )}
-
-        <div className="w-full grid grid-cols-1 sm:grid-cols-3 border border-black/10 bg-white divide-y sm:divide-y-0 sm:divide-x divide-black/10 text-left">
-          <div className="p-3.5 flex flex-col gap-1">
-            <div className="flex items-center gap-2 text-[11px] font-bold text-[#191A1C]">
-              <span className="w-2.5 h-2.5 bg-[#84CCEF] border border-[#173537] shrink-0" />
-              <span>01 · Prices stay local</span>
-            </div>
-            <p className="text-[12px] text-[#191A1C]/65 leading-snug">
-              Budgets, discounts &amp; personal contacts are stripped in your browser.
-            </p>
-          </div>
-          <div className="p-3.5 flex flex-col gap-1">
-            <div className="flex items-center gap-2 text-[11px] font-bold text-[#191A1C]">
-              <span className="w-2.5 h-2.5 bg-[#FFFFA8] border border-[#7C705A] shrink-0" />
-              <span>02 · Nordic Spec Hub</span>
-            </div>
-            <p className="text-[12px] text-[#191A1C]/65 leading-snug">
-              Checked against DN, SvD, JCDecaux, Bauer Media Outdoor &amp; Meta rules.
-            </p>
-          </div>
-          <div className="p-3.5 flex flex-col gap-1">
-            <div className="flex items-center gap-2 text-[11px] font-bold text-[#191A1C]">
-              <span className="w-2.5 h-2.5 bg-[#191A1C] shrink-0" />
-              <span>03 · Ready to produce</span>
-            </div>
-            <p className="text-[12px] text-[#191A1C]/65 leading-snug">
-              Blank .idml (with 1:10 scaling), .svg artboards &amp; one share link.
-            </p>
-          </div>
-        </div>
-
-        {onLocalOnlyChange && (
-          <label className="w-full bg-white border border-black/10 px-4 py-3 flex items-start gap-3 text-left cursor-pointer hover:border-black/25 transition-colors">
-            <input
-              type="checkbox"
-              checked={localOnly}
-              onChange={(e) => onLocalOnlyChange(e.target.checked)}
-              className="mt-0.5 accent-[#173537] cursor-pointer"
-            />
-            <span className="flex flex-col gap-0.5">
-              <span className="text-[13px] font-semibold text-[#191A1C]">
-                Local-only mode (no AI — nothing leaves your browser)
-              </span>
-              <span className="text-[12px] text-[#191A1C]/65 leading-snug">
-                By default, budgets, prices, and personal contacts are stripped locally before AI
-                reads messy layouts. Enable Local-only for strict NDA files.
-              </span>
-            </span>
-          </label>
         )}
       </div>
     </div>

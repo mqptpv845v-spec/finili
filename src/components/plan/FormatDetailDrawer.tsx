@@ -468,35 +468,28 @@ export function FormatDetailDrawer({
                     >
                       {isSocial ? (
                         renderSocialSafeZones()
-                      ) : isDisplay ? (
-                        <div className="w-full h-full bg-[#FFADEB]/20" style={{ padding: artboardPad }}>
-                          <div className="w-full h-full bg-white border border-dashed border-[#520037]/45 flex flex-col items-center justify-center text-center overflow-hidden">
-                            {showArtboardLabel && (
-                              <>
-                                <span className="text-[20px] font-bold text-[#191A1C]">
-                                  {format.ratioLabel}
-                                </span>
-                                <span className="text-[12px] text-[#191A1C] mt-1">
-                                  {format.dimensions}
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        </div>
-                      ) : isVideo ? (
-                        <div className="w-full h-full bg-[#FFC8B4]/25" style={{ padding: artboardPad }}>
-                          <div className="w-full h-full bg-white border border-dashed border-[#C94420]/45 flex flex-col items-center justify-center text-center overflow-hidden">
-                            {showArtboardLabel && (
-                              <>
-                                <span className="text-[20px] font-bold text-[#5C1C0C]">
-                                  {format.ratioLabel}
-                                </span>
-                                <span className="text-[12px] text-[#191A1C] mt-1">
-                                  {format.dimensions}
-                                </span>
-                              </>
-                            )}
-                          </div>
+                      ) : format.unit === "px" ? (
+                        <div
+                          className={`w-full h-full flex flex-col items-center justify-center text-center overflow-hidden ${
+                            isDisplay
+                              ? "bg-[#FFADEB]/12"
+                              : isVideo
+                              ? "bg-[#FFC8B4]/15"
+                              : isOOH
+                              ? "bg-[#84CCEF]/15"
+                              : "bg-[#F7F7F7]"
+                          }`}
+                        >
+                          {showArtboardLabel && (
+                            <span className="text-[14px] font-bold text-[#191A1C] px-3">
+                              {format.dimensions}
+                            </span>
+                          )}
+                          {showArtboardLabel && isVideo && format.durationSec ? (
+                            <span className="text-[11px] text-[#5C1C0C]/80 mt-1">
+                              {format.durationSec}s
+                            </span>
+                          ) : null}
                         </div>
                       ) : (
                         <div
@@ -516,25 +509,14 @@ export function FormatDetailDrawer({
                                     : "Visible area"}
                                 </span>
                                 <div>
-                                  <span
-                                    className={`font-bold text-[#191A1C] block leading-tight ${
-                                      showsAspectRatio(format) ? "text-[20px]" : "text-[14px]"
-                                    }`}
-                                  >
-                                    {showsAspectRatio(format) ? format.ratioLabel : format.dimensions}
+                                  <span className="font-bold text-[#191A1C] block leading-tight text-[14px]">
+                                    {format.dimensions}
                                   </span>
-                                  {showsAspectRatio(format) && (
-                                    <span className="text-[12px] text-[#191A1C] block mt-1.5">
-                                      {format.dimensions}
-                                    </span>
-                                  )}
                                 </div>
                                 <span className="text-[10px] text-[#191A1C]/65">
-                                  {format.unit === "mm"
-                                    ? format.bleedMm > 0
-                                      ? `+${format.bleedMm} mm bleed`
-                                      : "No bleed"
-                                    : "Full canvas"}
+                                  {format.bleedMm > 0
+                                    ? `+${format.bleedMm} mm bleed`
+                                    : "No bleed"}
                                 </span>
                               </>
                             )}
@@ -589,10 +571,17 @@ export function FormatDetailDrawer({
                   {showsAspectRatio(format) ? ` (${format.ratioLabel})` : ""}
                 </span>
               </div>
-              <div>
-                <span className="text-[11px] text-[#191A1C]/55 block">Bleed &amp; safe zone</span>
-                <span>{format.safeZone}</span>
-              </div>
+              {format.unit === "mm" ? (
+                <div>
+                  <span className="text-[11px] text-[#191A1C]/55 block">Bleed &amp; safe zone</span>
+                  <span>{format.safeZone}</span>
+                </div>
+              ) : isSocial && format.safeZone ? (
+                <div>
+                  <span className="text-[11px] text-[#191A1C]/55 block">Safe zone</span>
+                  <span>{format.safeZone}</span>
+                </div>
+              ) : null}
               <div>
                 <span className="text-[11px] text-[#191A1C]/55 block">File format</span>
                 <span>{format.fileType}</span>

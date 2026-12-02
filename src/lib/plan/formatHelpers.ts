@@ -42,14 +42,20 @@ export function nextProductionStatus(current?: ProductionStatus): ProductionStat
 const MM_TO_PT = 72 / 25.4;
 
 /**
- * Digital formats are specified as a ratio (9:16, 1:1, 16:9) because the pixel
- * size is a convention. Print and physical OOH are ordered in millimetres, so
- * a derived ratio like 1:1.48 is noise next to the real size.
+ * Social Media (Meta, TikTok, etc.) is specified as a ratio (9:16, 4:5, 1:1).
+ * Display banners, DOOH, print and physical OOH use exact pixel or millimetre
+ * dimensions, so an aspect ratio is noise next to the real size.
  */
 export function showsAspectRatio(
-  format: Pick<MediaFormatItem, "unit" | "width" | "height" | "ratioLabel">
+  format: Pick<
+    MediaFormatItem,
+    "unit" | "width" | "height" | "ratioLabel" | "categoryTag" | "sectionCategory"
+  >
 ): boolean {
   if (format.unit !== "px") return false;
+  if (format.categoryTag !== "SoMe" && format.sectionCategory !== "Social Media (SoMe)") {
+    return false;
+  }
   if (!(format.width > 0) || !(format.height > 0)) return false;
   return Boolean(format.ratioLabel) && format.ratioLabel !== "TBD";
 }

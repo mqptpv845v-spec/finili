@@ -25,6 +25,7 @@ import {
   formatNeedsAttention,
   formatProductionMm,
   mmToPt,
+  showsAspectRatio,
 } from "@/lib/plan/formatHelpers";
 import { FormatThumbnail } from "@/components/plan/FormatThumbnail";
 
@@ -79,7 +80,7 @@ function ProductionCell({ format }: { format: MediaFormatItem }) {
       );
     }
     const meta = [
-      format.ratioLabel !== "TBD" ? format.ratioLabel : "",
+      showsAspectRatio(format) ? format.ratioLabel : "",
       format.durationSec ? `${format.durationSec}s` : "",
       format.maxFileSizeMb ? `max ${format.maxFileSizeMb} MB` : "",
     ]
@@ -406,11 +407,12 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
                                 {[f.bookingNumber, f.deliveryCode].filter(Boolean).join(" · ")}
                               </p>
                             )}
-                            {f.safeZone && (
-                              <p className="text-[11px] text-[#191A1C]/55 mt-0.5 leading-snug">
-                                Safe zone: {f.safeZone}
-                              </p>
-                            )}
+                            {(f.unit === "mm" || f.sectionCategory === "Social Media (SoMe)") &&
+                              f.safeZone && (
+                                <p className="text-[11px] text-[#191A1C]/55 mt-0.5 leading-snug">
+                                  Safe zone: {f.safeZone}
+                                </p>
+                              )}
                           </td>
                           <td className="px-2 py-3">
                             <ProductionCell format={f} />
