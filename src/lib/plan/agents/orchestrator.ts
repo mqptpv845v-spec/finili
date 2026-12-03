@@ -59,6 +59,9 @@ export async function runMultiAgentPlanAnalysis(params: {
 }): Promise<MultiAgentAnalysisOutput> {
   const totalStart = Date.now();
   const { payload, onProgress } = params;
+  if (payload.privacyReport?.aiTransmissionAllowed === false) {
+    throw new Error("privacy_blocked");
+  }
   const cacheDisabled = process.env.FINALI_DISABLE_AI_CACHE === "1";
   const cacheKey = computePlanCacheKey(payload);
 

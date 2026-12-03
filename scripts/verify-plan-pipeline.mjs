@@ -36,6 +36,7 @@ const {
 } = require("@/lib/plan/formatHelpers");
 const { buildIdmlBytes, buildDigitalSvgBytes } = require("@/lib/plan/idmlGenerator");
 const {
+  auditSanitizedPayload,
   sanitizeWorkbookBuffer,
   serializeSanitizedForAI,
 } = require("@/lib/plan/privacySanitizer");
@@ -44,16 +45,28 @@ const {
   parseMultipleDimensionValues,
   parseMediaPlanBufferLocal,
   parseMediaPlanTextLocal,
+  reconcileAIPlanWithLocal,
 } = require("@/lib/plan/excelParser");
-const { buildPlanBriefText } = require("@/lib/plan/planExport");
+const { buildPlanBriefText, buildPlanCsv } = require("@/lib/plan/planExport");
+const { buildPlanIcsText } = require("@/lib/plan/calendarExport");
 const {
   extractCreativeParts,
   getFormatVariantLabel,
   groupFormatsByCreative,
+  normalizePlanDocument,
 } = require("@/types/mediaPlan");
 const { SAMPLE_CAMPAIGN_PLAN } = require("@/lib/plan/sampleCampaign");
 const { computePlanCacheKey } = require("@/lib/plan/agents/orchestrator");
-const { tryBuildFastSingleTableLayout } = require("@/lib/plan/agents/layoutAgent");
+const {
+  ensureSheetCoverage,
+  tryBuildFastSingleTableLayout,
+} = require("@/lib/plan/agents/layoutAgent");
+const { matchPublisherSpec } = require("@/lib/plan/specDatabase");
+const {
+  sanitizePlanForStorage,
+  sanitizePlanPatchPayload,
+  validateSanitizedWorkbookPayload,
+} = require("@/lib/plan/planValidation");
 
 let passed = 0;
 
@@ -448,5 +461,434 @@ check("Brand & design system invariants across src/", () => {
     }
   }
 });
+
+
+// 10. Adversarial privacy cases: safe-word precedence, headerless numbers,
+// compact landlines, booking identifiers, and truncation reporting.
+check("Privacy adversarial: financial headers, headerless numbers, compact phones", () => {
+  const rows = [
+    [
+      "Publicist",
+      "Format",
+      "Client net total",
+      "Summa per format",
+      "Format (Synlig yta / Total)",
+      "Note",
+      "Bokningsnummer",
+    ],
+    [
+      "Dagens Nyheter",
+      "Helsida",
+      "45000",
+      "32000",
+      "248x372 mm",
+      "Ring 081234567 eller 0701234567",
+      "012345678",
+    ],
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Media");
+  const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+
+  const sanitized = sanitizeWorkbookBuffer(buf, "adversarial.xlsx");
+  const text = serializeSanitizedForAI(sanitized);
+
+  assert.ok(!text.includes("45000"), "Client net total must be stripped");
+  assert.ok(!text.includes("32000"), "Summa per format must be stripped");
+  assert.ok(!text.includes("081234567"), "Compact landline must be redacted");
+  assert.ok(!text.includes("0701234567"), "Compact mobile must be redacted");
+  assert.ok(text.includes("248x372 mm"), "Dimension descriptor must survive");
+  assert.ok(text.includes("012345678"), "Booking identifier must be preserved");
+  assert.ok(sanitized.privacyReport.strippedColumns.includes("Client net total"));
+  assert.ok(sanitized.privacyReport.strippedColumns.includes("Summa per format"));
+  assert.equal(auditSanitizedPayload(sanitized).safe, true);
+});
+
+check("Privacy adversarial: headerless numeric columns stay out of AI payload", () => {
+  const wb = XLSX.utils.book_new();
+  const rows = [["Dagens Nyheter", "Helsida", "248x372 mm", "45000"]];
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Media");
+  const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+
+  const sanitized = sanitizeWorkbookBuffer(buf, "headerless.xlsx");
+  const text = serializeSanitizedForAI(sanitized);
+  assert.ok(!text.includes("45000"), "Headerless bare number must be stripped");
+  assert.equal(sanitized.privacyReport.requiresPrivacyReview, true);
+  assert.ok((sanitized.privacyReport.privacyWarnings ?? []).length >= 1);
+  assert.equal(auditSanitizedPayload(sanitized).safe, true);
+});
+
+check("Privacy: 500-row cap is reported, not silent", () => {
+  const rows = [
+    ["Publicist", "Format"],
+    ...Array.from({ length: 600 }, (_, i) => ["DN", `Format ${i}`]),
+  ];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "Media");
+  const buf = XLSX.write(wb, { type: "buffer", bookType: "xlsx" });
+
+  const sanitized = sanitizeWorkbookBuffer(buf, "truncation.xlsx");
+  assert.equal(sanitized.sheets[0].rows.length, 500);
+  const trunc = sanitized.privacyReport.truncatedSheets?.[0];
+  assert.ok(trunc, "Truncation must be reported");
+  assert.equal(trunc.sheetName, "Media");
+  assert.equal(trunc.includedRows, 500);
+  assert.equal(trunc.originalRows, 601);
+  assert.equal(trunc.omittedRows, 101);
+});
+
+// 11. Source row provenance must use original spreadsheet row numbers.
+check("Local parser preserves original source row numbers across blank rows", () => {
+  const tsv = [
+    "Publicist\tFormat\tMått",
+    "DN\tHelsida\t248x372 mm",
+    "",
+    "Meta\tStory\t1080x1920 px",
+  ].join("\n");
+  const parsed = parseMediaPlanTextLocal(tsv, "row-numbers");
+  assert.deepEqual(
+    parsed.plan.formats.map((f) => f.sourceRow),
+    [2, 4]
+  );
+});
+
+// 12. AI results may improve the local parse but may not silently drop sheets.
+check("AI reconciliation restores local formats missing from AI result", () => {
+  const makeFormat = (overrides) => ({
+    id: "fmt",
+    publisher: "Publisher",
+    formatName: "Format",
+    categoryTag: "Other",
+    sectionCategory: "Other Formats",
+    width: 100,
+    height: 100,
+    unit: "px",
+    bleedMm: 0,
+    dimensions: "100 × 100 px",
+    widthRatio: 1,
+    heightRatio: 1,
+    ratioLabel: "1:1",
+    deadline: "TBD",
+    safeZone: "",
+    fileType: "PNG",
+    specsLabel: "",
+    specsUrl: "",
+    ...overrides,
+  });
+
+  const localPlan = {
+    id: "p",
+    version: 1,
+    clientName: "Client",
+    campaignName: "Campaign",
+    createdAt: "2027-01-01T00:00:00.000Z",
+    updatedAt: "2027-01-01T00:00:00.000Z",
+    formats: [
+      makeFormat({ id: "l1", publisher: "DN", sourceSheet: "S1", sourceRow: 2 }),
+      makeFormat({ id: "l2", publisher: "Meta", sourceSheet: "S2", sourceRow: 5 }),
+    ],
+  };
+  const sanitized = {
+    fileName: "test.xlsx",
+    sheets: [
+      { name: "S1", rows: [] },
+      { name: "S2", rows: [] },
+    ],
+    privacyReport: {
+      strippedColumns: [],
+      redactedCellsCount: 0,
+      droppedFinancialRows: 0,
+      sheetsIncluded: ["S1", "S2"],
+    },
+  };
+
+  const aiOnlyFirst = makeFormat({
+    id: "ai1",
+    publisher: "DN",
+    sourceSheet: "S1",
+    sourceRow: 2,
+  });
+  const reconciled = reconcileAIPlanWithLocal({
+    sanitized,
+    localPlan,
+    aiFormats: [aiOnlyFirst],
+  });
+
+  assert.equal(reconciled.formats.length, 2);
+  assert.equal(reconciled.parseReport.reconciliation.localFormatCount, 2);
+  assert.equal(reconciled.parseReport.reconciliation.aiFormatCount, 1);
+  assert.equal(reconciled.parseReport.reconciliation.mergedLocalFormats, 1);
+  assert.deepEqual(reconciled.parseReport.reconciliation.recoveredSheets, ["S2"]);
+  assert.ok(reconciled.formats.some((f) => f.sourceSheet === "S2"));
+
+  const ghost = reconcileAIPlanWithLocal({
+    sanitized,
+    localPlan,
+    aiFormats: [{ ...aiOnlyFirst, sourceSheet: "Ghost" }],
+  });
+  assert.equal(ghost.parseReport.reconciliation.rejectedAiFormats, 1);
+});
+
+// 13. Unknown publishers must not be enriched from dimensions alone.
+check("Spec matching requires publisher or distinctive-format evidence", () => {
+  assert.equal(
+    matchPublisherSpec({
+      publisher: "Okänt Mediehus",
+      formatName: "Banner",
+      width: 320,
+      height: 320,
+      unit: "px",
+    }).spec,
+    undefined
+  );
+  assert.equal(
+    matchPublisherSpec({
+      publisher: "Okänt Mediehus",
+      formatName: "320x320",
+      width: 320,
+      height: 320,
+      unit: "px",
+    }).spec,
+    undefined
+  );
+  assert.equal(
+    matchPublisherSpec({
+      publisher: "Okänt Mediehus",
+      formatName: "Story",
+      width: 1080,
+      height: 1920,
+      unit: "px",
+    }).spec,
+    undefined
+  );
+  assert.ok(
+    matchPublisherSpec({
+      publisher: "Dagens Nyheter",
+      formatName: "Helsida",
+      width: 248,
+      height: 372,
+      unit: "mm",
+    }).spec,
+    "Known publisher + format should still match"
+  );
+});
+
+// 14. Runtime validation rejects malformed API payloads.
+check("Runtime validation rejects null formats and malformed plans", () => {
+  assert.equal(sanitizePlanForStorage({ formats: [null] }).ok, false);
+  assert.equal(sanitizePlanForStorage(null).ok, false);
+  assert.equal(sanitizePlanPatchPayload({ formats: [null] }).ok, false);
+  assert.equal(
+    validateSanitizedWorkbookPayload({ sheets: [{ name: "S", rows: [[1]] }] }).ok,
+    false
+  );
+
+  const normalized = normalizePlanDocument({ formats: [null] });
+  assert.equal(normalized.formats.length, 0);
+
+  const valid = sanitizePlanForStorage({
+    clientName: "Client",
+    campaignName: "Campaign",
+    formats: [{ publisher: "DN", formatName: "Helsida" }],
+  });
+  assert.equal(valid.ok, true);
+  assert.equal(valid.value.formats[0].sectionCategory, "Other Formats");
+});
+
+// 15. Layout coverage must include sheets the truncated prompt never showed.
+check("Layout coverage adds fallback blocks for uncovered sheets", () => {
+  const payload = {
+    fileName: "coverage.xlsx",
+    sheets: [
+      { name: "A", rows: [["x"]] },
+      { name: "B", rows: [["y"]] },
+    ],
+    privacyReport: {
+      strippedColumns: [],
+      redactedCellsCount: 0,
+      droppedFinancialRows: 0,
+      sheetsIncluded: ["A", "B"],
+    },
+  };
+  const baseBlock = {
+    id: "blk-1",
+    sheetName: "A",
+    kind: "deliverable_table",
+    startRow: 1,
+    endRow: 1,
+    headerRows: [1],
+    platformOrChannelContext: "A",
+  };
+
+  const covered = ensureSheetCoverage(payload, [baseBlock]);
+  assert.deepEqual(covered.map((b) => b.sheetName).sort(), ["A", "B"]);
+
+  const ghost = ensureSheetCoverage(payload, [
+    { ...baseBlock, sheetName: "Ghost" },
+  ]);
+  assert.deepEqual(ghost.map((b) => b.sheetName).sort(), ["A", "B"]);
+
+  const outOfRange = ensureSheetCoverage(payload, [
+    { ...baseBlock, startRow: 50, endRow: 60 },
+  ]);
+  assert.deepEqual(outOfRange.map((b) => b.sheetName).sort(), ["A", "B"]);
+});
+
+// 16. CSV formula-injection protection and ICS escaping.
+check("CSV export neutralizes formulas; ICS export escapes dates and text", () => {
+  const plan = {
+    id: "p",
+    version: 1,
+    clientName: "Client",
+    campaignName: "Campaign",
+    createdAt: "2027-01-01T00:00:00.000Z",
+    updatedAt: "2027-01-01T00:00:00.000Z",
+    formats: [
+      {
+        id: "f1",
+        publisher: "A, B; C",
+        formatName: "=HYPERLINK(\"x\")",
+        categoryTag: "Print",
+        sectionCategory: "Newsprint & Magazines (Print)",
+        width: 248,
+        height: 372,
+        unit: "mm",
+        bleedMm: 3,
+        dimensions: "248 × 372 mm",
+        widthRatio: 1,
+        heightRatio: 1,
+        ratioLabel: "1:1",
+        deadline: "1 Mar",
+        deadlineIso: "2027-03-01",
+        safeZone: "",
+        fileType: "PDF",
+        specsLabel: "",
+        specsUrl: "",
+        bookingNumber: "-123",
+        deliveryCode: "@code",
+      },
+    ],
+  };
+
+  const csv = buildPlanCsv(plan);
+  assert.ok(csv.includes('"\'=HYPERLINK(""x"")"'), "Formula cell must be prefixed");
+  assert.ok(csv.includes('"\'-123"'), "Hyphen-leading value must be prefixed");
+  assert.ok(csv.includes('"\'@code"'), "At-leading value must be prefixed");
+
+  const ics = buildPlanIcsText(plan, new Date(Date.UTC(2027, 0, 1)));
+  assert.ok(ics, "ICS should be generated for a dated format");
+  assert.ok(ics.includes("DTSTART;VALUE=DATE:20270301"));
+  assert.ok(ics.includes("DTEND;VALUE=DATE:20270302"));
+  assert.ok(ics.includes("A\\, B\\; C"), "ICS text must escape commas and semicolons");
+});
+
+const asyncChecks = [];
+function asyncCheck(name, fn) {
+  asyncChecks.push({ name, fn });
+}
+
+// 17. Shared-plan storage: token checks, optimistic conflicts, malformed records.
+asyncCheck("Shared plan edit tokens, version conflicts, malformed records", async () => {
+  const {
+    createSharedPlan,
+    getSharedPlanWithHistory,
+    getStorageMode,
+    updateSharedPlan,
+  } = require("@/lib/plan/planStore");
+
+  if (getStorageMode() !== "local-fs") {
+    console.log("SKIP: shared plan storage test requires local-fs mode");
+    return;
+  }
+
+  const doc = {
+    id: "temp",
+    version: 1,
+    clientName: "Client",
+    campaignName: "Campaign",
+    createdAt: "2027-01-01T00:00:00.000Z",
+    updatedAt: "2027-01-01T00:00:00.000Z",
+    formats: [
+      {
+        id: "f1",
+        publisher: "DN",
+        formatName: "Helsida",
+        categoryTag: "Print",
+        sectionCategory: "Newsprint & Magazines (Print)",
+        width: 248,
+        height: 372,
+        unit: "mm",
+        bleedMm: 3,
+        dimensions: "248 × 372 mm",
+        widthRatio: 1,
+        heightRatio: 1,
+        ratioLabel: "1:1",
+        deadline: "TBD",
+        safeZone: "",
+        fileType: "PDF",
+        specsLabel: "",
+        specsUrl: "",
+      },
+    ],
+  };
+
+  const created = await createSharedPlan(doc);
+  const filePath = path.join(process.cwd(), ".data", "plans", `${created.id}.json`);
+  try {
+    const fetched = await getSharedPlanWithHistory(created.id);
+    assert.ok(fetched, "Created plan should be readable");
+    assert.equal(fetched.plan.formats.length, 1);
+
+    const badToken = await updateSharedPlan(created.id, "wrong-token", {
+      expectedVersion: 1,
+      clientName: "Attacker",
+    });
+    assert.equal(badToken.ok, false);
+    assert.equal(badToken.status, 403);
+
+    const conflict = await updateSharedPlan(created.id, created.editToken, {
+      expectedVersion: 99,
+      clientName: "Conflict",
+    });
+    assert.equal(conflict.ok, false);
+    assert.equal(conflict.status, 409);
+
+    const saved = await updateSharedPlan(created.id, created.editToken, {
+      expectedVersion: 1,
+      clientName: "Updated Client",
+      formats: doc.formats,
+    });
+    assert.equal(saved.ok, true);
+
+    const after = await getSharedPlanWithHistory(created.id);
+    assert.equal(after.plan.clientName, "Updated Client");
+    assert.equal(after.plan.version, 2);
+
+    const malformedId = "badid1";
+    const malformedPath = path.join(
+      process.cwd(),
+      ".data",
+      "plans",
+      `${malformedId}.json`
+    );
+    fs.writeFileSync(
+      malformedPath,
+      JSON.stringify({ id: malformedId, editTokenHash: "x", document: "nope" })
+    );
+    try {
+      assert.equal(await getSharedPlanWithHistory(malformedId), null);
+    } finally {
+      fs.rmSync(malformedPath, { force: true });
+    }
+  } finally {
+    fs.rmSync(filePath, { force: true });
+  }
+});
+
+for (const { name, fn } of asyncChecks) {
+  await fn();
+  passed++;
+  console.log(`PASS: ${name}`);
+}
 
 console.log(`\nAll ${passed} pipeline verification checks passed.`);

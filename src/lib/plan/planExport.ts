@@ -18,7 +18,14 @@ const BRIEF_SECTION_ORDER: readonly SectionCategory[] = [
 ] as const;
 
 function escapeCsv(value: string | number): string {
-  return `"${String(value).replace(/"/g, '""')}"`;
+  let text = String(value);
+  // Spreadsheet formula injection: cells beginning with = + - @ (or a
+  // control character Excel treats as a formula lead-in) are prefixed with
+  // an apostrophe so they stay text when the CSV is opened.
+  if (/^[\t\r ]*[-=+@]/.test(text)) {
+    text = `'${text}`;
+  }
+  return `"${text.replace(/"/g, '""')}"`;
 }
 
 function planFileSlug(plan: MediaPlanDocument): string {
@@ -28,7 +35,7 @@ function planFileSlug(plan: MediaPlanDocument): string {
   return slug || "Finali_Plan";
 }
 
-export function downloadPlanCsv(plan: MediaPlanDocument): void {
+export function buildPlanCsv(plan: MediaPlanDocument): string {
   const headers = [
     "Format",
     "Channel",
@@ -78,7 +85,12 @@ export function downloadPlanCsv(plan: MediaPlanDocument): void {
       escapeCsv(format.specsUrl),
     ].join(",")
   );
-  const csvContent = [headers.join(","), ...rows].join("\n");
+  return [headers.join(","), ...rows].join("\n");
+}
+
+export function downloadPlanCsv(plan: MediaPlanDocument): void {
+  // UTF-8 BOM so Excel opens Swedish characters correctly.
+  const csvContent = `\uFEFF${buildPlanCsv(plan)}`;
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");

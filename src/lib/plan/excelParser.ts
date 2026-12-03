@@ -5,6 +5,7 @@ import {
   MediaFormatItem,
   MediaPlanDocument,
   ParseReport,
+  PlanReconciliationReport,
   SanitizedSheet,
   SanitizedWorkbookPayload,
   computeAspectRatio,
@@ -1243,7 +1244,7 @@ function parseSanitizedSheet(
             body: "",
             appliesTo: footnote.appliesTo || sheet.name,
             sourceSheet: sheet.name,
-            sourceRow: r + 1,
+            sourceRow: sheet.rowNumbers?.[r] ?? r + 1,
           };
         } else if (pendingNote) {
           pendingNote.body = pendingNote.body
@@ -1259,7 +1260,7 @@ function parseSanitizedSheet(
             body: footnote.text,
             appliesTo: footnote.appliesTo || sheet.name,
             sourceSheet: sheet.name,
-            sourceRow: r + 1,
+            sourceRow: sheet.rowNumbers?.[r] ?? r + 1,
           });
         }
       }
@@ -1568,7 +1569,7 @@ function parseSanitizedSheet(
         proofDeadline: cleanOptionalProdField(rawProofDeadline),
         deliveryDestination: cleanOptionalProdField(rawDeliveryDestination),
         sourceSheet: sheet.name,
-        sourceRow: r + 1,
+        sourceRow: sheet.rowNumbers?.[r] ?? r + 1,
         matchedSpecId: spec?.id,
         parseWarning,
         anomaly,
@@ -1743,44 +1744,215 @@ interface AIAnalyzeEvent {
   missingSpecsLogged?: number;
 }
 
+function normalizeIdentityPart(value: string | undefined): string {
+  return (value || "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function formatIdentityKey(format: MediaFormatItem): string {
+  return [
+    normalizeIdentityPart(format.publisher),
+    normalizeIdentityPart(format.formatName),
+    Math.round(format.width || 0),
+    Math.round(format.height || 0),
+    format.unit || "",
+  ].join("|");
+}
+
+function noteIdentityKey(note: DeliveryNote): string {
+  return [
+    normalizeIdentityPart(note.sourceSheet),
+    note.sourceRow ?? "",
+    normalizeIdentityPart(note.title),
+    normalizeIdentityPart(note.body),
+  ].join("|");
+}
+
+/**
+ * The local parse is the completeness baseline. The AI result is an
+ * improvement proposal: it may replace matching rows, but it may not silently
+ * drop sheets or rows that the local parser found. Anything uncovered is
+ * restored from the local plan and reported.
+ */
+export function reconcileAIPlanWithLocal(params: {
+  sanitized: SanitizedWorkbookPayload;
+  localPlan: MediaPlanDocument;
+  aiFormats: MediaFormatItem[];
+  aiDeliveryNotes?: DeliveryNote[];
+  clientName?: string;
+  campaignName?: string;
+  provider?: string;
+  model?: string;
+  agentTimingsMs?: Record<string, number>;
+  missingSpecsLogged?: number;
+}): MediaPlanDocument {
+  const { sanitized, localPlan } = params;
+  const validSheetNames = new Set(sanitized.sheets.map((s) => s.name));
+  const localFormats = Array.isArray(localPlan.formats) ? localPlan.formats : [];
+  const aiFormatsInput = Array.isArray(params.aiFormats) ? params.aiFormats : [];
+
+  const aiFormats: MediaFormatItem[] = [];
+  let rejectedAiFormats = 0;
+  for (const format of aiFormatsInput) {
+    if (!format || typeof format !== "object") {
+      rejectedAiFormats++;
+      continue;
+    }
+    if (format.sourceSheet && !validSheetNames.has(format.sourceSheet)) {
+      rejectedAiFormats++;
+      continue;
+    }
+    aiFormats.push(format);
+  }
+
+  const localBySheet = new Map<string, MediaFormatItem[]>();
+  for (const format of localFormats) {
+    const key = format.sourceSheet || "";
+    const list = localBySheet.get(key) ?? [];
+    list.push(format);
+    localBySheet.set(key, list);
+  }
+
+  const aiBySheet = new Map<string, MediaFormatItem[]>();
+  const unscopedAiIdentities = new Set<string>();
+  for (const format of aiFormats) {
+    const key = format.sourceSheet || "";
+    if (!key) {
+      unscopedAiIdentities.add(formatIdentityKey(format));
+      continue;
+    }
+    const list = aiBySheet.get(key) ?? [];
+    list.push(format);
+    aiBySheet.set(key, list);
+  }
+
+  const mergedFormats: MediaFormatItem[] = [...aiFormats];
+  const recoveredSheets = new Set<string>();
+  let mergedLocalFormats = 0;
+
+  for (const [sheetName, localList] of localBySheet) {
+    const aiList = aiBySheet.get(sheetName) ?? [];
+    const aiRowKeys = new Set<string>();
+    const aiIdentityKeys = new Set<string>();
+
+    for (const format of aiList) {
+      if (typeof format.sourceRow === "number") {
+        aiRowKeys.add(`${sheetName}#${format.sourceRow}`);
+      }
+      aiIdentityKeys.add(formatIdentityKey(format));
+    }
+
+    let recoveredForSheet = 0;
+    for (const local of localList) {
+      const rowKey =
+        typeof local.sourceRow === "number"
+          ? `${sheetName}#${local.sourceRow}`
+          : null;
+      if (rowKey && aiRowKeys.has(rowKey)) continue;
+      if (aiIdentityKeys.has(formatIdentityKey(local))) continue;
+      if (aiList.length === 0 && unscopedAiIdentities.has(formatIdentityKey(local))) {
+        continue;
+      }
+
+      mergedFormats.push(local);
+      mergedLocalFormats++;
+      recoveredForSheet++;
+    }
+
+    if (recoveredForSheet > 0 && sheetName) {
+      recoveredSheets.add(sheetName);
+    }
+  }
+
+  const aiNotes = Array.isArray(params.aiDeliveryNotes)
+    ? params.aiDeliveryNotes.filter((n) => n && typeof n === "object")
+    : [];
+  const mergedNotes: DeliveryNote[] = [...aiNotes];
+  const noteKeys = new Set(aiNotes.map(noteIdentityKey));
+  for (const note of localPlan.deliveryNotes ?? []) {
+    const key = noteIdentityKey(note);
+    if (noteKeys.has(key)) continue;
+    noteKeys.add(key);
+    mergedNotes.push(note);
+  }
+
+  const reconciliation: PlanReconciliationReport = {
+    localFormatCount: localFormats.length,
+    aiFormatCount: aiFormatsInput.length,
+    finalFormatCount: mergedFormats.length,
+    mergedLocalFormats,
+    rejectedAiFormats,
+    recoveredSheets: Array.from(recoveredSheets),
+  };
+
+  const notices: string[] = [];
+  if (mergedLocalFormats > 0) {
+    notices.push(
+      `Kept ${mergedLocalFormats} local ${mergedLocalFormats === 1 ? "format" : "formats"} that the AI pass did not cover.`
+    );
+  }
+  if (rejectedAiFormats > 0) {
+    notices.push(
+      `Ignored ${rejectedAiFormats} AI ${rejectedAiFormats === 1 ? "format" : "formats"} that referenced unknown sheets.`
+    );
+  }
+
+  const warningCount = mergedFormats.filter((f) => Boolean(f.parseWarning)).length;
+  const enrichedCount = mergedFormats.filter((f) => Boolean(f.matchedSpecId)).length;
+  const sheetsUsed = Array.from(
+    new Set(
+      mergedFormats
+        .map((f) => f.sourceSheet)
+        .filter((name): name is string => Boolean(name))
+    )
+  );
+
+  return {
+    ...localPlan,
+    schemaVersion: 2,
+    clientName: params.clientName || localPlan.clientName,
+    campaignName: params.campaignName || localPlan.campaignName,
+    formats: mergedFormats,
+    deliveryNotes: mergedNotes.length > 0 ? mergedNotes : undefined,
+    parseReport: {
+      fileName: sanitized.fileName,
+      sheetsScanned: sanitized.sheets.map((s) => s.name),
+      sheetsUsed,
+      totalRowsInspected:
+        localPlan.parseReport?.totalRowsInspected ||
+        sanitized.sheets.reduce((sum, s) => sum + s.rows.length, 0),
+      parsedCount: mergedFormats.length,
+      enrichedCount,
+      warningCount,
+      detectedColumns: localPlan.parseReport?.detectedColumns || {},
+      parseMethod: "ai-multi-agent",
+      aiProvider: params.provider,
+      aiModel: params.model,
+      agentTimingsMs: params.agentTimingsMs,
+      missingSpecsLogged: params.missingSpecsLogged,
+      privacyReport: sanitized.privacyReport,
+      reconciliation,
+      notices: notices.length > 0 ? notices : undefined,
+    },
+  };
+}
+
 function buildAIDocumentFromResult(
   sanitized: SanitizedWorkbookPayload,
   localPlan: MediaPlanDocument,
   data: AIAnalyzeEvent
 ): MediaPlanDocument {
-  const formats = Array.isArray(data.formats) ? data.formats : [];
-  const warningCount = formats.filter((f) => Boolean(f.parseWarning)).length;
-  const enrichedCount = formats.filter((f) => Boolean(f.matchedSpecId)).length;
-
-  return {
-    ...localPlan,
-    schemaVersion: 2,
-    clientName: data.clientName || localPlan.clientName,
-    campaignName: data.campaignName || localPlan.campaignName,
-    formats,
-    deliveryNotes:
-      Array.isArray(data.deliveryNotes) && data.deliveryNotes.length > 0
-        ? data.deliveryNotes
-        : localPlan.deliveryNotes,
-    parseReport: {
-      fileName: sanitized.fileName,
-      sheetsScanned: sanitized.sheets.map((s) => s.name),
-      sheetsUsed: sanitized.sheets.map((s) => s.name),
-      totalRowsInspected:
-        localPlan.parseReport?.totalRowsInspected ||
-        sanitized.sheets.reduce((sum, s) => sum + s.rows.length, 0),
-      parsedCount: formats.length,
-      enrichedCount,
-      warningCount,
-      detectedColumns: localPlan.parseReport?.detectedColumns || {},
-      parseMethod: "ai-multi-agent",
-      aiProvider: data.provider,
-      aiModel: data.model,
-      agentTimingsMs: data.agentTimingsMs,
-      missingSpecsLogged: data.missingSpecsLogged,
-      privacyReport: sanitized.privacyReport,
-    },
-  };
+  return reconcileAIPlanWithLocal({
+    sanitized,
+    localPlan,
+    aiFormats: Array.isArray(data.formats) ? data.formats : [],
+    aiDeliveryNotes: data.deliveryNotes,
+    clientName: data.clientName,
+    campaignName: data.campaignName,
+    provider: data.provider,
+    model: data.model,
+    agentTimingsMs: data.agentTimingsMs,
+    missingSpecsLogged: data.missingSpecsLogged,
+  });
 }
 
 export async function runAISmartParseOnSanitized(
@@ -1937,12 +2109,29 @@ export async function parseMediaPlanHybrid(input: {
     throw new Error("No spreadsheet file or pasted text provided.");
   }
 
+  const privacyBlocked =
+    localResult.sanitized.privacyReport.aiTransmissionAllowed === false;
   const shouldTryAI =
     input.mode === "hybrid" &&
     localResult.sanitized.sheets.length > 0 &&
+    !privacyBlocked &&
     (input.forceAI !== false);
 
   if (!shouldTryAI) {
+    if (privacyBlocked) {
+      const report = localResult.plan.parseReport;
+      const reasons = localResult.sanitized.privacyReport.aiBlockedReasons ?? [];
+      if (report) {
+        localResult.plan.parseReport = {
+          ...report,
+          aiFallbackReason: `privacy_blocked:${reasons.join(",") || "residual_risk"}`,
+          notices: [
+            ...(report.notices ?? []),
+            "AI analysis was skipped because the sanitized workbook still contained data that could not be cleared for transfer. The local parse is shown instead.",
+          ],
+        };
+      }
+    }
     return { plan: localResult.plan, sanitized: localResult.sanitized };
   }
 
@@ -1965,7 +2154,7 @@ export async function parseMediaPlanHybrid(input: {
 
   const report = aiEnhancedPlan.parseReport;
   if (report) {
-    const notices: string[] = [];
+    const notices: string[] = [...(report.notices ?? [])];
     const skipped = report.sheetsScanned.filter((name) => !report.sheetsUsed.includes(name));
     if (skipped.length > 0) {
       notices.push(

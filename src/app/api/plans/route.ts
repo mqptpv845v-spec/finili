@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { MediaPlanDocument } from "@/types/mediaPlan";
 import { createSharedPlan } from "@/lib/plan/planStore";
-import { createSlidingWindowRateLimiter, getClientIp } from "@/lib/api/rateLimit";
+import {
+  createSharedSlidingWindowRateLimiter,
+  getClientIp,
+} from "@/lib/api/rateLimit";
+import { sanitizePlanForStorage } from "@/lib/plan/planValidation";
 
-const checkCreatePlanRateLimit = createSlidingWindowRateLimiter({
+const checkCreatePlanRateLimit = createSharedSlidingWindowRateLimiter({
+  name: "plan-create",
   windowMs: 10 * 60 * 1000,
   maxRequests: 30,
 });
@@ -11,7 +15,7 @@ const checkCreatePlanRateLimit = createSlidingWindowRateLimiter({
 export async function POST(req: NextRequest) {
   try {
     const ip = getClientIp(req);
-    if (!checkCreatePlanRateLimit(ip)) {
+    if (!(await checkCreatePlanRateLimit(ip))) {
       return NextResponse.json(
         { error: "Too many shared plans created from this IP. Please wait a few minutes and try again." },
         { status: 429 }
@@ -25,31 +29,22 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = JSON.parse(rawText) as { plan?: MediaPlanDocument };
-    const plan = body?.plan;
-
-    if (!plan || !Array.isArray(plan.formats) || plan.formats.length === 0) {
-      return NextResponse.json(
-        { error: "A valid plan with at least one format is required." },
-        { status: 400 }
-      );
+    let body: unknown;
+    try {
+      body = JSON.parse(rawText);
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 });
     }
 
-    if (plan.formats.length > 500) {
-      return NextResponse.json(
-        { error: "Plans are limited to 500 formats." },
-        { status: 400 }
-      );
+    const result = sanitizePlanForStorage(
+      (body as { plan?: unknown })?.plan,
+      { requireFormats: true }
+    );
+    if (!result.ok) {
+      return NextResponse.json({ error: result.error }, { status: 400 });
     }
 
-    const sanitizedPlan: MediaPlanDocument = {
-      ...plan,
-      clientName: (plan.clientName || "Client").trim().slice(0, 120),
-      campaignName: (plan.campaignName || "Media Campaign").trim().slice(0, 160),
-      formats: plan.formats.slice(0, 500),
-    };
-
-    const created = await createSharedPlan(sanitizedPlan);
+    const created = await createSharedPlan(result.value);
 
     return NextResponse.json(
       {

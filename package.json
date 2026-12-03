@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:plan": "node scripts/verify-plan-pipeline.mjs"
+    "test:plan": "node scripts/verify-plan-pipeline.mjs",
+    "test:ai-replay": "node scripts/verify-ai-replay.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",

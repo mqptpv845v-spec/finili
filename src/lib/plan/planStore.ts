@@ -11,6 +11,10 @@ import {
   StoredPlanRecord,
   normalizePlanDocument,
 } from "@/types/mediaPlan";
+import {
+  sanitizeDeliveryNotes,
+  sanitizeMediaFormatArray,
+} from "@/lib/plan/planValidation";
 
 const ID_ALPHABET = "abcdefghijkmnpqrstuvwxyz23456789";
 const VALID_ID_REGEX = /^[a-z0-9]{6,20}$/;
@@ -77,12 +81,28 @@ function normalizeSource(source: unknown): PlanEditSource | undefined {
     : undefined;
 }
 
+function isStoredPlanRecord(value: unknown): value is StoredPlanRecord {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const record = value as Record<string, unknown>;
+  if (typeof record.id !== "string") return false;
+  if (typeof record.editTokenHash !== "string") return false;
+  if (
+    !record.document ||
+    typeof record.document !== "object" ||
+    Array.isArray(record.document)
+  ) {
+    return false;
+  }
+  return true;
+}
+
 async function readRecord(id: string): Promise<StoredPlanRecord | null> {
   if (!VALID_ID_REGEX.test(id)) return null;
 
   if (isBlobStorageEnabled()) {
     try {
-      return await readJsonBlob<StoredPlanRecord>(getBlobPathname(id));
+      const record = await readJsonBlob<unknown>(getBlobPathname(id));
+      return isStoredPlanRecord(record) ? record : null;
     } catch {
       return null;
     }
@@ -90,7 +110,8 @@ async function readRecord(id: string): Promise<StoredPlanRecord | null> {
 
   try {
     const raw = await fs.readFile(getLocalFilePath(id), "utf8");
-    return JSON.parse(raw) as StoredPlanRecord;
+    const record: unknown = JSON.parse(raw);
+    return isStoredPlanRecord(record) ? record : null;
   } catch {
     return null;
   }
@@ -125,12 +146,13 @@ export async function createSharedPlan(doc: MediaPlanDocument): Promise<{
   const editToken = generateEditToken();
   const now = new Date().toISOString();
 
+  const normalized = normalizePlanDocument(doc);
   const document: MediaPlanDocument = {
-    ...doc,
+    ...normalized,
     id,
     version: 1,
     schemaVersion: 2,
-    createdAt: doc.createdAt || now,
+    createdAt: normalized.createdAt || now,
     updatedAt: now,
   };
 
@@ -153,7 +175,12 @@ export async function createSharedPlan(doc: MediaPlanDocument): Promise<{
 
 export async function getSharedPlan(id: string): Promise<MediaPlanDocument | null> {
   const record = await readRecord(id);
-  return record?.document ? normalizePlanDocument(record.document) : null;
+  if (!record?.document) return null;
+  try {
+    return normalizePlanDocument(record.document);
+  } catch {
+    return null;
+  }
 }
 
 export interface SharedPlanWithHistory {
@@ -171,9 +198,14 @@ export async function getSharedPlanWithHistory(
 ): Promise<SharedPlanWithHistory | null> {
   const record = await readRecord(id);
   if (!record?.document) return null;
-  const plan = normalizePlanDocument(record.document);
+  let plan: MediaPlanDocument;
+  try {
+    plan = normalizePlanDocument(record.document);
+  } catch {
+    return null;
+  }
   const edits =
-    record.edits && record.edits.length > 0
+    Array.isArray(record.edits) && record.edits.length > 0
       ? record.edits.slice(-MAX_STORED_EDITS)
       : [
           {
@@ -186,7 +218,7 @@ export async function getSharedPlanWithHistory(
 
 export type UpdatePlanResult =
   | { ok: true; document: MediaPlanDocument; latest: MediaPlanDocument }
-  | { ok: false; status: 401 | 403 | 404 | 409; error: string; latest?: MediaPlanDocument };
+  | { ok: false; status: 400 | 401 | 403 | 404 | 409; error: string; latest?: MediaPlanDocument };
 
 export async function updateSharedPlan(
   id: string,
@@ -229,28 +261,40 @@ async function updateLocked(
     };
   }
 
+  let nextFormats = Array.isArray(existing.document.formats)
+    ? existing.document.formats
+    : [];
+  if (Array.isArray(patch.formats)) {
+    const validated = sanitizeMediaFormatArray(patch.formats, { min: 0 });
+    if (!validated.ok) {
+      return { ok: false, status: 400, error: validated.error };
+    }
+    nextFormats = validated.value;
+  }
+
+  let nextDeliveryNotes = existing.document.deliveryNotes;
+  if (Array.isArray(patch.deliveryNotes)) {
+    nextDeliveryNotes = sanitizeDeliveryNotes(patch.deliveryNotes) ?? [];
+  }
+
   const now = new Date().toISOString();
   const nextDoc: MediaPlanDocument = {
     ...existing.document,
     clientName:
       typeof patch.clientName === "string" && patch.clientName.trim()
-        ? patch.clientName.trim()
+        ? patch.clientName.trim().slice(0, 120)
         : existing.document.clientName,
     campaignName:
       typeof patch.campaignName === "string" && patch.campaignName.trim()
-        ? patch.campaignName.trim()
+        ? patch.campaignName.trim().slice(0, 160)
         : existing.document.campaignName,
     sourceFileName:
       typeof patch.sourceFileName === "string"
-        ? patch.sourceFileName
+        ? patch.sourceFileName.slice(0, 260)
         : existing.document.sourceFileName,
     parseReport: patch.parseReport ?? existing.document.parseReport,
-    formats: Array.isArray(patch.formats)
-      ? patch.formats.slice(0, 500)
-      : existing.document.formats,
-    deliveryNotes: Array.isArray(patch.deliveryNotes)
-      ? patch.deliveryNotes.slice(0, 100)
-      : existing.document.deliveryNotes,
+    formats: nextFormats,
+    deliveryNotes: nextDeliveryNotes,
     version: (latest.version || 1) + 1,
     schemaVersion: 2,
     updatedAt: now,
@@ -263,10 +307,11 @@ async function updateLocked(
     source: normalizeSource(patch.source),
   };
 
+  const existingEdits = Array.isArray(existing.edits) ? existing.edits : [];
   const record: StoredPlanRecord = {
     ...existing,
     document: nextDoc,
-    edits: [...(existing.edits ?? []), historyEntry].slice(-MAX_STORED_EDITS),
+    edits: [...existingEdits, historyEntry].slice(-MAX_STORED_EDITS),
   };
 
   await writeRecord(id, record);

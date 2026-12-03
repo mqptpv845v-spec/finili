@@ -42,11 +42,10 @@ export function matchPublisherSpec(input: {
   });
 
   const top = candidates[0];
-  if (
-    !top ||
-    top.score < 6 ||
-    (!top.pubHit && !top.distinctiveFormatHit && !top.exactDimHit)
-  ) {
+  // Dimensions alone are not evidence of a publisher's spec: an unknown
+  // publisher with a 320x320 or 1080x1920 format must stay unmatched rather
+  // than inherit another publisher's production requirements.
+  if (!top || top.score < 6 || (!top.pubHit && !top.distinctiveFormatHit)) {
     return {};
   }
 

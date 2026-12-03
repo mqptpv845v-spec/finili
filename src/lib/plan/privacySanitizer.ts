@@ -90,8 +90,10 @@ const AMBIGUOUS_FINANCIAL_HEADER_TOKENS = [
   "contact",
 ];
 
-// Never strip columns that clearly describe dimensions, formats, publishers, or deadlines
-const SAFE_HEADER_TOKENS = [
+// Descriptive dimension/spec words. When one of these is the only safe
+// context for an ambiguous word such as "total" (e.g. "Synlig yta / Total"),
+// the column is a dimension descriptor rather than a money column.
+const DIMENSION_SAFE_HEADER_TOKENS = [
   "format",
   "mått",
   "matt",
@@ -105,13 +107,6 @@ const SAFE_HEADER_TOKENS = [
   "height",
   "enhet",
   "unit",
-  "publicist",
-  "publisher",
-  "mediehus",
-  "kanal",
-  "channel",
-  "placering",
-  "placement",
   "yta",
   "deadline",
   "materialdag",
@@ -130,15 +125,38 @@ const SAFE_HEADER_TOKENS = [
   "comment",
   "note",
   "notering",
+  "datum",
+  "date",
+  "delivery",
+  "kategori",
+  "category",
+  "produkt",
+  "product",
+  "beskrivning",
+  "description",
+  "kampanjperiod",
+  "period",
+  "materialleverans",
+  "korrektur",
+  "proof",
+];
+
+// Entity/commercial-context words. "Client net total" is still a money
+// column even though "client" is a safe word on its own.
+const ENTITY_SAFE_HEADER_TOKENS = [
+  "publicist",
+  "publisher",
+  "mediehus",
+  "kanal",
+  "channel",
+  "placering",
+  "placement",
   "client",
   "kund",
   "annonsör",
   "annonsor",
   "campaign",
   "kampanj",
-  "datum",
-  "date",
-  "delivery",
   "tidning",
   "sajt",
   "site",
@@ -146,12 +164,6 @@ const SAFE_HEADER_TOKENS = [
   "platform",
   "medietyp",
   "media type",
-  "kategori",
-  "category",
-  "produkt",
-  "product",
-  "beskrivning",
-  "description",
   "bokningsnummer",
   "bokningsnr",
   "booking",
@@ -160,11 +172,11 @@ const SAFE_HEADER_TOKENS = [
   "order id",
   "delivery code",
   "leveranskod",
-  "kampanjperiod",
-  "period",
-  "materialleverans",
-  "korrektur",
-  "proof",
+];
+
+const SAFE_HEADER_TOKENS = [
+  ...DIMENSION_SAFE_HEADER_TOKENS,
+  ...ENTITY_SAFE_HEADER_TOKENS,
 ];
 
 const CURRENCY_VALUE_REGEX =
@@ -180,6 +192,14 @@ const MATERIAL_DELIVERY_EMAIL_PREFIX =
   /^(?:material|annons|annonsmaterial|traffic|adops|produktion|repro|tryck|leverans|delivery|specs?|booking|bokning|order|print|media)@/i;
 const INTL_MOBILE_PHONE_REGEX = /(?:\+(?:46|44|45|47|49)|\b0046|\b07\d)[-\s\d]{7,14}\b/g;
 const NORDIC_LANDLINE_REGEX = /(^|[\s(,;:])(0[1-9]\d{0,2}[-\s]\d{2,3}[-\s\d]{3,8})\b/g;
+// Compact Nordic landlines such as 081234567. Applied only outside columns
+// explicitly labelled as booking/order/delivery identifiers.
+const COMPACT_NORDIC_PHONE_REGEX = /\b0[1-9]\d{6,8}\b/g;
+const PLAIN_NUMERIC_VALUE_REGEX = /^[-+]?\d+(?:[\s ]\d{3})*(?:[.,]\d+)?$/;
+const PROTECTED_IDENTIFIER_HEADER_REGEX =
+  /bokning|booking|order|leverans|delivery|kod|code|kampanj|campaign|period|kundnummer|customer|org\.?nr/i;
+const DATE_HEADER_REGEX =
+  /datum|date|deadline|materialdag|leveransdag|proof|korrektur|publiceringsdag|startdag|slutdag|\b(?:januari|februari|mars|april|maj|juni|juli|augusti|september|oktober|november|december|jan|feb|mar|apr|jun|jul|aug|sep|okt|nov|dec)\b/i;
 
 const CREDENTIAL_ROW_PREFIX =
   /^(?:användarnamn|anvandarnamn|username|user\s*id|lösenord|losenord|password|pass|login|inloggning|pin-?kod)\s*[:=]/i;
@@ -194,6 +214,14 @@ const FINANCIAL_SUMMARY_ROW_PREFIX =
 
 const MAX_ROWS_PER_SHEET = 500;
 const MAX_COLS_PER_SHEET = 64;
+
+function parsePlainNumericValue(text: string): number | null {
+  const trimmed = text.trim();
+  if (!trimmed || !PLAIN_NUMERIC_VALUE_REGEX.test(trimmed)) return null;
+  const normalized = trimmed.replace(/[\s ]/g, "").replace(",", ".");
+  const value = Number(normalized);
+  return Number.isFinite(value) ? value : null;
+}
 
 function cleanRawCell(val: unknown): string {
   if (val === null || val === undefined) return "";
@@ -227,7 +255,10 @@ function matchesHeaderToken(norm: string, tok: string): boolean {
 function isSafeHeader(headerText: string): boolean {
   const norm = headerText.toLowerCase().trim();
   if (!norm) return false;
-  return SAFE_HEADER_TOKENS.some((safe) => norm.includes(safe));
+  // Short tokens such as "fil" and "spec" must be whole words, otherwise
+  // prose like "separata filer" or "specifikationer" makes a data row look
+  // like a stacked header and can cost us booking numbers downstream.
+  return SAFE_HEADER_TOKENS.some((safe) => matchesHeaderToken(norm, safe));
 }
 
 function isFinancialHeader(headerText: string): boolean {
@@ -236,13 +267,45 @@ function isFinancialHeader(headerText: string): boolean {
   if (STRONG_FINANCIAL_HEADER_TOKENS.some((tok) => matchesHeaderToken(norm, tok))) {
     return true;
   }
-  if (isSafeHeader(norm)) {
+
+  const hasAmbiguousToken = AMBIGUOUS_FINANCIAL_HEADER_TOKENS.some((tok) =>
+    matchesHeaderToken(norm, tok)
+  );
+  if (!hasAmbiguousToken) return false;
+
+  // "Summa per format" leads with a financial noun. A descriptor such as
+  // "Total width" / "Net height" leads with an adjective and is a dimension.
+  const firstWord = norm.match(/^[a-zåäö0-9]+/i)?.[0] ?? "";
+  if (
+    firstWord &&
+    AMBIGUOUS_FINANCIAL_HEADER_TOKENS.some((tok) =>
+      matchesHeaderToken(firstWord, tok)
+    )
+  ) {
+    const isDescriptorLead =
+      (firstWord === "total" || firstWord === "totalt" || firstWord === "net") &&
+      DIMENSION_SAFE_HEADER_TOKENS.some((tok) => norm.includes(tok));
+    return !isDescriptorLead;
+  }
+
+  // "Client net total" keeps its financial meaning even though "client" is
+  // safe on its own. A pure dimension descriptor such as
+  // "Format (Synlig yta / Total)" does not.
+  if (ENTITY_SAFE_HEADER_TOKENS.some((tok) => norm.includes(tok))) {
+    return true;
+  }
+  if (DIMENSION_SAFE_HEADER_TOKENS.some((tok) => norm.includes(tok))) {
     return false;
   }
-  return AMBIGUOUS_FINANCIAL_HEADER_TOKENS.some((tok) => matchesHeaderToken(norm, tok));
+
+  // No safe context at all: fail closed.
+  return true;
 }
 
-function scrubCellText(text: string): { value: string; redacted: boolean } {
+function scrubCellText(
+  text: string,
+  options?: { preserveCompactNumbers?: boolean }
+): { value: string; redacted: boolean } {
   if (!text) return { value: "", redacted: false };
   let next = text;
   let redacted = false;
@@ -281,6 +344,10 @@ function scrubCellText(text: string): { value: string; redacted: boolean } {
     next = next.replace(NORDIC_LANDLINE_REGEX, "$1[PHONE REDACTED]");
   }
 
+  if (!options?.preserveCompactNumbers) {
+    replaceWithFlag(COMPACT_NORDIC_PHONE_REGEX, "[PHONE REDACTED]");
+  }
+
   return {
     value: next.replace(/\s+/g, " ").trim(),
     redacted,
@@ -316,9 +383,18 @@ function sanitizeMatrix(
   sheetName: string,
   report: PrivacySanitizationReport,
   financialFlagMatrix?: boolean[][],
-  rawRowNumbers?: number[]
+  rawRowNumbers?: number[],
+  sourceShape?: { originalRows: number; originalCols: number }
 ): SanitizedSheet | null {
   if (!Array.isArray(rawMatrix) || rawMatrix.length === 0) return null;
+
+  const originalRows = Math.max(sourceShape?.originalRows ?? 0, rawMatrix.length);
+  let originalCols = Math.max(sourceShape?.originalCols ?? 0, 0);
+  if (!sourceShape) {
+    for (const row of rawMatrix) {
+      if (Array.isArray(row)) originalCols = Math.max(originalCols, row.length);
+    }
+  }
 
   const boundedRows = rawMatrix.slice(0, MAX_ROWS_PER_SHEET);
   let maxCols = 0;
@@ -328,6 +404,22 @@ function sanitizeMatrix(
     }
   }
   if (maxCols === 0) return null;
+
+  if (originalRows > boundedRows.length || originalCols > maxCols) {
+    report.truncatedSheets ??= [];
+    report.truncatedSheets.push({
+      sheetName,
+      includedRows: boundedRows.length,
+      originalRows,
+      omittedRows: Math.max(0, originalRows - boundedRows.length),
+    });
+    report.privacyWarnings ??= [];
+    report.privacyWarnings.push(
+      originalRows > boundedRows.length
+        ? `${sheetName}: only the first ${boundedRows.length} of ${originalRows} rows were kept for AI analysis.`
+        : `${sheetName}: only the first ${maxCols} of ${originalCols} columns were kept for AI analysis.`
+    );
+  }
 
   const textMatrix: string[][] = boundedRows.map((row) => {
     const out: string[] = [];
@@ -367,6 +459,9 @@ function sanitizeMatrix(
         hasDataLikeValue = true;
         break;
       }
+      // URLs and email addresses are data, not column labels. Counting them
+      // as header evidence turns ordinary rows into fake stacked headers.
+      if (/https?:\/\/|[^@\s]+@[^@\s]+/i.test(cell)) continue;
       if (cell.length <= 48 && (isSafeHeader(cell) || isFinancialHeader(cell))) {
         matchCount++;
       }
@@ -388,6 +483,7 @@ function sanitizeMatrix(
     dataEnd: number; // exclusive
     strippedCols: Set<number>;
     ganttCols: Set<number>;
+    protectedIdCols: Set<number>;
     labels: Map<number, string>;
   }
 
@@ -399,6 +495,7 @@ function sanitizeMatrix(
       dataEnd: textMatrix.length,
       strippedCols: new Set<number>(),
       ganttCols: new Set<number>(),
+      protectedIdCols: new Set<number>(),
       labels: new Map<number, string>(),
     });
   } else {
@@ -413,6 +510,7 @@ function sanitizeMatrix(
         dataEnd: nextHeaderStart,
         strippedCols: new Set<number>(),
         ganttCols: new Set<number>(),
+        protectedIdCols: new Set<number>(),
         labels: new Map<number, string>(),
       });
     }
@@ -431,6 +529,7 @@ function sanitizeMatrix(
       let flaggedByHeader = false;
       let colHasSafeHeader = false;
       let isWeeklyGanttHeader = false;
+      let hasDateHeader = false;
       let headerLabel = "";
 
       for (const r of seg.headerRows) {
@@ -442,6 +541,9 @@ function sanitizeMatrix(
         if (isSafeHeader(cell)) {
           colHasSafeHeader = true;
         }
+        if (DATE_HEADER_REGEX.test(cell)) {
+          hasDateHeader = true;
+        }
         if (WEEKLY_GANTT_HEADER_REGEX.test(cell.trim())) {
           isWeeklyGanttHeader = true;
         }
@@ -452,6 +554,10 @@ function sanitizeMatrix(
         }
       }
 
+      if (headerLabel && PROTECTED_IDENTIFIER_HEADER_REGEX.test(headerLabel)) {
+        seg.protectedIdCols.add(c);
+      }
+
       if (flaggedByHeader) {
         seg.strippedCols.add(c);
         const label = headerLabel || `Column ${c + 1}`;
@@ -460,10 +566,15 @@ function sanitizeMatrix(
         continue;
       }
 
+      const headerlessSegment = seg.headerRows.length === 0;
       let nonEmptyCount = 0;
       let currencyLikeCount = 0;
       let formattedFinancialCount = 0;
       let ganttMarkCount = 0;
+      let numericOnlyCount = 0;
+      let largeNumericCount = 0;
+      let veryLargeNumericCount = 0;
+      let dateSerialCount = 0;
 
       for (let r = seg.dataStart; r < seg.dataEnd; r++) {
         const rowFirstNonEmpty = textMatrix[r].find((v) => v.length > 0) || "";
@@ -478,6 +589,20 @@ function sanitizeMatrix(
           formattedFinancialCount++;
         } else if (CURRENCY_VALUE_REGEX.test(cell)) {
           currencyLikeCount++;
+        } else {
+          const plainNumeric = parsePlainNumericValue(cell);
+          if (plainNumeric !== null) {
+            numericOnlyCount++;
+            if (Math.abs(plainNumeric) >= 1000) largeNumericCount++;
+            if (Math.abs(plainNumeric) >= 10_000) veryLargeNumericCount++;
+            if (
+              Number.isInteger(plainNumeric) &&
+              plainNumeric >= 20_000 &&
+              plainNumeric <= 80_000
+            ) {
+              dateSerialCount++;
+            }
+          }
         }
 
         if (isWeeklyGanttHeader && WEEKLY_GANTT_MARK_REGEX.test(cell)) {
@@ -498,6 +623,52 @@ function sanitizeMatrix(
         const label = headerLabel || `Column ${c + 1} (currency/discount)`;
         seg.labels.set(c, label);
         columnLabels.set(c, label);
+        continue;
+      }
+
+      // Headerless sheets have no labels to prove a numeric column is safe.
+      // Treat bare numbers as commercial data and keep them out of the AI
+      // payload; the local parser still sees the original workbook.
+      const isProtectedIdColumn = seg.protectedIdCols.has(c);
+      const looksLikeDateColumn =
+        hasDateHeader &&
+        numericOnlyCount > 0 &&
+        dateSerialCount === numericOnlyCount;
+      if (
+        !isProtectedIdColumn &&
+        !looksLikeDateColumn &&
+        ((!colHasSafeHeader && largeNumericCount >= 1) ||
+          veryLargeNumericCount >= 1)
+      ) {
+        seg.strippedCols.add(c);
+        const label = headerLabel || `Column ${c + 1} (unclassified numeric)`;
+        seg.labels.set(c, label);
+        columnLabels.set(c, label);
+        report.requiresPrivacyReview = true;
+        report.privacyWarnings ??= [];
+        report.privacyWarnings.push(
+          `${sheetName}: column ${c + 1} contained bare numbers and was excluded from AI analysis.`
+        );
+        continue;
+      }
+
+      if (
+        !isProtectedIdColumn &&
+        !looksLikeDateColumn &&
+        headerlessSegment &&
+        !colHasSafeHeader &&
+        nonEmptyCount >= 1 &&
+        numericOnlyCount / nonEmptyCount >= 0.8
+      ) {
+        seg.strippedCols.add(c);
+        const label = headerLabel || `Column ${c + 1} (unclassified numeric)`;
+        seg.labels.set(c, label);
+        columnLabels.set(c, label);
+        report.requiresPrivacyReview = true;
+        report.privacyWarnings ??= [];
+        report.privacyWarnings.push(
+          `${sheetName}: headerless numeric column ${c + 1} was excluded from AI analysis.`
+        );
         continue;
       }
 
@@ -583,8 +754,10 @@ function sanitizeMatrix(
 
     if (!projectedFirstNonEmpty) continue;
 
-    const scrubbedRow = projected.map((cell) => {
-      const res = scrubCellText(cell);
+    const scrubbedRow = projected.map((cell, projectedIdx) => {
+      const sourceCol = keptColIndices[projectedIdx];
+      const preserveCompactNumbers = Boolean(seg?.protectedIdCols.has(sourceCol));
+      const res = scrubCellText(cell, { preserveCompactNumbers });
       if (res.redacted) {
         report.redactedCellsCount++;
       }
@@ -612,17 +785,85 @@ function sanitizeMatrix(
   };
 }
 
+export interface PrivacyAuditResult {
+  safe: boolean;
+  reasons: string[];
+}
+
+/**
+ * Independent final check over the exact structure that would leave the
+ * browser. The sanitizer is allowed to be clever; this audit is deliberately
+ * simple and fails closed.
+ */
+export function auditSanitizedPayload(
+  payload: SanitizedWorkbookPayload
+): PrivacyAuditResult {
+  const reasons = new Set<string>();
+
+  if (!payload || !Array.isArray(payload.sheets)) {
+    return { safe: false, reasons: ["invalid_payload"] };
+  }
+
+  for (const sheet of payload.sheets) {
+    if (!sheet || !Array.isArray(sheet.rows)) {
+      reasons.add("invalid_sheet");
+      continue;
+    }
+    for (const row of sheet.rows) {
+      if (!Array.isArray(row)) {
+        reasons.add("invalid_row");
+        continue;
+      }
+      for (const cell of row) {
+        if (typeof cell !== "string") {
+          reasons.add("non_string_cell");
+          continue;
+        }
+        if (!cell) continue;
+
+        EMAIL_REGEX.lastIndex = 0;
+        const emails = cell.match(EMAIL_REGEX) || [];
+        if (emails.some((email) => !MATERIAL_DELIVERY_EMAIL_PREFIX.test(email))) {
+          reasons.add("residual_email");
+        }
+
+        INLINE_CURRENCY_REGEX.lastIndex = 0;
+        if (INLINE_CURRENCY_REGEX.test(cell) || CURRENCY_VALUE_REGEX.test(cell)) {
+          reasons.add("residual_currency");
+        }
+
+        INTL_MOBILE_PHONE_REGEX.lastIndex = 0;
+        NORDIC_LANDLINE_REGEX.lastIndex = 0;
+        if (INTL_MOBILE_PHONE_REGEX.test(cell) || NORDIC_LANDLINE_REGEX.test(cell)) {
+          reasons.add("residual_phone");
+        }
+
+        INLINE_CREDENTIAL_REGEX.lastIndex = 0;
+        if (INLINE_CREDENTIAL_REGEX.test(cell)) {
+          reasons.add("residual_credentials");
+        }
+      }
+    }
+  }
+
+  return { safe: reasons.size === 0, reasons: Array.from(reasons) };
+}
+
 function extractSheetMatrices(sheet: XLSX.WorkSheet): {
   rawMatrix: unknown[][];
   financialFlagMatrix: boolean[][];
   rowNumbers: number[];
+  originalRows: number;
+  originalCols: number;
 } | null {
   const ref = sheet["!ref"];
   if (!ref) return null;
 
   const range = XLSX.utils.decode_range(ref);
-  const rowCount = Math.min(range.e.r + 1, MAX_ROWS_PER_SHEET);
-  const colCount = Math.min(range.e.c + 1, MAX_COLS_PER_SHEET);
+  const originalRows = range.e.r + 1;
+  const originalCols = range.e.c + 1;
+  const rowCount = Math.min(originalRows, MAX_ROWS_PER_SHEET);
+  const colCount = Math.min(originalCols, MAX_COLS_PER_SHEET);
   if (rowCount <= 0 || colCount <= 0) return null;
 
   const hiddenRowSet = new Set<number>();
@@ -694,7 +935,7 @@ function extractSheetMatrices(sheet: XLSX.WorkSheet): {
     rowNumbers.push(r + 1);
   }
 
-  return { rawMatrix, financialFlagMatrix, rowNumbers };
+  return { rawMatrix, financialFlagMatrix, rowNumbers, originalRows, originalCols };
 }
 
 function decodeTextBuffer(bytes: Uint8Array): string {
@@ -903,18 +1144,27 @@ export function sanitizeWorkbookBuffer(
       sheetName,
       privacyReport,
       extracted.financialFlagMatrix,
-      extracted.rowNumbers
+      extracted.rowNumbers,
+      { originalRows: extracted.originalRows, originalCols: extracted.originalCols }
     );
     if (sanitized) {
       sheets.push(sanitized);
     }
   }
 
-  return {
+  const payload: SanitizedWorkbookPayload = {
     fileName,
     sheets,
     privacyReport,
   };
+  const audit = auditSanitizedPayload(payload);
+  if (!audit.safe) {
+    privacyReport.aiTransmissionAllowed = false;
+    privacyReport.aiBlockedReasons = audit.reasons;
+  } else if (privacyReport.aiTransmissionAllowed === undefined) {
+    privacyReport.aiTransmissionAllowed = true;
+  }
+  return payload;
 }
 
 export function sanitizeDelimitedText(
@@ -933,11 +1183,19 @@ export function sanitizeDelimitedText(
   };
 
   const sanitized = sanitizeMatrix(matrix, sheetName, privacyReport, undefined, rowNumbers);
-  return {
+  const payload: SanitizedWorkbookPayload = {
     fileName: sourceName,
     sheets: sanitized ? [sanitized] : [],
     privacyReport,
   };
+  const audit = auditSanitizedPayload(payload);
+  if (!audit.safe) {
+    privacyReport.aiTransmissionAllowed = false;
+    privacyReport.aiBlockedReasons = audit.reasons;
+  } else if (privacyReport.aiTransmissionAllowed === undefined) {
+    privacyReport.aiTransmissionAllowed = true;
+  }
+  return payload;
 }
 
 export function serializeSanitizedForAI(payload: SanitizedWorkbookPayload): string {

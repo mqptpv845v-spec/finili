@@ -27,13 +27,16 @@ function formatUtcStamp(date: Date): string {
   return `${y}${m}${d}T${hh}${mm}${ss}Z`;
 }
 
-export function downloadPlanIcs(plan: MediaPlanDocument): number {
+export function buildPlanIcsText(
+  plan: MediaPlanDocument,
+  now: Date = new Date()
+): string | null {
   const scheduled = plan.formats.filter(
     (f) => f.deadlineIso && /^\d{4}-\d{2}-\d{2}$/.test(f.deadlineIso)
   );
-  if (scheduled.length === 0) return 0;
+  if (scheduled.length === 0) return null;
 
-  const dtstamp = formatUtcStamp(new Date());
+  const dtstamp = formatUtcStamp(now);
   const lines: string[] = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -67,12 +70,18 @@ export function downloadPlanIcs(plan: MediaPlanDocument): number {
   });
 
   lines.push("END:VCALENDAR");
+  return lines.join("\r\n");
+}
+
+export function downloadPlanIcs(plan: MediaPlanDocument): number {
+  const ics = buildPlanIcsText(plan);
+  if (!ics) return 0;
 
   const slug = `${plan.clientName}_${plan.campaignName}`
     .replace(/[^a-zA-Z0-9]+/g, "_")
     .replace(/^_+|_+$/g, "");
 
-  const blob = new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8;" });
+  const blob = new Blob([ics], { type: "text/calendar;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
@@ -82,5 +91,7 @@ export function downloadPlanIcs(plan: MediaPlanDocument): number {
   document.body.removeChild(link);
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 
-  return scheduled.length;
+  return plan.formats.filter(
+    (f) => f.deadlineIso && /^\d{4}-\d{2}-\d{2}$/.test(f.deadlineIso)
+  ).length;
 }

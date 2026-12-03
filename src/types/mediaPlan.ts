@@ -74,18 +74,49 @@ export function normalizeSectionCategory(
 }
 
 export function normalizePlanDocument(doc: MediaPlanDocument): MediaPlanDocument {
+  const safeDoc =
+    doc && typeof doc === "object" ? doc : ({} as Partial<MediaPlanDocument>);
+  const rawFormats = Array.isArray(safeDoc.formats) ? safeDoc.formats : [];
+
+  const formats = rawFormats
+    .filter((f): f is MediaFormatItem => Boolean(f) && typeof f === "object")
+    .map((f) => {
+      const publisher = typeof f.publisher === "string" ? f.publisher : "";
+      const formatName = typeof f.formatName === "string" ? f.formatName : "";
+      return {
+        ...f,
+        publisher,
+        formatName,
+        sectionCategory: normalizeSectionCategory(
+          typeof f.sectionCategory === "string" ? f.sectionCategory : undefined,
+          f.categoryTag,
+          `${publisher} ${formatName}`
+        ),
+      };
+    });
+
   return {
-    ...doc,
-    formats: Array.isArray(doc.formats)
-      ? doc.formats.map((f) => ({
-          ...f,
-          sectionCategory: normalizeSectionCategory(
-            f.sectionCategory as string | undefined,
-            f.categoryTag,
-            `${f.publisher} ${f.formatName}`
-          ),
-        }))
-      : [],
+    ...(safeDoc as MediaPlanDocument),
+    id: typeof safeDoc.id === "string" ? safeDoc.id : "unknown",
+    version:
+      typeof safeDoc.version === "number" && Number.isFinite(safeDoc.version)
+        ? safeDoc.version
+        : 1,
+    clientName:
+      typeof safeDoc.clientName === "string" ? safeDoc.clientName : "Client",
+    campaignName:
+      typeof safeDoc.campaignName === "string"
+        ? safeDoc.campaignName
+        : "Media Campaign",
+    createdAt:
+      typeof safeDoc.createdAt === "string"
+        ? safeDoc.createdAt
+        : new Date(0).toISOString(),
+    updatedAt:
+      typeof safeDoc.updatedAt === "string"
+        ? safeDoc.updatedAt
+        : new Date(0).toISOString(),
+    formats,
   };
 }
 
@@ -151,11 +182,28 @@ export interface MediaFormatItem {
   anomaly?: FormatAnomaly;
 }
 
+export interface TruncatedSheetReport {
+  sheetName: string;
+  includedRows: number;
+  originalRows: number;
+  omittedRows: number;
+}
+
 export interface PrivacySanitizationReport {
   strippedColumns: string[];
   redactedCellsCount: number;
   droppedFinancialRows: number;
   sheetsIncluded: string[];
+  /** Sheets whose source rows were capped before parsing. */
+  truncatedSheets?: TruncatedSheetReport[];
+  /** Non-sensitive explanations of privacy decisions that need attention. */
+  privacyWarnings?: string[];
+  /** True when a column could not be classified safely enough for AI transfer. */
+  requiresPrivacyReview?: boolean;
+  /** False when the sanitized payload must stay local. */
+  aiTransmissionAllowed?: boolean;
+  /** Machine-readable reasons AI transfer was blocked. */
+  aiBlockedReasons?: string[];
 }
 
 export interface SanitizedSheet {
@@ -168,6 +216,18 @@ export interface SanitizedWorkbookPayload {
   fileName: string;
   sheets: SanitizedSheet[];
   privacyReport: PrivacySanitizationReport;
+}
+
+export interface PlanReconciliationReport {
+  localFormatCount: number;
+  aiFormatCount: number;
+  finalFormatCount: number;
+  /** Local formats kept because the AI result did not cover their sheet/row. */
+  mergedLocalFormats: number;
+  /** AI formats discarded because they referenced unknown sheets. */
+  rejectedAiFormats: number;
+  /** Sheets where the AI returned nothing and local formats were restored. */
+  recoveredSheets: string[];
 }
 
 export interface ParseReport {
@@ -190,6 +250,8 @@ export interface ParseReport {
   agentTimingsMs?: Record<string, number>;
   missingSpecsLogged?: number;
   privacyReport?: PrivacySanitizationReport;
+  /** Present when an AI result was reconciled against the local baseline. */
+  reconciliation?: PlanReconciliationReport;
 }
 
 export interface MediaPlanDocument {

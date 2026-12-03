@@ -1,11 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
-import { PlanPatchPayload } from "@/types/mediaPlan";
 import { getSharedPlanWithHistory, updateSharedPlan } from "@/lib/plan/planStore";
+import { sanitizePlanPatchPayload } from "@/lib/plan/planValidation";
+import {
+  createSharedSlidingWindowRateLimiter,
+  getClientIp,
+} from "@/lib/api/rateLimit";
 
 // Results must never be cached: an open editor polls this for newer versions.
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store, max-age=0" };
+
+const checkPatchRateLimit = createSharedSlidingWindowRateLimiter({
+  name: "plan-patch",
+  windowMs: 10 * 60 * 1000,
+  maxRequests: 120,
+});
 
 export async function GET(
   _req: NextRequest,
@@ -32,16 +42,41 @@ export async function PATCH(
     const { id } = await context.params;
     const editToken = req.headers.get("x-plan-edit-token")?.trim() || "";
 
+    const ip = getClientIp(req);
+    if (!(await checkPatchRateLimit(ip))) {
+      return NextResponse.json(
+        { error: "Too many save attempts. Please wait a moment." },
+        { status: 429, headers: NO_STORE }
+      );
+    }
+
     const rawText = await req.text();
     if (!rawText || rawText.length > 512_000) {
       return NextResponse.json(
         { error: "Patch payload is empty or exceeds size limit." },
-        { status: 413 }
+        { status: 413, headers: NO_STORE }
       );
     }
 
-    const patch = JSON.parse(rawText) as PlanPatchPayload;
-    const result = await updateSharedPlan(id, editToken, patch);
+    let rawPatch: unknown;
+    try {
+      rawPatch = JSON.parse(rawText);
+    } catch {
+      return NextResponse.json(
+        { error: "Invalid JSON payload." },
+        { status: 400, headers: NO_STORE }
+      );
+    }
+
+    const validation = sanitizePlanPatchPayload(rawPatch);
+    if (!validation.ok) {
+      return NextResponse.json(
+        { error: validation.error },
+        { status: 400, headers: NO_STORE }
+      );
+    }
+
+    const result = await updateSharedPlan(id, editToken, validation.value);
 
     if (!result.ok) {
       if (result.status === 409) {
@@ -70,7 +105,7 @@ export async function PATCH(
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to update plan." },
-      { status: 500 }
+      { status: 500, headers: NO_STORE }
     );
   }
 }

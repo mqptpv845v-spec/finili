@@ -82,6 +82,7 @@ function isHighConfidenceFastPath(
   return (
     top.score >= 12 &&
     marginOk &&
+    (top.pubHit || top.distinctiveFormatHit) &&
     (top.exactDimHit || isAudioExact)
   );
 }
@@ -225,6 +226,8 @@ export async function runSpecMatcherAgent(params: {
           (c) => c.spec.id === dec.matchedSpecId!.trim()
         );
         if (!validCandidate) continue;
+        // Dimensions alone must never enrich an unknown publisher.
+        if (!validCandidate.pubHit && !validCandidate.distinctiveFormatHit) continue;
 
         const conf =
           typeof dec.confidence === "number" && Number.isFinite(dec.confidence)

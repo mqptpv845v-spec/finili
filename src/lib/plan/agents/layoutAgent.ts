@@ -340,7 +340,7 @@ function synthesizeFallbackBlocks(payload: SanitizedWorkbookPayload): SheetBlock
       const startRow = nums && nums.length > 0 ? nums[0] : 1;
       const endRow = nums && nums.length > 0 ? nums[nums.length - 1] : sheet.rows.length;
       return {
-        id: `blk-fallback-${idx + 1}`,
+        id: `blk-fallback-${idx + 1}-${sheet.name.replace(/[^a-z0-9]+/gi, "-")}`,
         sheetName: sheet.name,
         kind: "deliverable_table" as const,
         startRow,
@@ -349,6 +349,50 @@ function synthesizeFallbackBlocks(payload: SanitizedWorkbookPayload): SheetBlock
         platformOrChannelContext: sheet.name,
       };
     });
+}
+
+/**
+ * Guarantees that every non-empty sheet has at least one block. The layout
+ * prompt is truncated, so later sheets can be invisible to the model; those
+ * sheets must still reach extraction instead of disappearing silently.
+ */
+export function ensureSheetCoverage(
+  payload: SanitizedWorkbookPayload,
+  blocks: SheetBlock[]
+): SheetBlock[] {
+  const nonEmptySheets = payload.sheets.filter((s) => s.rows.length > 0);
+  const validNames = new Set(nonEmptySheets.map((s) => s.name));
+
+  const clamped: SheetBlock[] = [];
+  for (const block of blocks) {
+    if (!validNames.has(block.sheetName)) continue;
+    const sheet = nonEmptySheets.find((s) => s.name === block.sheetName)!;
+    const nums =
+      sheet.rowNumbers && sheet.rowNumbers.length > 0
+        ? sheet.rowNumbers
+        : sheet.rows.map((_, idx) => idx + 1);
+    const minRow = Math.min(...nums);
+    const maxRow = Math.max(...nums);
+    if (block.endRow < minRow || block.startRow > maxRow) continue;
+
+    const startRow = Math.max(minRow, Math.min(block.startRow, maxRow));
+    const endRow = Math.max(startRow, Math.min(block.endRow, maxRow));
+    clamped.push({
+      ...block,
+      startRow,
+      endRow,
+      headerRows: block.headerRows.filter((r) => r >= minRow && r <= maxRow),
+    });
+  }
+
+  const covered = new Set(clamped.map((b) => b.sheetName));
+  const missingSheets = nonEmptySheets.filter((s) => !covered.has(s.name));
+  if (missingSheets.length === 0) return clamped;
+
+  return [
+    ...clamped,
+    ...synthesizeFallbackBlocks({ ...payload, sheets: missingSheets }),
+  ];
 }
 
 function sliceBlocksForNotesPrompt(
@@ -419,15 +463,19 @@ export async function runLayoutBlocksAgent(
   const validSheetNames = new Set(payload.sheets.map((s) => s.name));
   const rawBlocks = Array.isArray(res.data.blocks) ? res.data.blocks : [];
 
-  let blocks: SheetBlock[] = rawBlocks
+  const mappedBlocks: Array<SheetBlock | null> = rawBlocks
     .filter((b) => typeof b.startRow === "number" && typeof b.endRow === "number")
     .map((b, idx) => {
       const kind: SheetBlock["kind"] =
         b.kind === "delivery_notes" || b.kind === "ignore" ? b.kind : "deliverable_table";
-      const sheetName =
-        b.sheetName && validSheetNames.has(b.sheetName)
-          ? b.sheetName
-          : payload.sheets[0]?.name || "Sheet1";
+      const requestedSheet =
+        typeof b.sheetName === "string" ? b.sheetName.trim() : "";
+      const sheetName = requestedSheet
+        ? validSheetNames.has(requestedSheet)
+          ? requestedSheet
+          : null
+        : payload.sheets[0]?.name || "Sheet1";
+      if (!sheetName) return null;
       const startRow = Math.max(1, Math.round(b.startRow!));
       const endRow = Math.max(startRow, Math.round(b.endRow!));
       const headerRows = Array.isArray(b.headerRows)
@@ -445,6 +493,10 @@ export async function runLayoutBlocksAgent(
       };
     });
 
+  let blocks: SheetBlock[] = mappedBlocks.filter(
+    (b): b is SheetBlock => b !== null
+  );
+
   if (blocks.some((b) => b.kind === "deliverable_table" && !COPY_ONLY_SHEET_REGEX.test(b.sheetName))) {
     blocks = blocks.map((b) =>
       b.kind === "deliverable_table" && COPY_ONLY_SHEET_REGEX.test(b.sheetName)
@@ -452,6 +504,8 @@ export async function runLayoutBlocksAgent(
         : b
     );
   }
+
+  blocks = ensureSheetCoverage(payload, blocks);
 
   if (!blocks.some((b) => b.kind === "deliverable_table")) {
     blocks = synthesizeFallbackBlocks(payload);

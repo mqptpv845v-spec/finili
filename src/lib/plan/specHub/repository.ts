@@ -127,6 +127,12 @@ function hasAlias(haystack: string, alias: string): boolean {
   return new RegExp(`(?:^|[^a-zåäö0-9])${escaped}(?=$|[^a-zåäö0-9])`, "i").test(haystack);
 }
 
+function isDimensionOnlyLabel(value: string): boolean {
+  return /^\d+(?:[.,]\d+)?\s*x\s*\d+(?:[.,]\d+)?(?:\s*(?:px|mm))?$/i.test(
+    value.trim()
+  );
+}
+
 function detectSocialFamily(text: string): SocialFamily | null {
   if (!text) return null;
   if (/\b(google demand gen|demand gen|discovery ad|google ads)\b/i.test(text)) {
@@ -202,7 +208,10 @@ export function findCandidateSpecs(query: SpecQueryInput): SpecCandidate[] {
     for (const alias of spec.formatAliases) {
       if (hasAlias(fmtNorm, alias) || hasAlias(combined, alias)) {
         bestAliasLen = Math.max(bestAliasLen, alias.length);
-        if (!GENERIC_FORMAT_ALIASES.has(alias.toLowerCase())) {
+        if (
+          !GENERIC_FORMAT_ALIASES.has(alias.toLowerCase()) &&
+          !isDimensionOnlyLabel(alias)
+        ) {
           distinctiveFormatHit = true;
         }
       }
@@ -215,7 +224,9 @@ export function findCandidateSpecs(query: SpecQueryInput): SpecCandidate[] {
     const exactFormatHit = fmtNorm.length > 0 && fmtNorm === norm(spec.formatName);
     if (exactFormatHit) {
       score += 6;
-      distinctiveFormatHit = true;
+      if (!isDimensionOnlyLabel(fmtNorm)) {
+        distinctiveFormatHit = true;
+      }
       reasons.push("exact_format_name");
     }
 

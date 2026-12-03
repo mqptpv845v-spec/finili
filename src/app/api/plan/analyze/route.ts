@@ -1,21 +1,43 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SanitizedWorkbookPayload } from "@/types/mediaPlan";
 import { hasConfiguredAIProvider } from "@/lib/plan/agents/llmClient";
 import { runMultiAgentPlanAnalysis } from "@/lib/plan/agents/orchestrator";
-import { createSlidingWindowRateLimiter, getClientIp } from "@/lib/api/rateLimit";
+import {
+  createSharedSlidingWindowRateLimiter,
+  getClientIp,
+  releaseSlot,
+  tryAcquireSlot,
+} from "@/lib/api/rateLimit";
+import { auditSanitizedPayload } from "@/lib/plan/privacySanitizer";
+import { validateSanitizedWorkbookPayload } from "@/lib/plan/planValidation";
 
 export const runtime = "nodejs";
+export const maxDuration = 60;
 
-const checkAnalyzeRateLimit = createSlidingWindowRateLimiter({
+const checkAnalyzeRateLimit = createSharedSlidingWindowRateLimiter({
+  name: "analyze",
   windowMs: 10 * 60 * 1000,
   maxRequests: 20,
 });
 
-export async function POST(req: NextRequest) {
-  try {
-    const ip = getClientIp(req);
+const checkAnalyzeDailyLimit = createSharedSlidingWindowRateLimiter({
+  name: "analyze-daily",
+  windowMs: 24 * 60 * 60 * 1000,
+  maxRequests: 100,
+});
 
-    if (!checkAnalyzeRateLimit(ip)) {
+const MAX_CONCURRENT_PER_IP = 2;
+const MAX_CONCURRENT_PER_INSTANCE = 8;
+
+export async function POST(req: NextRequest) {
+  const ip = getClientIp(req);
+  let acquiredIpSlot = false;
+  let acquiredGlobalSlot = false;
+
+  try {
+    if (
+      !(await checkAnalyzeRateLimit(ip)) ||
+      !(await checkAnalyzeDailyLimit(ip))
+    ) {
       return NextResponse.json(
         { available: false, reason: "rate_limited" },
         { status: 429 }
@@ -43,23 +65,69 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = JSON.parse(rawText) as {
-      fileName?: string;
-      sanitized?: SanitizedWorkbookPayload;
-    };
-
-    const sanitized = body?.sanitized;
-    if (!sanitized || !Array.isArray(sanitized.sheets) || sanitized.sheets.length === 0) {
+    let body: unknown;
+    try {
+      body = JSON.parse(rawText);
+    } catch {
       return NextResponse.json(
-        { available: false, reason: "empty_payload" },
-        { status: 200 }
+        { available: false, reason: "invalid_json" },
+        { status: 400 }
       );
     }
 
-    const payload: SanitizedWorkbookPayload = {
-      ...sanitized,
-      fileName: body.fileName || sanitized.fileName || "media-plan.xlsx",
-    };
+    const rawSanitized = (body as { sanitized?: unknown })?.sanitized;
+    const rawFileName = (body as { fileName?: unknown })?.fileName;
+    const validation = validateSanitizedWorkbookPayload({
+      ...(typeof rawSanitized === "object" && rawSanitized !== null
+        ? rawSanitized
+        : {}),
+      fileName:
+        typeof rawFileName === "string"
+          ? rawFileName
+          : (rawSanitized as { fileName?: unknown } | undefined)?.fileName,
+    });
+
+    if (!validation.ok) {
+      return NextResponse.json(
+        { available: false, reason: "invalid_payload", message: validation.error },
+        { status: 422 }
+      );
+    }
+
+    const payload = validation.value;
+
+    // The browser is not trusted to mark its own payload safe. Run the same
+    // independent residual-PII/currency audit before any paid model call.
+    const audit = auditSanitizedPayload(payload);
+    if (!audit.safe) {
+      return NextResponse.json(
+        {
+          available: false,
+          reason: "privacy_review_required",
+          details: audit.reasons,
+        },
+        { status: 422 }
+      );
+    }
+
+    const gotIpSlot = tryAcquireSlot(
+      `analyze:ip:${ip}`,
+      MAX_CONCURRENT_PER_IP
+    );
+    const gotGlobalSlot = gotIpSlot
+      ? tryAcquireSlot("analyze:instance", MAX_CONCURRENT_PER_INSTANCE)
+      : false;
+    if (!gotIpSlot || !gotGlobalSlot) {
+      // Roll back a partially acquired pair.
+      if (gotIpSlot) releaseSlot(`analyze:ip:${ip}`);
+      if (gotGlobalSlot) releaseSlot("analyze:instance");
+      return NextResponse.json(
+        { available: false, reason: "busy" },
+        { status: 429 }
+      );
+    }
+    acquiredIpSlot = true;
+    acquiredGlobalSlot = true;
 
     const encoder = new TextEncoder();
 
@@ -116,6 +184,8 @@ export async function POST(req: NextRequest) {
             reason: err instanceof Error ? err.message : "ai_request_failed",
           });
         } finally {
+          if (acquiredIpSlot) releaseSlot(`analyze:ip:${ip}`);
+          if (acquiredGlobalSlot) releaseSlot("analyze:instance");
           if (!closed) {
             closed = true;
             try {
@@ -137,6 +207,8 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch {
+    if (acquiredIpSlot) releaseSlot(`analyze:ip:${ip}`);
+    if (acquiredGlobalSlot) releaseSlot("analyze:instance");
     return NextResponse.json(
       { available: false, reason: "ai_request_failed" },
       { status: 200 }
