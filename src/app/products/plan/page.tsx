@@ -10,33 +10,33 @@ import { PlanShowcaseSection } from "@/components/marketing/PlanShowcaseSection"
 export const metadata: Metadata = {
   title: "Finali Plan",
   description:
-    "Turn messy Excel media plans into clear visual format cards, verified Nordic publisher specs, blank InDesign templates, and one shareable link for your team — with budgets removed privately on your device.",
+    "Turn an Excel media plan or pasted rows into visual format cards, deadlines and a shared production overview. Available publisher specs are matched and unclear details flagged for review.",
 };
 
 const CAPABILITIES = [
   {
     number: "01",
-    title: "Your prices stay private",
+    title: "Commercial rates are removed in your browser",
     detail:
-      "Budgets, discounts, net rates, and contact emails are removed right in your browser. Your commercial numbers never leave your computer.",
+      "Finali parses the workbook locally and removes or redacts budgets, rates, personal emails and phone numbers before AI analysis. You can inspect the sanitized data and see what was removed.",
   },
   {
     number: "02",
-    title: "Verified specs & fewer master files",
+    title: "Spec matching with visible review flags",
     detail:
-      "Cross-checks dimensions, bleed, and color profiles against Nordic publisher rules, flags typos early, and groups identical sizes so designers only build what is needed.",
+      "Compares available dimensions, bleed and color profiles with publisher references, flags uncertain matches and groups identical sizes so designers can avoid repeated masters.",
   },
   {
     number: "03",
-    title: "Ready-to-use InDesign & digital templates",
+    title: "Production details in one place",
     detail:
-      "Download blank InDesign (.idml) files with trim, bleed, safe margins, and automatic 1:10 scaling for large outdoor formats — plus SVG artboards for digital placements.",
+      "Keep sizes, bleed, safe margins, deadlines and delivery notes together, with clear statuses for what is ready and what still needs checking.",
   },
   {
     number: "04",
     title: "One link for the whole team",
     detail:
-      "Send one clean link to designers, art directors, and freelancers. No login needed, and no more wondering which Excel version is the latest.",
+      "Send one clean link to designers, art directors, and freelancers. No account required, and everyone opens the same current plan instead of another spreadsheet attachment.",
   },
 ];
 
@@ -65,9 +65,9 @@ export default function FinaliPlanProductPage() {
         <h1 className="h1 text-[#191A1C]">Finali Plan</h1>
 
         <p className="text-lead text-[#191A1C]/85 max-w-4xl">
-          Turn any messy Excel media plan or pasted sheet into clean, visual format cards your whole
-          team can understand in seconds. Share one simple link instead of endless spreadsheet
-          versions, and export ready-to-design InDesign templates.
+          Turn a messy Excel media plan or pasted rows into clear, visual format cards your team
+          can review together. Share one current plan instead of another round of spreadsheet
+          attachments, and keep sizes, deadlines and production details in one place.
         </p>
 
         <div className="mt-2 flex flex-wrap items-center gap-4">
@@ -81,7 +81,7 @@ export default function FinaliPlanProductPage() {
             href="/plan?demo=1"
             className="btn-morph border border-[#191A1C] text-[#191A1C] px-7 py-3.5 text-body font-semibold hover:bg-[#191A1C]/5 cursor-pointer"
           >
-            Try sample campaign
+            Try the sample campaign
           </Link>
         </div>
       </section>
@@ -125,7 +125,7 @@ export default function FinaliPlanProductPage() {
           <h2 className="h2 text-white">Try it on your next media plan.</h2>
           <p className="text-body text-[#84CCEF]/90">
             Drop an .xlsx, .numbers, or .csv file — or paste rows directly from Google Sheets.
-            Pricing never leaves your browser, and no account is required.
+            Commercial rates are removed in your browser, and no account is required.
           </p>
         </div>
 
@@ -146,7 +146,7 @@ export default function FinaliPlanProductPage() {
           activeSlug="plan"
           id="suite"
           heading="Where Finali Plan fits in."
-          intro="Finali Plan is live in open beta today — the first step in a calm production workflow for agencies."
+          intro="Finali Plan is in open beta — the first step from media plan to creative production."
           surface="light"
         />
       </CropFrame>

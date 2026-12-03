@@ -28,7 +28,7 @@ export default function Home() {
           <h1 className="w-full text-[#191A1C] max-w-full">
             One messy media plan.
             <br />
-            Let&rsquo;s stop the guesswork.
+            One clear production handoff.
           </h1>
         </FadeIn>
 
@@ -36,9 +36,9 @@ export default function Home() {
 
         <FadeIn immediate delay={0.22} duration={0.95} y={14}>
           <p className="text-lead text-[#191A1C]/85 max-w-4xl">
-            Finali turns agency Excel schedules into clear visual format cards, verified Nordic
-            publisher specs, and ready-to-build InDesign templates — with budgets and pricing
-            stripped privately in your browser.
+            Finali turns agency spreadsheets into one shared production plan, with visual format
+            cards, deadlines and available publisher specs. Missing or uncertain details are
+            flagged for review.
           </p>
         </FadeIn>
 
@@ -54,7 +54,7 @@ export default function Home() {
               href="/plan?demo=1"
               className="btn-morph border border-[#191A1C] text-[#191A1C] px-8 sm:px-9 py-3.5 text-body font-semibold hover:bg-[#191A1C]/5 cursor-pointer"
             >
-              Try sample campaign
+              Try the sample campaign
             </Link>
             <Link
               href="/products/plan"
@@ -76,7 +76,29 @@ export default function Home() {
 
       <CropSeam />
 
-      {/* 4. Editorial Brand Grid (4x2 Unified Halftone Backdrop with Solid Color Blocks) */}
+      {/* 4. Plain-language data handling and AI disclosure */}
+      <FadeIn duration={0.9} y={14} className="w-full">
+        <section
+          aria-labelledby="data-handling-heading"
+          className="w-full bg-white px-0 py-10 sm:py-14 flex flex-col gap-4"
+        >
+          <h2 id="data-handling-heading" className="h4 text-[#191A1C]">
+            How your workbook is handled
+          </h2>
+          <p className="text-body text-[#191A1C]/80 max-w-4xl">
+            Finali parses your workbook in your browser and removes or redacts budgets, rates,
+            personal emails and phone numbers. When AI analysis is used, only the sanitized
+            content is sent to help interpret the layout, format names and delivery notes. AI
+            suggestions are checked against the locally parsed rows, and uncertain spec matches
+            are flagged for review. When you create a shared link, the production plan is stored
+            so others can open it.
+          </p>
+        </section>
+      </FadeIn>
+
+      <CropSeam />
+
+      {/* 5. Editorial Brand Grid (4x2 Unified Halftone Backdrop with Solid Color Blocks) */}
       <FadeIn duration={1.0} y={16} className="w-full">
         <section id="about" className="relative w-full overflow-hidden bg-white scroll-mt-6">
           <div className="absolute inset-0 z-0">
@@ -110,7 +132,8 @@ export default function Home() {
                   What we do
                 </span>
                 <p className="text-[clamp(1.45rem,2.4vw,3.1rem)] font-bold leading-[1.05] tracking-tight">
-                  We turn messy spreadsheets into clear visual briefs and ready-to-build templates.
+                  We turn messy spreadsheets into clear visual production plans, with the sizes,
+                  deadlines and production details your team needs.
                 </p>
               </div>
             </FadeIn>
@@ -123,16 +146,12 @@ export default function Home() {
                 </span>
                 <div className="flex flex-col gap-2.5">
                   <h4 className="text-[clamp(1rem,1.3vw,1.6rem)] font-bold leading-snug tracking-tight">
-                    Everyone on the same page, from day one.
+                    A clearer handoff from media to design.
                   </h4>
                   <p className="text-[clamp(0.75rem,0.92vw,1.1rem)] font-normal leading-[1.38]">
-                    Media plans are made in spreadsheets, but campaigns are built in design tools.
-                    Important sizes and deadlines often get lost in between.
-                  </p>
-                  <p className="text-[clamp(0.75rem,0.92vw,1.1rem)] font-normal leading-[1.38]">
-                    Finali keeps every size, bleed, and deadline organized in one calm place —
-                    bridging media plans and design tools without spreadsheets flying back and
-                    forth.
+                    Media plans are made in spreadsheets. Campaigns are built in design tools.
+                    Finali keeps the production details together in between, so everyone can see
+                    what is ready and what still needs checking.
                   </p>
                 </div>
               </div>
@@ -173,12 +192,12 @@ export default function Home() {
 
       <CropSeam />
 
-      {/* 5. Left-Aligned 5-Step Product Suite List */}
+      {/* 6. Left-Aligned 5-Step Product Suite List */}
       <RoadmapSuiteList id="roadmap" />
 
       <CropSeam />
 
-      {/* 6. Calm Action Callout (Bottom registration corners before footer) */}
+      {/* 7. Calm Action Callout (Bottom registration corners before footer) */}
       <FadeIn duration={0.95} y={16} className="w-full">
         <CropFrame className="w-full mb-8" hideTop={true}>
           <section className="w-full bg-[#173537] text-[#84CCEF] px-6 sm:px-12 md:px-20 py-20 sm:py-28 flex flex-col items-center justify-center text-center gap-6 md:gap-8">
@@ -188,9 +207,8 @@ export default function Home() {
               Open to agencies everywhere.
             </h2>
             <p className="text-lead text-[#84CCEF]/90 max-w-3xl">
-              Finali Plan is live in open beta — drop an Excel file or paste rows from Google Sheets
-              with zero sign-up. Have a tricky media plan or feedback on what we should refine next?
-              Say hello.
+              Finali Plan is in open beta. Drop in an Excel file or paste rows from Google Sheets —
+              no account required. Have a media plan that never fits the usual template? Say hello.
             </p>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-4">
               <Link
@@ -210,7 +228,7 @@ export default function Home() {
         </CropFrame>
       </FadeIn>
 
-      {/* 7. Full-Bleed Corporate Footer */}
+      {/* 8. Full-Bleed Corporate Footer */}
       <FadeIn duration={0.85} y={0} className="w-full">
         <SiteFooter />
       </FadeIn>

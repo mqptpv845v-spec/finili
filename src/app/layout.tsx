@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     template: "%s | Finali",
   },
   description:
-    "Finali is the bridge between media planning and creative production. Drop your Excel schedule, strip pricing in your browser, verify sizes against publisher specs, and get ready-to-build InDesign templates and one clean link, with zero sign-up friction.",
+    "Finali turns agency media plans into a shared production overview with visual format cards, deadlines and publisher-spec references. Commercial rates are removed in the browser. No account required.",
 };
 
 export default function RootLayout({

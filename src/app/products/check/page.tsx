@@ -9,7 +9,7 @@ import { RoadmapSuiteList } from "@/components/marketing/RoadmapSuiteList";
 export const metadata: Metadata = {
   title: "Finali Check · Up next",
   description:
-    "Up next in the Finali suite: calm PDF preflight built to verify finished artwork against your Finali Plan specifications.",
+    "Up next in the Finali suite: a planned PDF preflight for checking finished artwork against the formats and publisher references in your Finali Plan.",
 };
 
 const VALIDATIONS = [
@@ -17,25 +17,25 @@ const VALIDATIONS = [
     number: "01",
     title: "Right size & bleed",
     detail:
-      "Will verify that trim size, bleed, and safe margins match every format in your media plan down to the millimeter.",
+      "Planned to check trim size, bleed and safe margins against the formats in your media plan.",
   },
   {
     number: "02",
     title: "Right print colors",
     detail:
-      "Will spot RGB images and ink-coverage problems early before a file goes to press.",
+      "Planned to flag RGB images and potential ink-coverage issues before a file goes to press.",
   },
   {
     number: "03",
     title: "Sharp images & embedded fonts",
     detail:
-      "Will catch low-resolution images or missing fonts before printers reject a delivery.",
+      "Planned to flag low-resolution images and missing fonts before delivery.",
   },
   {
     number: "04",
     title: "Connected to Finali Plan",
     detail:
-      "Will inherit the verified Nordic & European publisher specifications already organized in Finali Plan.",
+      "Will use the publisher references available in Finali Plan, with the same review flags for uncertain matches.",
   },
 ];
 
@@ -63,9 +63,8 @@ export default function FinaliCheckProductPage() {
         <h1 className="h1 text-[#191A1C]">Finali Check</h1>
 
         <p className="text-lead text-[#191A1C]/85 max-w-4xl">
-          Up next after Finali Plan: calm, plain-language PDF preflight connected directly to your
-          media plan — catching bleed, color profile, resolution, and size issues before files go
-          to print.
+          Up next after Finali Plan: a planned PDF preflight connected to your media plan, with
+          plain-language pointers for bleed, color profile, resolution and size issues.
         </p>
 
         <div className="mt-2 flex flex-wrap items-center gap-4">
@@ -93,7 +92,7 @@ export default function FinaliCheckProductPage() {
           <h2 className="h2 text-[#191A1C]">
             Planned concept.
             <br />
-            Know it&apos;s ready before you send.
+            See what needs fixing before you send.
           </h2>
         </div>
 
@@ -109,7 +108,7 @@ export default function FinaliCheckProductPage() {
                 </span>
               </div>
               <span className="px-3 py-1 bg-emerald-700 text-white text-[11px] font-bold">
-                Green · Ready to send
+                Green · No issues found
               </span>
             </div>
 
@@ -145,7 +144,7 @@ export default function FinaliCheckProductPage() {
             </ul>
 
             <div className="pt-3 border-t border-black/10 text-[12px] text-black/65">
-              Checked against Dagens Nyheter print guidelines.
+              Example check against Dagens Nyheter print guidelines.
             </div>
           </div>
 

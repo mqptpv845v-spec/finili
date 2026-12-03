@@ -16,8 +16,8 @@ interface RoadmapSuiteListProps {
 export function RoadmapSuiteList({
   activeSlug,
   id = "roadmap",
-  heading = "Start with Plan. Built to grow with your team.",
-  intro = "Finali Plan is live in open beta today. Over time, we are expanding step by step across the campaign production chain — keeping every tool calm, sharp, and free of bloat.",
+  heading = "Start with the production handoff.",
+  intro = "Finali Plan is in open beta. We are starting with the move from media plan to creative production. More steps will follow when they solve a real agency need.",
   surface = "white",
   framed = false,
 }: RoadmapSuiteListProps) {

@@ -89,9 +89,9 @@ export function PlanShowcaseSection({
       <div className="flex flex-col items-start gap-4 max-w-3xl">
         <h2 className="h2 text-[#191A1C]">{heading}</h2>
         <p className="text-[16px] sm:text-[18px] text-[#191A1C]/75 leading-relaxed">
-          Drop any messy agency Excel sheet. Finali strips out commercial rates in your browser,
-          fills in missing publisher specs, and gives your whole team one clean list, visual cards,
-          and a shared deadline calendar.
+          Drop a messy agency media plan. Finali organizes formats, sizes, deadlines and notes
+          into one shared production plan, matches available publisher specs and flags what still
+          needs checking.
         </p>
       </div>
 
@@ -104,7 +104,7 @@ export function PlanShowcaseSection({
                 Before · The usual agency spreadsheet
               </span>
               <span className="text-[11px] font-semibold px-2.5 py-1 bg-[#84CCEF]/30 text-[#173537]">
-                Netto SEK stripped in browser
+                Net rates (SEK) stripped in browser
               </span>
             </div>
 
@@ -164,8 +164,8 @@ export function PlanShowcaseSection({
 
           <p className="text-[13px] text-[#191A1C]/65 leading-relaxed">
             Missing dimensions, inconsistent dates, and confidential media rates mixed in one
-            workbook. Budgets and personal contacts stay in your browser and never leave your
-            device.
+            workbook. Budgets, rates and personal contact details are removed in your browser
+            before analysis.
           </p>
         </div>
 
@@ -326,8 +326,8 @@ export function PlanShowcaseSection({
           </div>
 
           <p className="text-[13px] text-[#84CCEF]/85 leading-relaxed">
-            Every format gets verified dimensions, bleed and safe zones, production statuses, and
-            one shareable link for designers, producers, and clients.
+            Dimensions, bleed, deadlines and production status in one place. Matched specs and open
+            questions stay visible to designers, producers, and clients.
           </p>
         </div>
       </div>

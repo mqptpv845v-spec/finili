@@ -23,7 +23,7 @@ export const FINALI_MODULES: RoadmapModule[] = [
     href: "/plan",
     accent: "cyan",
     tagline:
-      "Drop an Excel media plan or paste from Google Sheets to get visual format cards, verified Nordic publisher specs, blank InDesign & digital templates, and one clean link for your team — with prices stripped locally.",
+      "Turn an Excel media plan or pasted rows into visual format cards, deadlines and one shared production overview. Commercial rates are removed in your browser.",
   },
   {
     slug: "check",
@@ -35,7 +35,7 @@ export const FINALI_MODULES: RoadmapModule[] = [
     href: "/products/check",
     accent: "magenta",
     tagline:
-      "Calm, plain-language PDF preflight connected to your media plan — catching bleed, print colors, resolution, and sizes against publisher rules before files go to press.",
+      "A planned PDF preflight against the formats in your plan, with plain-language pointers for bleed, color, resolution and size.",
   },
   {
     slug: "approve",
@@ -47,7 +47,7 @@ export const FINALI_MODULES: RoadmapModule[] = [
     href: null,
     accent: "muted",
     tagline:
-      "A clean place for clients to review artwork and give clear, timestamped approval, so everyone knows which file was signed off.",
+      "A later concept for reviewing artwork and recording which file version was approved.",
   },
   {
     slug: "route",
@@ -59,7 +59,7 @@ export const FINALI_MODULES: RoadmapModule[] = [
     href: null,
     accent: "muted",
     tagline:
-      "Package, rename, and send approved files directly to printers and publishers in one click, formatted exactly the way they want them.",
+      "A later concept for preparing approved files for printers and publishers, using their naming and packaging requirements.",
   },
   {
     slug: "automate",
@@ -71,6 +71,6 @@ export const FINALI_MODULES: RoadmapModule[] = [
     href: null,
     accent: "muted",
     tagline:
-      "Turn one approved master layout into dozens of print-ready sizes automatically, saving hours of repetitive resizing.",
+      "An early idea for assisted resizing from an approved master layout, with designer review.",
   },
 ];

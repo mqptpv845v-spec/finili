@@ -1052,7 +1052,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 className="font-semibold text-[#191A1C] hover:underline underline-offset-4"
               >
                 Made with Finali Plan — turn messy Excel media plans into a clear production plan
-                &amp; shareable link for free →
+                &amp; shareable link →
               </Link>
             ) : (
               <span>
