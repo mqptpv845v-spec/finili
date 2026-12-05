@@ -1,4 +1,4 @@
-export type LLMProvider = "gemini" | "deepseek" | "openai";
+export type LLMProvider = "gemini" | "deepseek";
 export type ModelTier = "standard" | "lite";
 
 export interface JsonSchemaNode {
@@ -29,15 +29,14 @@ export interface StructuredLLMResult<T> {
 
 function getProviderKey(provider: LLMProvider): string {
   if (provider === "gemini") return process.env.GEMINI_API_KEY?.trim() || "";
-  if (provider === "deepseek") return process.env.DEEPSEEK_API_KEY?.trim() || "";
-  return process.env.OPENAI_API_KEY?.trim() || "";
+  return process.env.DEEPSEEK_API_KEY?.trim() || "";
 }
 
 export function getConfiguredProviders(): LLMProvider[] {
   const prefRaw = process.env.AI_PROVIDER?.trim().toLowerCase();
-  const all: LLMProvider[] = ["gemini", "deepseek", "openai"];
+  const all: LLMProvider[] = ["gemini", "deepseek"];
 
-  if (prefRaw === "gemini" || prefRaw === "deepseek" || prefRaw === "openai") {
+  if (prefRaw === "gemini" || prefRaw === "deepseek") {
     const allowFallback = process.env.AI_ALLOW_FALLBACK?.trim().toLowerCase() === "true";
     const preferred: LLMProvider = prefRaw;
     const candidates: LLMProvider[] = allowFallback
@@ -554,22 +553,7 @@ async function callSingleProvider<T>(
       return res.text;
     }
 
-    model = process.env.OPENAI_MODEL?.trim() || "gpt-4o-mini";
-    const baseUrl = process.env.OPENAI_BASE_URL?.trim() || "https://api.openai.com/v1";
-    const res = await invokeOpenAICompatRaw({
-      baseUrl,
-      apiKey,
-      model,
-      systemPrompt: req.systemPrompt,
-      userPrompt,
-      schema: req.schema,
-      temperature,
-      timeoutMs,
-    });
-    if (!res.text) {
-      throw new Error(`openai_http_${res.status || "empty"}`);
-    }
-    return res.text;
+    throw new Error(`unsupported_provider_${provider}`);
   };
 
   const firstRaw = await runOnce(req.userPrompt);
