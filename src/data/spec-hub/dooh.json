@@ -324,7 +324,9 @@
     "publisherAliases": [
       "bauer",
       "bauer media outdoor",
-      "bmo"
+      "bmo",
+      "clear channel",
+      "clearchannel"
     ],
     "country": "SE",
     "formatName": "Billboard National XL",
@@ -357,7 +359,9 @@
     "publisherAliases": [
       "bauer",
       "bauer media outdoor",
-      "bmo"
+      "bmo",
+      "clear channel",
+      "clearchannel"
     ],
     "country": "SE",
     "formatName": "Move Domination Bus (helt bussöverdrag)",
@@ -389,7 +393,9 @@
     "publisherAliases": [
       "bauer",
       "bauer media outdoor",
-      "bmo"
+      "bmo",
+      "clear channel",
+      "clearchannel"
     ],
     "country": "SE",
     "formatName": "Move Domination Metro (helt tågöverdrag)",
@@ -422,7 +428,9 @@
     "publisherAliases": [
       "bauer",
       "bauer media outdoor",
-      "bmo"
+      "bmo",
+      "clear channel",
+      "clearchannel"
     ],
     "country": "SE",
     "formatName": "Station Domination (tunnelbana/hållplats station takeover)",
@@ -455,7 +463,9 @@
     "publisherAliases": [
       "bauer",
       "bauer media outdoor",
-      "bmo"
+      "bmo",
+      "clear channel",
+      "clearchannel"
     ],
     "country": "SE",
     "formatName": "Transit Inside Domination (forms/vehicle takeover)",

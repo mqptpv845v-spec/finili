@@ -110,6 +110,15 @@ check("Spec Hub integrity (>=240 specs, 0 dupes, 0 placeholders, ICC & OOH check
       `OOH spec ${r.id} has wrong sectionCategory: ${r.sectionCategory}`
     );
   }
+
+  const bauerOoh = specs.filter((s) => s.publisher === "Bauer Media Outdoor");
+  for (const s of bauerOoh) {
+    const aliases = (s.publisherAliases || []).map((a) => a.toLowerCase());
+    assert.ok(
+      aliases.includes("clear channel") && aliases.includes("clearchannel"),
+      `${s.id} missing legacy Clear Channel alias`
+    );
+  }
 });
 
 // 2. IDML 1:10 scaling & Digital SVG
