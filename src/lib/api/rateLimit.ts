@@ -1,11 +1,23 @@
-import { NextRequest } from "next/server";
+export function getClientIp(req: {
+  headers: { get(name: string): string | null };
+}): string {
+  // Prefer x-real-ip: on Vercel it is written by the platform and cannot be
+  // overridden by the client, so it is the trustworthy source of the real IP.
+  const realIp = req.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
 
-export function getClientIp(req: NextRequest): string {
-  return (
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip")?.trim() ||
-    "anonymous"
-  );
+  // x-forwarded-for is a comma-separated list appended by each proxy in the
+  // chain. The FIRST value is client-controlled and trivially spoofable by
+  // sending your own header, so it must never be trusted. Vercel appends the
+  // real client IP at the END of the list, so read the last value instead.
+  const forwardedFor = req.headers.get("x-forwarded-for");
+  if (forwardedFor) {
+    const parts = forwardedFor.split(",");
+    const last = parts[parts.length - 1]?.trim();
+    if (last) return last;
+  }
+
+  return "anonymous";
 }
 
 export function createSlidingWindowRateLimiter(options: {
