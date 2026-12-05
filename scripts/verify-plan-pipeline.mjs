@@ -67,6 +67,11 @@ const {
   sanitizePlanPatchPayload,
   validateSanitizedWorkbookPayload,
 } = require("@/lib/plan/planValidation");
+const { getClientIp } = require("@/lib/api/rateLimit");
+const {
+  DEFAULT_ANALYZE_BUDGET_LIMITS,
+  reserveAnalysisBudget,
+} = require("@/lib/api/usageBudget");
 
 let passed = 0;
 
@@ -791,6 +796,30 @@ check("CSV export neutralizes formulas; ICS export escapes dates and text", () =
   assert.ok(ics.includes("A\\, B\\; C"), "ICS text must escape commas and semicolons");
 });
 
+// 17. Client IP resolution and budget defaults.
+check("Client IP prefers x-real-ip and ignores spoofed first x-forwarded-for; budget defaults", () => {
+  const makeReq = (headers) => ({
+    headers: { get: (name) => headers[name.toLowerCase()] ?? null },
+  });
+
+  assert.equal(
+    getClientIp(
+      makeReq({ "x-real-ip": "203.0.113.7", "x-forwarded-for": "6.6.6.6, 10.0.0.1" })
+    ),
+    "203.0.113.7"
+  );
+  assert.equal(
+    getClientIp(makeReq({ "x-forwarded-for": "6.6.6.6, 10.0.0.1" })),
+    "10.0.0.1"
+  );
+
+  assert.equal(DEFAULT_ANALYZE_BUDGET_LIMITS.perIp10Min, 20);
+  assert.equal(DEFAULT_ANALYZE_BUDGET_LIMITS.perIpDay, 60);
+  assert.equal(DEFAULT_ANALYZE_BUDGET_LIMITS.hour, 60);
+  assert.equal(DEFAULT_ANALYZE_BUDGET_LIMITS.day, 300);
+  assert.equal(DEFAULT_ANALYZE_BUDGET_LIMITS.tokensPerDay, 5_000_000);
+});
+
 const asyncChecks = [];
 function asyncCheck(name, fn) {
   asyncChecks.push({ name, fn });
@@ -892,6 +921,30 @@ asyncCheck("Shared plan edit tokens, version conflicts, malformed records", asyn
   } finally {
     fs.rmSync(filePath, { force: true });
   }
+});
+
+// 19. Budget cap reports "budget_reached" (never "rate_limited").
+asyncCheck("Budget cap returns reason \"budget_reached\"", async () => {
+  // Force the in-memory path and the documented defaults so this check is
+  // deterministic regardless of the developer's shell environment.
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  delete process.env.KV_REST_API_URL;
+  delete process.env.KV_REST_API_TOKEN;
+  delete process.env.ANALYZE_MAX_PER_IP_10MIN;
+  delete process.env.ANALYZE_MAX_PER_IP_DAY;
+  delete process.env.ANALYZE_MAX_PER_HOUR;
+  delete process.env.ANALYZE_MAX_PER_DAY;
+  delete process.env.ANALYZE_MAX_TOKENS_PER_DAY;
+
+  const ip = "203.0.113.99";
+  let last = null;
+  for (let i = 0; i < DEFAULT_ANALYZE_BUDGET_LIMITS.perIp10Min + 1; i++) {
+    last = await reserveAnalysisBudget(ip);
+  }
+  assert.equal(last.allowed, false);
+  assert.equal(last.reason, "budget_reached");
+  assert.notEqual(last.reason, "rate_limited");
 });
 
 for (const { name, fn } of asyncChecks) {
