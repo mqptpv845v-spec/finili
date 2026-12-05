@@ -69,3 +69,5 @@ Verify a deployment with `GET /api/health`; it reports which integrations are li
 - [`docs/STRATEGY.md`](docs/STRATEGY.md) — Product roadmap, European positioning, and brand guardrails
 - [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) — Prepress visual language, Tone-on-Tone color tokens, and typography scale
 - [`docs/PLAN-IMPORT-SPEED.md`](docs/PLAN-IMPORT-SPEED.md) — AI import pipeline latency measurements and architecture notes
+
+Production deployments are triggered by pushes to `main` in `mqptpv845v-spec/finili` — the Vercel project is linked to that repository, so there is no separate deploy step.
