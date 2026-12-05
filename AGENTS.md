@@ -43,7 +43,7 @@ Key directories:
 - `src/components/marketing/` — Homepage and product-page sections (`SiteHeader`, `SiteFooter`, `PlanShowcaseSection`, `RoadmapSuiteList`, `FadeIn`).
 - `src/components/plan/` — Finali Plan workspace (`PlanWorkspace`, `DropzoneView`, `PlanCardsView`, `PlanSpreadsheetView`, `SpatialScaleView`, `PlanDeadlineView`, `PlanCalendarView`, `PlanTimelineView`, `PlanNotesView`, `PlanReview`, `PlanSummaryView`, `FormatDetailDrawer`, `SharePlanModal`, etc.).
 - `src/lib/plan/` — Local sanitizer (`privacySanitizer.ts`), hybrid parser (`excelParser.ts`), multi-agent pipeline (`agents/`), `.idml`/`.svg` generator (`idmlGenerator.ts`), Spec Hub repository (`specHub/`), category styling (`categoryStyles.ts`), sharing (`blobStorage.ts`, `usePlanSharing.ts`).
-- `src/data/spec-hub/` — Verified publisher specifications (`print.json`, `ooh.json`, `dooh.json`, `display.json`, `social.json`, `audio-video.json`).
+- `src/data/specHub/` — Verified publisher specifications (`print.json`, `ooh.json`, `dooh.json`, `display.json`, `social.json`, `audio-video.json`).
 - `docs/` — `STRATEGY.md`, `DESIGN_SYSTEM.md`, `PLAN-IMPORT-SPEED.md`.
 - `Mediaplan/` — Golden test workbooks used by `scripts/verify-plan-pipeline.mjs` (never delete or alter without updating tests).
 

@@ -101,7 +101,7 @@ check("Spec Hub integrity (>=240 specs, 0 dupes, 0 placeholders, ICC & OOH check
   }
 
   const oohJson = JSON.parse(
-    fs.readFileSync(path.join(process.cwd(), "src/data/spec-hub/ooh.json"), "utf8")
+    fs.readFileSync(path.join(process.cwd(), "src/data/specHub/ooh.json"), "utf8")
   );
   for (const r of oohJson) {
     assert.equal(

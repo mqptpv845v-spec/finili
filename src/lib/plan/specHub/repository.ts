@@ -1,9 +1,9 @@
-import socialSpecsRaw from "@/data/spec-hub/social.json";
-import displaySpecsRaw from "@/data/spec-hub/display.json";
-import oohSpecsRaw from "@/data/spec-hub/ooh.json";
-import doohSpecsRaw from "@/data/spec-hub/dooh.json";
-import printSpecsRaw from "@/data/spec-hub/print.json";
-import audioVideoSpecsRaw from "@/data/spec-hub/audio-video.json";
+import socialSpecsRaw from "@/data/specHub/social.json";
+import displaySpecsRaw from "@/data/specHub/display.json";
+import oohSpecsRaw from "@/data/specHub/ooh.json";
+import doohSpecsRaw from "@/data/specHub/dooh.json";
+import printSpecsRaw from "@/data/specHub/print.json";
+import audioVideoSpecsRaw from "@/data/specHub/audio-video.json";
 import {
   CategoryTag,
   DimensionUnit,
