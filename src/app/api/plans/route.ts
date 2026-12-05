@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { BlobStorageNotConfiguredError } from "@/lib/plan/blobStorage";
 import { createSharedPlan } from "@/lib/plan/planStore";
 import {
   createSharedSlidingWindowRateLimiter,
@@ -57,6 +58,17 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (err) {
+    if (err instanceof BlobStorageNotConfiguredError) {
+      console.error("[plans] Create failed:", err.message);
+      return NextResponse.json(
+        {
+          error:
+            "Sharing is not available right now. Please try again shortly.",
+          reason: "storage_not_configured",
+        },
+        { status: 503 }
+      );
+    }
     return NextResponse.json(
       {
         error: err instanceof Error ? err.message : "Failed to save shared plan.",

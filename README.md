@@ -37,6 +37,19 @@ Finali rolls out sequentially across five focused modules:
    ```
    Open [http://localhost:3000](http://localhost:3000) (marketing site) or [http://localhost:3000/plan](http://localhost:3000/plan) (Finali Plan workspace).
 
+### Production setup (Vercel)
+
+The workspace works without any of these, but the AI pass and shared `/p/[id]` links only work once they are set in the Vercel project (Production) and a new deployment is created.
+
+| Variable | What breaks without it | Command |
+|---|---|---|
+| `GEMINI_API_KEY` | No AI pass; imports stay on the deterministic local parse | `vercel env add GEMINI_API_KEY production` |
+| `GEMINI_MODEL` + `GEMINI_MODEL_LITE` | Pipeline probes which models the key can reach on every cold start | `vercel env add GEMINI_MODEL production` (`gemini-3.5-flash-lite`) |
+| `BLOB_STORE_ID` | Sharing returns `503` — serverless cannot write `./.data/plans` | `vercel blob create-store finali-plans --access private --region arn1` (connects and sets the ID) |
+| `UPSTASH_REDIS_REST_URL` + `_TOKEN` | Rate limits are per instance instead of per project | optional, for AI-budget protection |
+
+Verify a deployment with `GET /api/health`; it reports which integrations are live, the pinned model, and the deploy commit. Environment changes only take effect after a redeploy (`vercel redeploy <deployment-url>`).
+
 ---
 
 ## Scripts

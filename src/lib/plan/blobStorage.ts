@@ -16,6 +16,20 @@ export function isBlobStorageEnabled(): boolean {
   return Boolean(privateStore());
 }
 
+/**
+ * Thrown when a write needs the private store and none is connected. Callers
+ * turn this into a readable 503 instead of a filesystem error: on Vercel the
+ * local `.data/` fallback cannot work, so a missing store is a config bug.
+ */
+export class BlobStorageNotConfiguredError extends Error {
+  constructor() {
+    super(
+      "Shared plan storage is not configured. Connect a private Vercel Blob store to the project (BLOB_STORE_ID)."
+    );
+    this.name = "BlobStorageNotConfiguredError";
+  }
+}
+
 async function readFrom(store: PrivateStore, pathname: string): Promise<string | null> {
   const res = await get(pathname, { access: "private", storeId: store.storeId, useCache: false });
   if (!res || res.statusCode !== 200 || !res.stream) return null;
@@ -57,6 +71,6 @@ export async function readJsonBlob<T>(
 
 export async function writeJsonBlob(pathname: string, value: unknown): Promise<void> {
   const store = privateStore();
-  if (!store) throw new Error("Blob storage is not configured");
+  if (!store) throw new BlobStorageNotConfiguredError();
   await writeTo(store, pathname, JSON.stringify(value));
 }

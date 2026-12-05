@@ -1,7 +1,12 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { isBlobStorageEnabled, readJsonBlob, writeJsonBlob } from "@/lib/plan/blobStorage";
+import {
+  BlobStorageNotConfiguredError,
+  isBlobStorageEnabled,
+  readJsonBlob,
+  writeJsonBlob,
+} from "@/lib/plan/blobStorage";
 import {
   MAX_STORED_EDITS,
   MediaPlanDocument,
@@ -126,6 +131,10 @@ async function writeRecord(id: string, record: StoredPlanRecord): Promise<void> 
     await writeJsonBlob(getBlobPathname(id), record);
     return;
   }
+
+  // Serverless deployments have a read-only filesystem, so the local fallback
+  // can only ever be a local-development convenience.
+  if (process.env.VERCEL) throw new BlobStorageNotConfiguredError();
 
   const filePath = getLocalFilePath(id);
   await fs.mkdir(path.dirname(filePath), { recursive: true });

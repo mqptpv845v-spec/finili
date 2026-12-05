@@ -46,6 +46,10 @@ function getSharedStoreConfig(): { url: string; token: string } | null {
   return { url: url.replace(/\/$/, ""), token };
 }
 
+export function isSharedRateLimitConfigured(): boolean {
+  return getSharedStoreConfig() !== null;
+}
+
 /**
  * Rate limiter that uses a shared Redis-compatible REST store when one is
  * configured (Upstash or Vercel KV), and falls back to the per-instance
