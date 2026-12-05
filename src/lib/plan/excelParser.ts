@@ -19,9 +19,9 @@ import {
   classifyFormat,
   inferDefaultBleedMm,
   inferDefaultSafeMarginMm,
+  isMultiSurfacePackageSpec,
   matchPublisherSpec,
-} from "@/lib/plan/specDatabase";
-import { isMultiSurfacePackageSpec } from "@/lib/plan/specHub/repository";
+} from "@/lib/plan/specHub/repository";
 import { expandGenericSoMeFormats } from "@/lib/plan/somePresets";
 
 type ColumnRole =

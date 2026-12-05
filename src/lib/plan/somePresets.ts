@@ -5,7 +5,7 @@ import {
   computeAspectRatio,
   formatDimensionsLabel,
 } from "@/types/mediaPlan";
-import { matchPublisherSpec } from "@/lib/plan/specDatabase";
+import { matchPublisherSpec } from "@/lib/plan/specHub/repository";
 
 export interface SoMePreset {
   ratioLabel: "1:1" | "4:5" | "9:16";

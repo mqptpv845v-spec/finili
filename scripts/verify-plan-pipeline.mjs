@@ -61,7 +61,7 @@ const {
   ensureSheetCoverage,
   tryBuildFastSingleTableLayout,
 } = require("@/lib/plan/agents/layoutAgent");
-const { matchPublisherSpec } = require("@/lib/plan/specDatabase");
+const { matchPublisherSpec } = require("@/lib/plan/specHub/repository");
 const {
   sanitizePlanForStorage,
   sanitizePlanPatchPayload,

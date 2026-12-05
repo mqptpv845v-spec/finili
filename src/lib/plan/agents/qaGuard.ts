@@ -7,11 +7,11 @@ import {
   formatDimensionsLabel,
 } from "@/types/mediaPlan";
 import { EnrichedDeliverable } from "@/lib/plan/agents/specMatcherAgent";
-import { isMultiSurfacePackageSpec } from "@/lib/plan/specHub/repository";
 import {
   inferDefaultBleedMm,
   inferDefaultSafeMarginMm,
-} from "@/lib/plan/specDatabase";
+  isMultiSurfacePackageSpec,
+} from "@/lib/plan/specHub/repository";
 import { parseDeadlineValue } from "@/lib/plan/excelParser";
 
 const GHOST_HEADER_FORMAT_REGEX =
