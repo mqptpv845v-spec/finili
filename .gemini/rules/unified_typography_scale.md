@@ -1,5 +1,7 @@
 # Rule: Unified Typography Scale
 
+> Canonical source: `docs/DESIGN_SYSTEM.md` §3 (Typography) and §4 rule 7. If this rule and the design system disagree, the design system (and CI) win.
+
 Finali uses **100% Instrument Sans** everywhere. Never use `font-mono` utility classes anywhere in React components (keep `--font-mono: 'Instrument Sans', ...` in `src/app/globals.css` as a fallback override).
 
 Typography follows two strict contexts:
@@ -16,4 +18,4 @@ Typography follows two strict contexts:
    - **Body & UI Controls**: `13px`, `12px`, `11px`
    - **Miniature Artboard & Diagram Labels**: `10px`
 
-Never introduce fractional pixel sizes (such as `11.5px`, `10.5px`, `9.5px`, `12.5px`) or sizes below `10px` (`8px`, `9px`).
+Never introduce fractional or uncurated pixel sizes (`8px`, `9px`, `9.5px`, `10.5px`, `11.5px`, `12.5px`, `15px`, `17px`, `22px`, `26px`, `28px`, `36px`). These are enforced by CI in `verify-plan-pipeline.mjs`.

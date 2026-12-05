@@ -2,6 +2,8 @@
 
 Finali's visual identity draws directly from **prepress and print production** — sharp hairline crop marks, duplex halftone imagery, flat Tone-on-Tone color blocks, and strict typographic discipline.
 
+> **Canonical source.** This file is the single source of truth for Finali's design system. `AGENTS.md`, `CLAUDE.md` and `.gemini/rules/*.md` summarize it, and CI (`verify-plan-pipeline.mjs`) enforces the hard negatives. If any summary disagrees with this file, this file wins.
+
 ---
 
 ## 1. Visual Language & Core Components

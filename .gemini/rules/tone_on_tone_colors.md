@@ -1,5 +1,7 @@
 # Rule: Tone-on-Tone Color System
 
+> Canonical source: `docs/DESIGN_SYSTEM.md` §2 (Color System) and §4 rule 2. If this rule and the design system disagree, the design system wins.
+
 Enforce Finali's Tone-on-Tone color pairings on all marketing sections, editorial modules, headers/footers, and crop marks:
 
 1. **Petroleum & Cyan**: Background `#173537` + Text/Marks `#84CCEF`

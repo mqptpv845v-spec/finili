@@ -25,7 +25,7 @@ Read [`docs/STRATEGY.md`](docs/STRATEGY.md) for the full strategic context.
 2. **No "Boring AI" or AI Hype**: AI is silent backend infrastructure. Never market "boring AI" or lead with AI buzzwords.
 3. **Browser-Local Privacy Boundary**: Commercial data (budgets, net/gross rates, discounts, personal emails, phone numbers) **must** be stripped locally in the browser via `sanitizeWorkbookBuffer` (`src/lib/plan/privacySanitizer.ts`) before any payload is sent to `/api/plan/analyze`. Delivery role emails (`material@`, `annons@`, etc.), booking numbers, and delivery codes must be preserved.
 4. **Publisher Naming vs. Aliases**: Display **Bauer Media Outdoor** (not Clear Channel) in user-facing UI and canonical `publisher` fields, while **keeping** `"clear channel"` / `"clearchannel"` in `publisherAliases`, `formatAliases`, and AI extraction prompts so legacy agency spreadsheets still match.
-5. **100% Flat Prepress Aesthetic**: Follow [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) and `.gemini/rules/*.md`:
+5. **100% Flat Prepress Aesthetic**: [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) is canonical; `.gemini/rules/*.md` mirror it. Follow both:
    - Colors: `#7C705A` + `#FFFFA8` (never `#95886D` or `#FFFE7D`), `#173537` + `#84CCEF`, `#520037` + `#FFADEB`, `#191A1C` + `#F5F5F5`/`#FFFFFF`.
    - Typography: `Instrument Sans` only (no `font-mono`), no `uppercase`, no fractional pixel sizes (`11.5px`, `10.5px`, `9.5px`, etc.), no `<10px`.
    - No `shadow-*` / `drop-shadow-*` and no hover `scale-*` / `translate-*` transforms (use `.btn-morph`).
