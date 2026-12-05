@@ -49,7 +49,7 @@ export function createSlidingWindowRateLimiter(options: {
   };
 }
 
-function getSharedStoreConfig(): { url: string; token: string } | null {
+export function getSharedStoreConfig(): { url: string; token: string } | null {
   const url =
     process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || "";
   const token =

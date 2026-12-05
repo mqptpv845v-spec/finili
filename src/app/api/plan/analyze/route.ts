@@ -7,6 +7,7 @@ import {
   releaseSlot,
   tryAcquireSlot,
 } from "@/lib/api/rateLimit";
+import { reserveAnalysisBudget } from "@/lib/api/usageBudget";
 import { auditSanitizedPayload } from "@/lib/plan/privacySanitizer";
 import { validateSanitizedWorkbookPayload } from "@/lib/plan/planValidation";
 
@@ -128,6 +129,22 @@ export async function POST(req: NextRequest) {
     }
     acquiredIpSlot = true;
     acquiredGlobalSlot = true;
+
+    // Global budget gate. Runs after validation/audit and after concurrency
+    // slots are acquired, but BEFORE the SSE stream opens, so a budget breach
+    // can never let an agent spend tokens. Invalid payloads never reach this
+    // point and therefore do not consume the global budget.
+    const budget = await reserveAnalysisBudget(ip);
+    if (!budget.allowed) {
+      releaseSlot(`analyze:ip:${ip}`);
+      releaseSlot("analyze:instance");
+      acquiredIpSlot = false;
+      acquiredGlobalSlot = false;
+      return NextResponse.json(
+        { available: false, reason: "budget_reached" },
+        { status: 200 }
+      );
+    }
 
     const encoder = new TextEncoder();
 
