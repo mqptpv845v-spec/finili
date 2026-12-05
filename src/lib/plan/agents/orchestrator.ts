@@ -4,7 +4,11 @@ import {
   MediaFormatItem,
   SanitizedWorkbookPayload,
 } from "@/types/mediaPlan";
-import { LLMProvider } from "@/lib/plan/agents/llmClient";
+import {
+  LLMProvider,
+  StructuredLLMUsage,
+  mergeUsage,
+} from "@/lib/plan/agents/llmClient";
 import { serializeSanitizedForAI } from "@/lib/plan/privacySanitizer";
 import {
   runDeliveryNotesAgent,
@@ -51,6 +55,7 @@ export interface MultiAgentAnalysisOutput {
   model: string;
   agentTimingsMs: Record<string, number>;
   missingSpecsLogged: number;
+  usage?: StructuredLLMUsage;
 }
 
 export async function runMultiAgentPlanAnalysis(params: {
@@ -79,6 +84,7 @@ export async function runMultiAgentPlanAnalysis(params: {
       const cloned = structuredClone(cached.output);
       return {
         ...cloned,
+        usage: undefined,
         agentTimingsMs: {
           layout: 0,
           extract: 0,
@@ -180,6 +186,11 @@ export async function runMultiAgentPlanAnalysis(params: {
   const qaMs = Date.now() - tQa;
   console.info(`[Finali AI] Agent 4 qa: ${qaMs}ms (${formats.length} final formats)`);
 
+  const usage = mergeUsage(
+    mergeUsage(layout.usage, extracted.usage),
+    mergeUsage(notesRes.usage, matched.usage)
+  );
+
   const output: MultiAgentAnalysisOutput = {
     clientName,
     campaignName,
@@ -196,6 +207,7 @@ export async function runMultiAgentPlanAnalysis(params: {
       total: Date.now() - totalStart,
     },
     missingSpecsLogged: matched.missingSpecsLogged,
+    usage,
   };
 
   if (!cacheDisabled && output.formats.length > 0) {

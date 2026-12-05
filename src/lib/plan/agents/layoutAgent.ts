@@ -3,6 +3,7 @@ import { serializeSanitizedForAI } from "@/lib/plan/privacySanitizer";
 import {
   JsonSchemaNode,
   LLMProvider,
+  StructuredLLMUsage,
   callStructuredLLM,
 } from "@/lib/plan/agents/llmClient";
 
@@ -26,6 +27,7 @@ export interface LayoutBlocksResult {
   fastPathUsed: boolean;
   provider: LLMProvider;
   model: string;
+  usage?: StructuredLLMUsage;
 }
 
 export interface LayoutAnalysisResult {
@@ -527,6 +529,7 @@ export async function runLayoutBlocksAgent(
     fastPathUsed: false,
     provider: res.provider,
     model: res.model,
+    usage: res.usage,
   };
 }
 
@@ -538,6 +541,7 @@ export async function runDeliveryNotesAgent(
   clientName?: string;
   campaignName?: string;
   dominantYear?: number;
+  usage?: StructuredLLMUsage;
 }> {
   const hasExplicitNoteBlocks = options.noteBlocks.length > 0;
   if (!options.fastPathUsed && !hasExplicitNoteBlocks && !sheetHasFootnoteCandidates(payload)) {
@@ -591,6 +595,7 @@ export async function runDeliveryNotesAgent(
       clientName: res.data.clientName?.trim() || undefined,
       campaignName: res.data.campaignName?.trim() || undefined,
       dominantYear,
+      usage: res.usage,
     };
   } catch {
     return { deliveryNotes: [] };

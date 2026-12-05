@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getConfiguredProviders } from "@/lib/plan/agents/llmClient";
 import { isBlobStorageEnabled } from "@/lib/plan/blobStorage";
 import { isSharedRateLimitConfigured } from "@/lib/api/rateLimit";
+import { getAnalysisUsage } from "@/lib/api/usageBudget";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export async function GET() {
   const aiConfigured = providers.length > 0;
   const blobConfigured = isBlobStorageEnabled();
   const sharedRateLimit = isSharedRateLimitConfigured();
+  const usage = await getAnalysisUsage();
 
   return NextResponse.json(
     {
@@ -35,6 +37,7 @@ export async function GET() {
       rateLimit: {
         shared: sharedRateLimit,
       },
+      usage,
     },
     { status: 200 }
   );

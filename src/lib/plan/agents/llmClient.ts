@@ -21,10 +21,32 @@ export interface StructuredLLMRequest {
   attemptTimeoutMs?: number;
 }
 
+export interface StructuredLLMUsage {
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+}
+
 export interface StructuredLLMResult<T> {
   data: T;
   provider: LLMProvider;
   model: string;
+  usage?: StructuredLLMUsage;
+}
+
+export function mergeUsage(
+  a: StructuredLLMUsage | undefined,
+  b: StructuredLLMUsage | undefined
+): StructuredLLMUsage | undefined {
+  if (!a) return b;
+  if (!b) return a;
+  const promptTokens = a.promptTokens + b.promptTokens;
+  const completionTokens = a.completionTokens + b.completionTokens;
+  return {
+    promptTokens,
+    completionTokens,
+    totalTokens: promptTokens + completionTokens,
+  };
 }
 
 function getProviderKey(provider: LLMProvider): string {
@@ -260,7 +282,7 @@ async function invokeGeminiRaw(params: {
   timeoutMs: number;
   thinkingBudget?: number;
   attemptTimeoutMs?: number;
-}): Promise<{ text: string; status: number }> {
+}): Promise<{ text: string; status: number; usage?: StructuredLLMUsage }> {
   const endpoint =
     params.endpointMode === "vertex"
       ? `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(
@@ -274,7 +296,7 @@ async function invokeGeminiRaw(params: {
   // Thinking support is a property of the model, not of the endpoint serving it.
   const modelKey = params.model;
 
-  const runAttempt = async (attachThinkingConfig: boolean): Promise<{ text: string; status: number }> => {
+  const runAttempt = async (attachThinkingConfig: boolean): Promise<{ text: string; status: number; usage?: StructuredLLMUsage }> => {
     const startedAt = Date.now();
     console.info("[Finali AI] ->", params.endpointMode, params.model);
 
@@ -335,11 +357,27 @@ async function invokeGeminiRaw(params: {
             parts?: Array<{ text?: string }>;
           };
         }>;
+        usageMetadata?: {
+          promptTokenCount?: number;
+          candidatesTokenCount?: number;
+        };
       };
 
       const text = payload?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+      const usage = payload?.usageMetadata
+        ? (() => {
+            const promptTokens = payload.usageMetadata?.promptTokenCount ?? 0;
+            const completionTokens =
+              payload.usageMetadata?.candidatesTokenCount ?? 0;
+            return {
+              promptTokens,
+              completionTokens,
+              totalTokens: promptTokens + completionTokens,
+            } as StructuredLLMUsage;
+          })()
+        : undefined;
       console.info("[Finali AI] ok", params.endpointMode, params.model, `(${elapsedMs}ms)`);
-      return { text, status: res.status };
+      return { text, status: res.status, usage };
     } catch (err) {
       const elapsedMs = Date.now() - startedAt;
       const msg = err instanceof Error ? err.message : "network_timeout";
@@ -431,7 +469,10 @@ async function callSingleProvider<T>(
 
   let model = "";
   let activeEndpointMode: GeminiEndpointMode | undefined;
-  const runOnce = async (userPrompt: string, overrideModel?: string): Promise<string> => {
+  const runOnce = async (
+    userPrompt: string,
+    overrideModel?: string
+  ): Promise<{ text: string; usage?: StructuredLLMUsage }> => {
     if (provider === "gemini") {
       const endpoints = orderEndpoints(
         activeEndpointMode ? [activeEndpointMode] : getGeminiEndpoints(apiKey)
@@ -491,7 +532,7 @@ async function callSingleProvider<T>(
             // attempt merely said "busy, try later".
             overloadedGeminiEndpoints.delete(endpointMode);
             overloadedGeminiModels.delete(candidateModel);
-            return res.text;
+            return { text: res.text, usage: res.usage };
           }
 
           // Remember it before deciding what to do with it: if a retry
@@ -556,22 +597,22 @@ async function callSingleProvider<T>(
       if (!res.text) {
         throw new Error(`deepseek_http_${res.status || "empty"}`);
       }
-      return res.text;
+      return { text: res.text };
     }
 
     throw new Error(`unsupported_provider_${provider}`);
   };
 
-  const firstRaw = await runOnce(req.userPrompt);
+  const first = await runOnce(req.userPrompt);
   try {
-    const parsed = JSON.parse(stripJsonFences(firstRaw)) as T;
-    return { data: parsed, provider, model };
+    const parsed = JSON.parse(stripJsonFences(first.text)) as T;
+    return { data: parsed, provider, model, usage: first.usage };
   } catch {
     // One fast JSON repair retry on the same provider/model
     const repairPrompt = `${req.userPrompt}\n\nIMPORTANT: Your previous response could not be parsed as valid JSON. Return ONLY valid JSON matching the schema, with properly escaped strings.`;
-    const repairedRaw = await runOnce(repairPrompt, model);
-    const parsed = JSON.parse(stripJsonFences(repairedRaw)) as T;
-    return { data: parsed, provider, model };
+    const repaired = await runOnce(repairPrompt, model);
+    const parsed = JSON.parse(stripJsonFences(repaired.text)) as T;
+    return { data: parsed, provider, model, usage: repaired.usage };
   }
 }
 

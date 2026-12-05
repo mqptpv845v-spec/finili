@@ -7,7 +7,10 @@ import {
   releaseSlot,
   tryAcquireSlot,
 } from "@/lib/api/rateLimit";
-import { reserveAnalysisBudget } from "@/lib/api/usageBudget";
+import {
+  recordAnalysisTokens,
+  reserveAnalysisBudget,
+} from "@/lib/api/usageBudget";
 import { auditSanitizedPayload } from "@/lib/plan/privacySanitizer";
 import { validateSanitizedWorkbookPayload } from "@/lib/plan/planValidation";
 
@@ -174,6 +177,10 @@ export async function POST(req: NextRequest) {
             },
           });
 
+          // Record the actual token spend against the shared budget after the
+          // run. This is a spend cap: the next reservation reads this counter.
+          await recordAnalysisTokens(result.usage?.totalTokens ?? 0);
+
           if (!result.formats || result.formats.length === 0) {
             sendEvent({
               type: "fallback",
@@ -192,6 +199,7 @@ export async function POST(req: NextRequest) {
               deliveryNotes: result.deliveryNotes,
               agentTimingsMs: result.agentTimingsMs,
               missingSpecsLogged: result.missingSpecsLogged,
+              usage: result.usage,
             });
           }
         } catch (err) {

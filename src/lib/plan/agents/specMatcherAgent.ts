@@ -6,7 +6,9 @@ import { ExtractedRawDeliverable } from "@/lib/plan/agents/extractorAgent";
 import {
   JsonSchemaNode,
   LLMProvider,
+  StructuredLLMUsage,
   callStructuredLLM,
+  mergeUsage,
 } from "@/lib/plan/agents/llmClient";
 import { jsonSpecRepository } from "@/lib/plan/specHub/repository";
 import {
@@ -121,6 +123,7 @@ export async function runSpecMatcherAgent(params: {
   missingSpecsLogged: number;
   provider?: LLMProvider;
   model?: string;
+  usage?: StructuredLLMUsage;
 }> {
   const deliverables = params.deliverables;
   if (deliverables.length === 0) {
@@ -158,6 +161,7 @@ export async function runSpecMatcherAgent(params: {
 
   let usedProvider: LLMProvider | undefined;
   let usedModel: string | undefined;
+  let usedUsage: StructuredLLMUsage | undefined;
 
   // Batch verify ambiguous candidates in parallel with lite model (chunks of 25)
   const CHUNK_SIZE = 25;
@@ -195,6 +199,7 @@ export async function runSpecMatcherAgent(params: {
     const entries: Array<[number, MatchedEntryValue]> = [];
     let chunkProvider: LLMProvider | undefined;
     let chunkModel: string | undefined;
+    let chunkUsage: StructuredLLMUsage | undefined;
 
     try {
       const res = await callStructuredLLM<RawSpecMatcherResponse>({
@@ -214,6 +219,7 @@ export async function runSpecMatcherAgent(params: {
 
       chunkProvider = res.provider;
       chunkModel = res.model;
+      chunkUsage = res.usage;
 
       const decisions = Array.isArray(res.data.decisions) ? res.data.decisions : [];
       for (const dec of decisions) {
@@ -261,12 +267,13 @@ export async function runSpecMatcherAgent(params: {
       }
     }
 
-    return { provider: chunkProvider, model: chunkModel, entries };
+    return { provider: chunkProvider, model: chunkModel, usage: chunkUsage, entries };
   });
 
   for (const chunkRes of chunkResults) {
     if (chunkRes.provider) usedProvider = chunkRes.provider;
     if (chunkRes.model) usedModel = chunkRes.model;
+    usedUsage = mergeUsage(usedUsage, chunkRes.usage);
     for (const [idx, value] of chunkRes.entries) {
       matchedMap.set(idx, value);
     }
@@ -351,5 +358,6 @@ export async function runSpecMatcherAgent(params: {
     missingSpecsLogged,
     provider: usedProvider,
     model: usedModel,
+    usage: usedUsage,
   };
 }

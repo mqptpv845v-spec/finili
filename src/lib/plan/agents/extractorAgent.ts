@@ -10,7 +10,9 @@ import { SheetBlock } from "@/lib/plan/agents/layoutAgent";
 import {
   JsonSchemaNode,
   LLMProvider,
+  StructuredLLMUsage,
   callStructuredLLM,
+  mergeUsage,
 } from "@/lib/plan/agents/llmClient";
 
 
@@ -230,6 +232,7 @@ export async function runExtractorAgent(params: {
   deliverables: ExtractedRawDeliverable[];
   provider: LLMProvider;
   model: string;
+  usage?: StructuredLLMUsage;
 }> {
   const deliverableBlocks = params.blocks.filter((b) => b.kind === "deliverable_table");
   if (deliverableBlocks.length === 0) {
@@ -238,6 +241,7 @@ export async function runExtractorAgent(params: {
 
   let usedProvider: LLMProvider = "gemini";
   let usedModel = "";
+  let usedUsage: StructuredLLMUsage | undefined;
 
   const perBlockResults = await runWithConcurrency(deliverableBlocks, 4, async (block) => {
     const { contextText, dataRowCount } = sliceSheetRowsForBlock(params.payload, block);
@@ -266,6 +270,7 @@ export async function runExtractorAgent(params: {
 
     usedProvider = res.provider;
     usedModel = res.model;
+    usedUsage = mergeUsage(usedUsage, res.usage);
 
     const rawItems = Array.isArray(res.data.deliverables) ? res.data.deliverables : [];
     return rawItems
@@ -350,5 +355,6 @@ export async function runExtractorAgent(params: {
     deliverables: perBlockResults.flat(),
     provider: usedProvider,
     model: usedModel,
+    usage: usedUsage,
   };
 }
