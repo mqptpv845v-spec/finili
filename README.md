@@ -43,6 +43,7 @@ Finali rolls out sequentially across five focused modules:
 
 - `npm run dev` — Start Next.js development server
 - `npm run test:plan` — Run deterministic pipeline, Spec Hub, privacy sanitizer, golden workbook, and brand/design invariant checks
+- `npm run test:ai-replay` — Opt-in AI replay suite (requires `FINALI_AI_REPLAY=1` + `GEMINI_API_KEY`/`DEEPSEEK_API_KEY`)
 - `npm run lint` — Run ESLint
 - `npm run build` — Build production bundle
 

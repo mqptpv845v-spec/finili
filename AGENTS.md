@@ -54,7 +54,7 @@ Key directories:
 Always run all three checks after code, spec, or styling edits:
 
 ```bash
-npm run test:plan   # 17 deterministic pipeline, golden workbook & brand/design invariant checks
+npm run test:plan   # deterministic pipeline, golden workbooks & brand/design invariant checks
 npm run lint        # ESLint
 npm run build       # Full Next.js production build
 ```
