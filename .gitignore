@@ -49,6 +49,7 @@ next-env.d.ts
 *.indd
 *.pdf
 *.xlsx
+!Mediaplan/**/*.xlsx
 *.fig
 *.sketch
 
