@@ -33,6 +33,7 @@ file ──► sanitizeWorkbookBuffer (browser)  ──► local parse (browser,
 | Layout/notes split | Layout returns block ranges; delivery notes run in parallel with extract. |
 | Timeouts | Layout 24 s, extract 18 s, match 16 s (was one 14 s attempt for everything). |
 | Cache | In-memory LRU keyed by the sanitized payload hash. |
+| Pinned model | `GEMINI_MODEL`/`GEMINI_MODEL_LITE` are set in every environment, so a cold start never probes the model list. `gemini-3.5-flash-lite` is pre-seeded as a model that rejects `thinkingConfig`, so it no longer costs a failed `400` round trip per process. |
 
 ## Open / optional
 

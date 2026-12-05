@@ -242,7 +242,12 @@ function getGeminiCandidateModels(
   return healthyOnly.length > 0 ? healthyOnly : deduped;
 }
 
-const modelsWithoutThinkingConfig = new Set<string>();
+/**
+ * Models that rejected `thinkingConfig` with a 400. Learned once per process so
+ * the retry-without-thinking path is paid for at most once; the models we pin
+ * in production are pre-seeded so a cold start never spends a failed request.
+ */
+const modelsWithoutThinkingConfig = new Set<string>(["gemini-3.5-flash-lite"]);
 
 async function invokeGeminiRaw(params: {
   endpointMode: GeminiEndpointMode;
@@ -266,7 +271,8 @@ async function invokeGeminiRaw(params: {
         )}:generateContent`;
 
   const attemptTimeoutMs = Math.min(params.timeoutMs, params.attemptTimeoutMs ?? 14_000);
-  const modelKey = `${params.endpointMode}:${params.model}`;
+  // Thinking support is a property of the model, not of the endpoint serving it.
+  const modelKey = params.model;
 
   const runAttempt = async (attachThinkingConfig: boolean): Promise<{ text: string; status: number }> => {
     const startedAt = Date.now();
