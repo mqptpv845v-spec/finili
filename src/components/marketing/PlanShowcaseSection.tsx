@@ -194,7 +194,7 @@ export function PlanShowcaseSection({
                 <span className="px-2.5 py-1 bg-white/10 text-white/85">Display 10</span>
                 <span className="px-2.5 py-1 bg-white/10 text-white/85">SoMe 5</span>
               </div>
-              <span className="text-[#84CCEF]/75 font-medium">By creative · Unique sizes</span>
+              <span className="text-[#84CCEF]/75 font-medium">Group identical sizes</span>
             </div>
 
             {/* 2x2 Large, readable format cards */}

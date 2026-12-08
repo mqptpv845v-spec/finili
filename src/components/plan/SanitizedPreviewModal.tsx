@@ -2,6 +2,7 @@
 
 import React from "react";
 import { ShieldCheck, X } from "lucide-react";
+import { useDialogBehavior } from "@/lib/useDialogBehavior";
 import { SanitizedWorkbookPayload } from "@/types/mediaPlan";
 
 interface SanitizedPreviewModalProps {
@@ -15,6 +16,8 @@ export function SanitizedPreviewModal({
   onClose,
   sanitized,
 }: SanitizedPreviewModalProps) {
+  const dialogRef = useDialogBehavior(onClose, isOpen && Boolean(sanitized));
+
   if (!isOpen || !sanitized) return null;
 
   const { privacyReport, sheets } = sanitized;
@@ -25,7 +28,9 @@ export function SanitizedPreviewModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl max-h-[85vh] bg-white border border-[#191A1C] flex flex-col overflow-hidden"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-3xl max-h-[85vh] bg-white border border-[#191A1C] flex flex-col overflow-hidden focus:outline-none"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

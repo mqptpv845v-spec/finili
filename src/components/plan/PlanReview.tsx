@@ -4,7 +4,6 @@ import React, { useMemo } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
-  ArrowUpRight,
   CheckCircle2,
   Ruler,
   Scale,
@@ -92,7 +91,7 @@ export function PlanReview({
             </div>
             <div className="w-full h-1.5 bg-black/10 overflow-hidden">
               <div
-                className="h-full bg-[#149B63] transition-all duration-500"
+                className="h-full bg-[#149B63] transition-[width] duration-500"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -245,7 +244,6 @@ export function PlanReview({
                         >
                           <Ruler className="w-3.5 h-3.5" />
                           <span>Edit details</span>
-                          <ArrowUpRight className="w-3 h-3" />
                         </button>
                       </div>
                     )}

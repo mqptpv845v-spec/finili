@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from "react";
 import {
   AlertTriangle,
-  ArrowUpRight,
   Check,
   Copy,
   Printer,
@@ -304,9 +303,9 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
                     <button
                       type="button"
                       onClick={() => onOpenFormat(f.id)}
-                      className="no-print shrink-0 inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold bg-white border border-black/15 hover:border-black cursor-pointer"
+                      className="no-print shrink-0 px-2.5 py-1 text-[11px] font-bold bg-white border border-black/15 hover:border-black cursor-pointer"
                     >
-                      Fix <ArrowUpRight className="w-3 h-3" />
+                      Fix
                     </button>
                   )}
                 </li>
@@ -422,10 +421,9 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
                                 href={f.specsUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#191A1C] hover:underline underline-offset-2"
+                                className="text-[11px] font-semibold text-[#191A1C] hover:underline underline-offset-2 truncate inline-block max-w-[120px]"
                               >
-                                <span className="truncate max-w-[110px]">{f.specsLabel || "Specs"}</span>
-                                <ArrowUpRight className="w-3 h-3 shrink-0" />
+                                {f.specsLabel || "Specs"}
                               </a>
                             ) : (
                               <span className="text-[11px] text-[#191A1C]/45">No link</span>

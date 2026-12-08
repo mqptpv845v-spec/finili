@@ -1,6 +1,5 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { CropFrame, CropSeam } from "@/components/CropFrame";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
@@ -18,13 +17,7 @@ export default function Home() {
 
       {/* 2. Hero Section */}
       <section className="w-full px-0 py-10 sm:py-14 bg-white flex flex-col items-start justify-start">
-        <FadeIn immediate delay={0.02} duration={0.75} y={10}>
-          <span className="inline-block text-[12px] font-semibold px-2.5 py-1 bg-[#84CCEF]/30 text-[#173537] mb-4 sm:mb-5">
-            Finali Plan · Open beta
-          </span>
-        </FadeIn>
-
-        <FadeIn immediate delay={0.08} duration={0.95} y={16} className="w-full">
+        <FadeIn immediate delay={0.04} duration={0.95} y={16} className="w-full">
           <h1 className="w-full text-[#191A1C] max-w-full">
             One messy media plan.
             <br />
@@ -58,10 +51,9 @@ export default function Home() {
             </Link>
             <Link
               href="/products/plan"
-              className="inline-flex items-center gap-1.5 text-body font-semibold text-[#191A1C]/75 hover:text-[#191A1C] px-2 py-2 cursor-pointer"
+              className="text-body font-semibold text-[#191A1C]/75 hover:text-[#191A1C] hover:underline underline-offset-4 px-2 py-2 cursor-pointer"
             >
-              <span>How it works</span>
-              <ArrowRight className="w-4 h-4" />
+              How it works
             </Link>
           </div>
         </FadeIn>

@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { X } from "lucide-react";
+import { useDialogBehavior } from "@/lib/useDialogBehavior";
 import type { MediaFormatItem, MediaPlanDocument } from "@/types/mediaPlan";
 
 interface PlanCompareModalProps {
@@ -193,6 +194,8 @@ export function PlanCompareModal({
   loadRemoteLabel = "Load their version",
   keepLocalLabel = "Keep mine & save",
 }: PlanCompareModalProps) {
+  const dialogRef = useDialogBehavior(onClose);
+
   const diff = useMemo(
     () => diffFormats(localPlan.formats, remotePlan.formats),
     [localPlan.formats, remotePlan.formats]
@@ -210,7 +213,9 @@ export function PlanCompareModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-2xl max-h-[85vh] overflow-y-auto bg-white border border-[#191A1C] p-6 sm:p-7 flex flex-col gap-4"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-2xl max-h-[85vh] overflow-y-auto bg-white border border-[#191A1C] p-6 sm:p-7 flex flex-col gap-4 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -345,7 +350,7 @@ export function PlanCompareModal({
             disabled={isSaving}
             className="px-4 py-2 bg-[#191A1C] text-white text-[12px] font-semibold cursor-pointer disabled:opacity-50"
           >
-            {isSaving ? "Saving..." : loadRemoteLabel}
+            {isSaving ? "Saving…" : loadRemoteLabel}
           </button>
         </div>
       </div>

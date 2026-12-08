@@ -108,6 +108,13 @@
     letter-spacing: var(--font-h4-tracking);
     font-weight: var(--font-h4-weight);
   }
+
+  /* Keyboard focus: every interactive control gets the same flat ring.
+     Components may layer their own focus-visible styles on top. */
+  :where(a, button, input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 2px;
+  }
 }
 
 /* Signature Finali Button Morph: Sharp box to fully rounded pill */

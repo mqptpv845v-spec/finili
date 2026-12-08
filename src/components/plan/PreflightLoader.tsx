@@ -101,7 +101,7 @@ export function PreflightLoader({
               style={{ backgroundColor: col.bgDark }}
             >
               <div
-                className="w-full transition-all duration-100 ease-out"
+                className="w-full transition-[height] duration-100 ease-out"
                 style={{
                   height: `${clampedHeight}%`,
                   backgroundColor: col.fillLight,

@@ -102,16 +102,6 @@ function SizeCell({ format, note }: { format: MediaFormatItem; note: string | nu
   );
 }
 
-function CategoryMarker({ format }: { format: MediaFormatItem }) {
-  const section = getSectionStyle(format.sectionCategory);
-  return (
-    <span className="inline-flex items-center gap-1 shrink-0" title={section.title}>
-      <span className={`w-2 h-2 rounded-full ${section.dot}`} aria-hidden="true" />
-      <span className="sr-only">{section.title}</span>
-    </span>
-  );
-}
-
 function DeadlineCell({ label, time }: { label?: string; time?: string }) {
   if (!label || label === "TBD") return <span className="text-[#191A1C]/35">TBD</span>;
   return (
@@ -250,11 +240,15 @@ export function PlanSpreadsheetView({
   };
 
   const sortHeader = (field: SortField, label: string, className = "") => (
-    <th className={`py-2 px-3 font-medium ${className}`}>
+    <th
+      scope="col"
+      aria-sort={sortField === field ? (sortAsc ? "ascending" : "descending") : "none"}
+      className={`py-2 px-3 font-medium ${className}`}
+    >
       <button
         type="button"
         onClick={() => handleSort(field)}
-        className="hover:text-[#191A1C] cursor-pointer"
+        className="hover:text-[#191A1C] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191A1C]"
       >
         {label}
         {sortField === field && <span aria-hidden="true"> {sortAsc ? "↑" : "↓"}</span>}
@@ -269,7 +263,7 @@ export function PlanSpreadsheetView({
     <thead>
       <tr className="text-[#191A1C]/55">
         {canEdit && (
-          <th className="py-2 pl-3 pr-1 w-8">
+          <th scope="col" className="py-2 pl-3 pr-1 w-8">
             <input
               type="checkbox"
               checked={allSelected}
@@ -280,17 +274,17 @@ export function PlanSpreadsheetView({
           </th>
         )}
         {showSourceRow && (
-          <th className="py-2 px-3 font-medium w-12" title="Row in the uploaded spreadsheet">
+          <th scope="col" className="py-2 px-3 font-medium w-12" title="Row in the uploaded spreadsheet">
             Row
           </th>
         )}
-        <th className="w-12" aria-label="Shape" />
+        <th scope="col" className="w-12" aria-label="Shape" />
         {sortHeader("formatName", "Format")}
         {sortHeader("publisher", "Publisher")}
         {sortHeader("size", "Size", "w-44")}
-        <th className="py-2 px-3 font-medium w-16">Bleed</th>
+        <th scope="col" className="py-2 px-3 font-medium w-16">Bleed</th>
         {sortHeader("deadline", "Deadline", "w-28")}
-        <th className="py-2 px-3 font-medium w-28">Status</th>
+        <th scope="col" className="py-2 px-3 font-medium w-28">Status</th>
       </tr>
     </thead>
   );
@@ -323,10 +317,7 @@ export function PlanSpreadsheetView({
           </td>
         )}
         <td className={cell}>
-          <div className="flex items-center gap-2">
-            <CategoryMarker format={format} />
-            <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
-          </div>
+          <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
         </td>
         <td className={`${cell} font-medium`}>
           <div className="flex items-center gap-1.5 flex-wrap">
@@ -588,12 +579,12 @@ export function PlanSpreadsheetView({
           <table className="w-full min-w-[720px] text-left border-collapse text-[12px] text-[#191A1C]">
             <thead>
               <tr className="text-[#191A1C]/55">
-                <th className="w-12" aria-label="Shape" />
-                <th className="py-2 px-3 font-medium w-44">Size</th>
-                <th className="py-2 px-3 font-medium w-16">Bleed</th>
-                <th className="py-2 px-3 font-medium">Used for</th>
-                <th className="py-2 px-3 font-medium w-16 text-right">Count</th>
-                <th className="py-2 px-3 font-medium w-28">First deadline</th>
+                <th scope="col" className="w-12" aria-label="Shape" />
+                <th scope="col" className="py-2 px-3 font-medium w-44">Size</th>
+                <th scope="col" className="py-2 px-3 font-medium w-16">Bleed</th>
+                <th scope="col" className="py-2 px-3 font-medium">Used for</th>
+                <th scope="col" className="py-2 px-3 font-medium w-16 text-right">Count</th>
+                <th scope="col" className="py-2 px-3 font-medium w-28">First deadline</th>
               </tr>
             </thead>
             <tbody>
@@ -604,10 +595,7 @@ export function PlanSpreadsheetView({
                 return (
                   <tr key={format.id} {...rowProps(format)}>
                     <td className={cell}>
-                      <div className="flex items-center gap-2">
-                        <CategoryMarker format={format} />
-                        <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
-                      </div>
+                      <FormatThumbnail format={format} boxWidth={28} boxHeight={20} />
                     </td>
                     <td className={cell}>
                       <SizeCell

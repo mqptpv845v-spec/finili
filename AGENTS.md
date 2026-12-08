@@ -29,6 +29,7 @@ Read [`docs/STRATEGY.md`](docs/STRATEGY.md) for the full strategic context.
    - Colors: `#7C705A` + `#FFFFA8` (never `#95886D` or `#FFFE7D`), `#173537` + `#84CCEF`, `#520037` + `#FFADEB`, `#191A1C` + `#F5F5F5`/`#FFFFFF`.
    - Typography: `Instrument Sans` only (no `font-mono`), no `uppercase`, no fractional pixel sizes (`11.5px`, `10.5px`, `9.5px`, etc.), no `<10px`.
    - No `shadow-*` / `drop-shadow-*` and no hover `scale-*` / `translate-*` transforms (use `.btn-morph`).
+6. **Desktop-First Tools, Mobile-Solid Marketing**: The Plan workspace, and the upcoming Check / Approve / Route / Automate tools, are **desktop-first**. Mobile work in the tools is paused — do not spend effort on narrow-viewport layouts, mobile touch targets, or mobile-only flows there. Below `md`, tool routes render a calm "built for desktop" notice instead of the workspace (`DesktopOnlyNotice`, wired in `src/app/plan/page.tsx`); new tool routes must do the same. Shared `/p/[id]` links are the exception and stay readable on phones. The public marketing site (`/`, `/products/*`) must still look and read well on phones.
 
 ---
 
@@ -41,7 +42,7 @@ Read [`docs/STRATEGY.md`](docs/STRATEGY.md) for the full strategic context.
 Key directories:
 - `src/app/` — App Router pages (`/`, `/plan`, `/p/[id]`, `/products/plan`, `/products/check`) and API routes (`/api/plan/analyze`, `/api/plans`, `/api/plans/[id]`).
 - `src/components/marketing/` — Homepage and product-page sections (`SiteHeader`, `SiteFooter`, `PlanShowcaseSection`, `RoadmapSuiteList`, `FadeIn`).
-- `src/components/plan/` — Finali Plan workspace (`PlanWorkspace`, `DropzoneView`, `PlanCardsView`, `PlanSpreadsheetView`, `SpatialScaleView`, `PlanDeadlineView`, `PlanCalendarView`, `PlanTimelineView`, `PlanNotesView`, `PlanReview`, `PlanSummaryView`, `FormatDetailDrawer`, `SharePlanModal`, etc.).
+- `src/components/plan/` — Finali Plan workspace (`PlanWorkspace`, `DropzoneView`, `PlanCardsView`, `PlanSpreadsheetView`, `PlanDeadlineView`, `PlanCalendarView`, `PlanTimelineView`, `PlanNotesView`, `PlanReview`, `PlanSummaryView`, `FormatDetailDrawer`, `SharePlanModal`, etc.).
 - `src/lib/plan/` — Local sanitizer (`privacySanitizer.ts`), hybrid parser (`excelParser.ts`), multi-agent pipeline (`agents/`), `.idml`/`.svg` generator (`idmlGenerator.ts`), Spec Hub repository (`specHub/`), category styling (`categoryStyles.ts`), sharing (`blobStorage.ts`, `usePlanSharing.ts`).
 - `src/data/specHub/` — Verified publisher specifications (`print.json`, `ooh.json`, `dooh.json`, `display.json`, `social.json`, `audio-video.json`).
 - `docs/` — `STRATEGY.md`, `DESIGN_SYSTEM.md`, `PLAN-IMPORT-SPEED.md`.
@@ -49,7 +50,27 @@ Key directories:
 
 ---
 
-## 4. Required Verification Before Finishing Any Change
+## 4. Design Review Skills
+
+Design-review skills are installed globally for goose in `~/.agents/skills/` (mirrored into `~/.claude/skills/`) and are available in every session. Pick one deliberately instead of running them all:
+
+| Task | Skill |
+| --- | --- |
+| Filtering out AI slop (eyebrow badges, decorative arrows, redundant chrome, fluff copy) while building or reviewing UI — pair with `docs/DESIGN_SYSTEM.md` | `antislop` + `antislop-ui` + `antislop-copywriting` |
+| Fast, rule-based audit of a page or component with `file:line` findings | `web-design-guidelines` |
+| Finding a visual direction for new UI that does not read as a template | `frontend-design` |
+| Larger redesigns, critiques, polish, adaptation, with rendered-screenshot checks | `impeccable` |
+| Concrete tokens, palettes, font pairings, UX rules, Next.js/React stack guidance | `ui-ux-pro-max` |
+| Apple HIG principles: accessibility, typography, color, layout, craft | `apple-design` |
+
+Rules:
+- Skill output is **advisory**. Every finding must be checked against §2.5 and [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) before it becomes a change; the design system always wins.
+- Announce conflicts instead of silently adopting a skill's defaults. Common collisions: rounded cards and soft shadows, system fonts instead of Instrument Sans, 44px touch targets, title case, and generous whitespace budgets.
+- `PRODUCT.md` (repo root) is the product-truth record read by `impeccable`. It must not contradict `AGENTS.md` or `docs/STRATEGY.md`; update it there, not in a second file.
+
+---
+
+## 5. Required Verification Before Finishing Any Change
 
 Always run all three checks after code, spec, or styling edits:
 

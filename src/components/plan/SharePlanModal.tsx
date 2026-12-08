@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Check, Clock, Copy, History, Link2, Lock, RefreshCw, User, X } from "lucide-react";
+import { useDialogBehavior } from "@/lib/useDialogBehavior";
 import type { PlanEditInfo } from "@/types/mediaPlan";
 import {
   describeLastEdit,
@@ -54,6 +55,8 @@ export function SharePlanModal({
   const [copiedEdit, setCopiedEdit] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
 
+  const dialogRef = useDialogBehavior(onClose, isOpen);
+
   if (!isOpen) return null;
 
   const origin = typeof window !== "undefined" ? window.location.origin : "";
@@ -83,7 +86,9 @@ export function SharePlanModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg max-h-[88vh] overflow-y-auto bg-white border border-[#191A1C] p-6 sm:p-7 flex flex-col gap-5"
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-lg max-h-[88vh] overflow-y-auto bg-white border border-[#191A1C] p-6 sm:p-7 flex flex-col gap-5 focus:outline-none"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"
@@ -194,7 +199,7 @@ export function SharePlanModal({
                   disabled={isSaving}
                   className="btn-morph px-3.5 py-1.5 bg-[#191A1C] text-white text-[11px] font-bold cursor-pointer disabled:opacity-50 shrink-0"
                 >
-                  {isSaving ? "Saving..." : "Save updates"}
+                  {isSaving ? "Saving…" : "Save updates"}
                 </button>
               </div>
             )}

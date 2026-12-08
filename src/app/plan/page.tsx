@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PlanWorkspace } from "@/components/plan/PlanWorkspace";
+import { DesktopOnlyNotice } from "@/components/plan/DesktopOnlyNotice";
 
 export const metadata: Metadata = {
   title: "Finali Plan — Turn media plans into visual cards & InDesign templates",
@@ -8,5 +9,14 @@ export const metadata: Metadata = {
 };
 
 export default function PlanPage() {
-  return <PlanWorkspace />;
+  return (
+    <>
+      {/* Desktop-first tool (AGENTS.md §2.6): below md the editor is replaced
+          by a calm notice, while shared /p/[id] links stay readable. */}
+      <div className="hidden md:block w-full">
+        <PlanWorkspace />
+      </div>
+      <DesktopOnlyNotice />
+    </>
+  );
 }

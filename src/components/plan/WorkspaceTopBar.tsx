@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import { CalendarDays, FileText, LayoutGrid, Table2 } from "lucide-react";
 import { ExportMenu } from "@/components/plan/ExportMenu";
 import type { PlanConflict } from "@/components/plan/PlanConflictBanner";
 
@@ -72,7 +71,7 @@ export function WorkspaceTopBar({
   };
 
   return (
-    <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-xs border-b border-black/[0.08] py-3.5 grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] items-center gap-4">
+    <div className="sticky top-0 z-30 bg-white border-b border-black/10 py-3 grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] items-center gap-4">
       {/* Left: Client & Campaign Lockup */}
       <div className="min-w-0 flex items-center gap-3">
         {isEditingMeta && canEdit ? (
@@ -82,15 +81,17 @@ export function WorkspaceTopBar({
               value={draftClient}
               onChange={(e) => setDraftClient(e.target.value)}
               placeholder="Client"
+              aria-label="Client name"
               autoFocus
-              className="px-2.5 py-1 text-[13px] font-bold bg-[#F7F7F7] border border-black/25 focus:border-black focus:outline-none w-36"
+              className="px-2.5 py-1 text-[13px] font-bold bg-[#F7F7F7] border border-black/25 focus:border-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191A1C] w-36"
             />
             <input
               type="text"
               value={draftCampaign}
               onChange={(e) => setDraftCampaign(e.target.value)}
               placeholder="Campaign"
-              className="px-2.5 py-1 text-[13px] font-medium bg-[#F7F7F7] border border-black/25 focus:border-black focus:outline-none w-48"
+              aria-label="Campaign name"
+              className="px-2.5 py-1 text-[13px] font-medium bg-[#F7F7F7] border border-black/25 focus:border-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191A1C] w-48"
             />
             <button
               type="submit"
@@ -154,7 +155,7 @@ export function WorkspaceTopBar({
                     className="hidden md:inline-flex items-center gap-1 text-[11px] text-[#191A1C]/60 hover:text-[#191A1C] cursor-pointer shrink-0"
                     title={lastEditFull || undefined}
                   >
-                    <span className="w-1 h-1 bg-[#191A1C]/40 shrink-0" aria-hidden="true" />
+                    <span aria-hidden="true">·</span>
                     <span className="truncate max-w-[22ch]">{lastEditLabel}</span>
                   </button>
                 )}
@@ -171,13 +172,12 @@ export function WorkspaceTopBar({
       >
         {(
           [
-            { id: "list", label: "List", icon: Table2 },
-            { id: "cards", label: "Cards", icon: LayoutGrid },
-            { id: "calendar", label: "Calendar", icon: CalendarDays },
-            { id: "notes", label: "Notes", icon: FileText },
+            { id: "list", label: "List" },
+            { id: "cards", label: "Cards" },
+            { id: "calendar", label: "Calendar" },
+            { id: "notes", label: "Notes" },
           ] as const
         ).map((tab) => {
-          const Icon = tab.icon;
           const isActive = activeTab === tab.id && !isReviewing;
           return (
             <button
@@ -185,14 +185,13 @@ export function WorkspaceTopBar({
               type="button"
               onClick={() => onSelectTab(tab.id)}
               aria-pressed={isActive}
-              className={`px-3.5 py-2 text-[13px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+              className={`px-3.5 py-1.5 text-[13px] font-semibold cursor-pointer transition-colors ${
                 isActive
                   ? "bg-[#191A1C] text-white"
                   : "text-[#191A1C]/65 hover:text-[#191A1C]"
               }`}
             >
-              <Icon className="w-3.5 h-3.5" />
-              <span>{tab.label}</span>
+              {tab.label}
             </button>
           );
         })}
@@ -227,6 +226,10 @@ export function WorkspaceTopBar({
           </button>
         )}
       </div>
+
+      <span role="status" aria-live="polite" className="sr-only">
+        {copiedPublicLink ? "Link copied to clipboard" : ""}
+      </span>
     </div>
   );
 }

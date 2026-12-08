@@ -257,13 +257,14 @@ export function DropzoneView({
             onClick={() => fileInputRef.current?.click()}
             role="button"
             tabIndex={0}
+            aria-label="Choose a media plan file"
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
                 fileInputRef.current?.click();
               }
             }}
-            className="w-full bg-[#F7F7F7] border border-black/10 hover:border-black/35 transition-colors px-7 py-12 sm:px-14 sm:py-16 flex flex-col items-center text-center gap-6 cursor-pointer"
+            className="w-full bg-[#F7F7F7] border border-black/10 hover:border-black/35 transition-colors px-7 py-12 sm:px-14 sm:py-16 flex flex-col items-center text-center gap-6 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#191A1C]"
           >
             <input
               ref={fileInputRef}
@@ -284,16 +285,9 @@ export function DropzoneView({
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                fileInputRef.current?.click();
-              }}
-              className="btn-morph bg-[#191A1C] text-white px-9 py-3.5 text-[14px] font-semibold hover:bg-black cursor-pointer"
-            >
+            <span className="btn-morph bg-[#191A1C] text-white px-9 py-3.5 text-[14px] font-semibold hover:bg-black">
               Choose file
-            </button>
+            </span>
           </div>
         </CropFrame>
       </div>

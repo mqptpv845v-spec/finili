@@ -8,7 +8,7 @@ import {
   formatNeedsAttention,
   showsAspectRatio,
 } from "@/lib/plan/formatHelpers";
-import { getSectionStyle, getTagBadgeStyle } from "@/lib/plan/categoryStyles";
+import { getSectionStyle } from "@/lib/plan/categoryStyles";
 
 interface FormatCardItemProps {
   format: MediaFormatItem;
@@ -128,11 +128,13 @@ export function FormatCardItem({
   onCycleStatus,
 }: FormatCardItemProps) {
   const peers = sectionFormats && sectionFormats.length > 0 ? sectionFormats : [format];
-  const tagStyle = getTagBadgeStyle(format.categoryTag);
   const needsAttention = formatNeedsAttention(format);
   const statusMeta = PRODUCTION_STATUS_META[format.status || "todo"];
 
   const refSummary = [format.bookingNumber, format.deliveryCode].filter(Boolean).join(" · ");
+  const subtitleText = groupSubtitle
+    ? groupSubtitle
+    : `${format.publisher} · ${format.categoryTag}`;
 
   return (
     <div
@@ -145,7 +147,7 @@ export function FormatCardItem({
           onSelect?.(format.id);
         }
       }}
-      className="w-full bg-white border border-black/[0.09] hover:border-black/35 text-[#191A1C] flex flex-col justify-between cursor-pointer group transition-colors relative overflow-hidden scroll-mt-24 text-left"
+      className="w-full bg-white border border-black/10 hover:border-black/45 text-[#191A1C] flex flex-col justify-between cursor-pointer group transition-colors relative overflow-hidden scroll-mt-24 text-left"
     >
       <div className="p-4 flex flex-col justify-between gap-3 flex-1">
         {/* 1. Proportional Visual Preview */}
@@ -164,8 +166,8 @@ export function FormatCardItem({
           )}
         </div>
 
-        {/* 2. Format Title & Publisher + Category Badge */}
-        <div className="flex flex-col gap-1 min-w-0">
+        {/* 2. Format Title & Publisher */}
+        <div className="flex flex-col gap-0.5 min-w-0">
           <div className="flex items-start justify-between gap-2">
             <h3
               className="text-[#191A1C] font-bold text-[16px] tracking-tight leading-snug group-hover:underline underline-offset-2 truncate"
@@ -175,36 +177,31 @@ export function FormatCardItem({
             </h3>
             {groupCount > 1 && (
               <span
-                className="text-[10px] font-bold px-1.5 py-0.5 bg-[#F7F7F7] border border-black/15 text-[#191A1C] shrink-0"
+                className="text-[11px] font-semibold text-[#191A1C]/65 tabular-nums shrink-0"
                 title={`${groupCount} placements share this size`}
               >
                 ×{groupCount}
               </span>
             )}
           </div>
-          <div className="flex items-center justify-between gap-2 min-w-0">
-            <p className="text-[12px] text-[#191A1C]/65 truncate">
-              {groupSubtitle || format.publisher}
-            </p>
-            <span
-              className={`px-1.5 py-0.5 text-[10px] font-bold rounded-[2px] shrink-0 ${tagStyle.badgeClass}`}
-            >
-              {format.categoryTag}
-            </span>
-          </div>
+          <p className="text-[12px] text-[#191A1C]/65 truncate">{subtitleText}</p>
           {refSummary && (
-            <p className="text-[11px] text-[#191A1C]/50 truncate tabular-nums">
-              {refSummary}
-            </p>
+            <p className="text-[11px] text-[#191A1C]/50 truncate tabular-nums">{refSummary}</p>
           )}
         </div>
 
-        {/* 3. Dimensions + Check & Status */}
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[12px] font-medium text-[#191A1C] truncate tabular-nums">
-            {format.dimensions}
-            {format.unit === "mm" && format.bleedMm > 0 ? ` · +${format.bleedMm}mm` : ""}
-            {showsAspectRatio(format) ? ` · ${format.ratioLabel}` : ""}
+        {/* 3. Dimensions */}
+        <div className="text-[13px] font-medium text-[#191A1C] truncate tabular-nums">
+          {format.dimensions}
+          {format.unit === "mm" && format.bleedMm > 0 ? ` · +${format.bleedMm}mm` : ""}
+          {showsAspectRatio(format) ? ` · ${format.ratioLabel}` : ""}
+        </div>
+
+        {/* 4. Bottom Row: Material Deadline + Flag/Status */}
+        <div className="pt-2.5 border-t border-black/[0.08] flex items-center justify-between gap-2">
+          <span className="text-[12px] text-[#191A1C]/75 truncate min-w-0 tabular-nums">
+            {format.deadline}
+            {format.deadlineTime ? ` · ${format.deadlineTime}` : ""}
           </span>
 
           <div className="flex items-center gap-1.5 shrink-0">
@@ -238,18 +235,6 @@ export function FormatCardItem({
               )
             )}
           </div>
-        </div>
-
-        {/* 4. Bottom Row: Material Deadline + Specs link */}
-        <div className="pt-2.5 border-t border-black/[0.06] flex items-center justify-between gap-2">
-          <span className="text-[11px] text-[#191A1C]/75 truncate min-w-0">
-            {format.deadline}
-            {format.deadlineTime ? ` · ${format.deadlineTime}` : ""}
-          </span>
-
-          <span className="text-[11px] font-semibold text-[#191A1C]/45 group-hover:text-[#191A1C] transition-colors shrink-0">
-            Specs →
-          </span>
         </div>
       </div>
     </div>

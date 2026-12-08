@@ -68,3 +68,16 @@ Never use fractional pixel sizes (`11.5px`, `10.5px`, `9.5px`, `12.5px`) or size
 5. No hover/group-hover `scale-*` or `translate-*` transforms in `src/`.
 6. No `font-mono` CSS class in `src/`.
 7. No fractional or uncurated pixel sizes (`8px`, `9px`, `9.5px`, `10.5px`, `11.5px`, `12.5px`, `15px`, `17px`, `22px`, `26px`, `28px`, `36px`).
+
+---
+
+## 5. Anti-Ornament Rules (No AI Slop)
+
+Every visual element must earn its place by helping the user read, decide, or act. If it only decorates, remove it.
+
+- **No eyebrow badges or pills above headlines**: Do not place small tinted tags (`Open beta`, `01`, `New`, etc.) above `h1`–`h3` headings. Let the heading carry the hierarchy.
+- **No decorative arrows (`→`, `↗`, `ArrowRight`, `ArrowUpRight`) on clickable cards or standard links**: If a card is clickable, its border/hover state and clear title are enough. Never repeat `"Specs →"` or `"View →"` on every item in a grid or table.
+- **No badge stacking on cards or rows**: Keep format cards calm. Surface only what changes a production decision (e.g., an unresolved size/spec flag or active status). Do not duplicate information already conveyed by the section header or left border.
+- **No double color-coding**: If a table row already carries a channel-colored left border, do not add a second colored dot for the same channel.
+- **No frosted glass / `backdrop-blur` in flat surfaces**: Keep sticky headers and bars crisp and solid (`bg-white`) with a `1px` hairline border.
+- **No redundant explanatory chrome**: If a view or control is self-evident from its label, do not add a helper sentence above it.

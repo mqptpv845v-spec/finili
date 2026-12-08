@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { CropFrame, CropSeam } from "@/components/CropFrame";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
@@ -58,10 +58,6 @@ export default function FinaliPlanProductPage() {
           <span>Back to Finali</span>
         </Link>
 
-        <span className="text-[12px] font-semibold px-2.5 py-1 bg-[#84CCEF]/30 text-[#173537]">
-          Open beta · No login required
-        </span>
-
         <h1 className="h1 text-[#191A1C]">Finali Plan</h1>
 
         <p className="text-lead text-[#191A1C]/85 max-w-4xl">
@@ -107,9 +103,6 @@ export default function FinaliPlanProductPage() {
               key={cap.number}
               className="border border-[#191A1C]/15 bg-white p-6 sm:p-8 flex flex-col gap-3"
             >
-              <span className="text-[12px] font-semibold text-[#173537] bg-[#84CCEF] px-2 py-0.5 self-start">
-                {cap.number}
-              </span>
               <h3 className="h4 text-[#191A1C]">{cap.title}</h3>
               <p className="text-body text-[#191A1C]/80">{cap.detail}</p>
             </div>
@@ -131,10 +124,9 @@ export default function FinaliPlanProductPage() {
 
         <Link
           href="/plan"
-          className="btn-morph bg-[#84CCEF] text-[#173537] px-7 py-3.5 text-body font-bold inline-flex items-center gap-2 hover:bg-white shrink-0 cursor-pointer"
+          className="btn-morph bg-[#84CCEF] text-[#173537] px-7 py-3.5 text-body font-bold hover:bg-white shrink-0 cursor-pointer"
         >
-          <span>Open Finali Plan</span>
-          <ArrowRight className="w-4 h-4" />
+          Open Finali Plan
         </Link>
       </section>
 

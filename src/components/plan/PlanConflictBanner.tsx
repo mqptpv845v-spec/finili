@@ -110,7 +110,7 @@ export function PlanConflictBanner({
               : "Save anyway and replace their version with yours"
           }
         >
-          {isSaving ? "Saving..." : "Keep mine"}
+          {isSaving ? "Saving…" : "Keep mine"}
         </button>
       </div>
     </div>

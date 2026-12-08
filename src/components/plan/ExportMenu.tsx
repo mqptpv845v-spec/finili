@@ -93,6 +93,10 @@ export function ExportMenu({
           ))}
         </div>
       )}
+
+      <span role="status" aria-live="polite" className="sr-only">
+        {briefCopied ? "Campaign brief copied to clipboard" : ""}
+      </span>
     </div>
   );
 }

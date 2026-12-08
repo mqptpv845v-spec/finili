@@ -33,19 +33,19 @@ export function SiteFooter() {
           <div className="flex flex-col gap-1.5 text-[#FFFFA8]/85">
             <Link
               href="/plan"
-              className="hover:text-[#FFFFA8] hover:underline transition-all"
+              className="hover:text-[#FFFFA8] hover:underline transition-colors"
             >
               Open Finali Plan
             </Link>
             <Link
               href="/products/plan"
-              className="hover:text-[#FFFFA8] hover:underline transition-all"
+              className="hover:text-[#FFFFA8] hover:underline transition-colors"
             >
               How Finali Plan works
             </Link>
             <Link
               href="/#roadmap"
-              className="hover:text-[#FFFFA8] hover:underline transition-all"
+              className="hover:text-[#FFFFA8] hover:underline transition-colors"
             >
               Product roadmap
             </Link>
@@ -55,18 +55,18 @@ export function SiteFooter() {
         <div className="flex flex-col gap-2.5">
           <span className="font-bold text-[#FFFFA8]">Company</span>
           <div className="flex flex-col gap-1.5 text-[#FFFFA8]/85">
-            <Link href="/" className="hover:text-[#FFFFA8] hover:underline transition-all">
+            <Link href="/" className="hover:text-[#FFFFA8] hover:underline transition-colors">
               Home
             </Link>
             <Link
               href="/#about"
-              className="hover:text-[#FFFFA8] hover:underline transition-all"
+              className="hover:text-[#FFFFA8] hover:underline transition-colors"
             >
               About Finali
             </Link>
             <a
               href="mailto:hello@finali.ai?subject=Hello%20Finali"
-              className="hover:text-[#FFFFA8] hover:underline transition-all"
+              className="hover:text-[#FFFFA8] hover:underline transition-colors"
             >
               Say hello
             </a>
@@ -78,19 +78,19 @@ export function SiteFooter() {
           <div className="flex flex-col gap-1.5 text-[#FFFFA8]/85">
             <Link
               href="/products/plan"
-              className="hover:text-[#FFFFA8] hover:underline transition-all"
+              className="hover:text-[#FFFFA8] hover:underline transition-colors"
             >
               Prices stay on your device
             </Link>
             <Link
               href="/plan?demo=1"
-              className="hover:text-[#FFFFA8] hover:underline transition-all"
+              className="hover:text-[#FFFFA8] hover:underline transition-colors"
             >
               InDesign &amp; SVG templates
             </Link>
             <Link
               href="/products/check"
-              className="hover:text-[#FFFFA8] hover:underline transition-all"
+              className="hover:text-[#FFFFA8] hover:underline transition-colors"
             >
               Finali Check (Up next)
             </Link>

@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Ruler, X } from "lucide-react";
+import { X } from "lucide-react";
 import { CropFrame } from "@/components/CropFrame";
 import {
   DeliveryNote,
@@ -23,7 +23,6 @@ import { DropzoneView } from "@/components/plan/DropzoneView";
 import { WorkspaceTopBar, type WorkspaceTab } from "@/components/plan/WorkspaceTopBar";
 import { PreflightLoader } from "@/components/plan/PreflightLoader";
 import { FormatDetailDrawer } from "@/components/plan/FormatDetailDrawer";
-import { SpatialScaleView } from "@/components/plan/SpatialScaleView";
 import { PlanCardsView } from "@/components/plan/PlanCardsView";
 import { PlanSpreadsheetView, type PlanListMode } from "@/components/plan/PlanSpreadsheetView";
 import { SharePlanModal } from "@/components/plan/SharePlanModal";
@@ -85,7 +84,36 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     initialPlan ? "workspace" : "dropzone"
   );
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("list");
-  const [showScale, setShowScale] = useState(false);
+
+  // Keep the active view in the URL so a refresh, a bookmark, or a shared
+  // /plan?view=cards link reopens the same view.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const applyFromUrl = () => {
+      const view = new URLSearchParams(window.location.search).get("view");
+      setActiveTab(view === "cards" || view === "calendar" || view === "notes" ? view : "list");
+    };
+
+    applyFromUrl();
+    window.addEventListener("popstate", applyFromUrl);
+    return () => window.removeEventListener("popstate", applyFromUrl);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const url = new URL(window.location.href);
+    if (activeTab === "list") {
+      url.searchParams.delete("view");
+    } else {
+      url.searchParams.set("view", activeTab);
+    }
+
+    if (url.href !== window.location.href) {
+      window.history.replaceState(null, "", url);
+    }
+  }, [activeTab]);
   const [deadlineMode, setDeadlineMode] = useState<DeadlineMode>("calendar");
   const [sectionFilter, setSectionFilter] = useState<SectionFilter>("all");
   const [listMode, setListMode] = useState<PlanListMode>("all");
@@ -279,7 +307,6 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     }
     setHasLoadedPlan(true);
     setActiveTab("list");
-    setShowScale(false);
     setSectionFilter("all");
     setListMode("all");
     setIsReviewing(false);
@@ -675,10 +702,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
     return plan.formats.find((f) => f.id === selectedFormatId) || null;
   }, [plan.formats, selectedFormatId]);
 
-  const hasScaleEligibleFormats = useMemo(
-    () => plan.formats.some((f) => f.width > 0 && f.height > 0),
-    [plan.formats]
-  );
+  const hasDuplicateSizes = visibleSizeGroups.length < visibleFormats.length;
 
   const handlePrintSummary = () => {
     const previousTitle = document.title;
@@ -715,9 +739,8 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                   className="h-5 sm:h-6 w-auto"
                 />
               </Link>
-              <span className="text-[11px] font-semibold px-2 py-0.5 bg-[#84CCEF]/35 text-[#173537]">
-                Plan
-              </span>
+              <span className="text-[13px] font-medium text-[#191A1C]/45 select-none">/</span>
+              <span className="text-[13px] font-semibold text-[#191A1C]">Plan</span>
             </div>
 
             <div className="flex items-center gap-3">
@@ -726,7 +749,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                   href="/plan"
                   className="btn-morph px-4 py-2 bg-[#191A1C] text-white text-[12px] font-semibold hover:bg-black"
                 >
-                  Create your own plan →
+                  Create your own plan
                 </Link>
               ) : (
                 <>
@@ -792,7 +815,6 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
               onOpenShareModal={() => setIsShareModalOpen(true)}
               onSelectTab={(tab) => {
                 setActiveTab(tab);
-                setShowScale(false);
                 setIsReviewing(false);
               }}
               onPrintSummary={handlePrintSummary}
@@ -896,69 +918,63 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
               </div>
             )}
 
-            {/* Channel filter + sub-view mode switches */}
+            {/* Channel filter + grouping toggles */}
             {(activeTab === "list" || activeTab === "cards") && !isReviewing && (
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                {showScale ? (
-                  <p className="text-[12px] text-[#191A1C]/65">
-                    Side-by-side size comparison across channels
-                  </p>
-                ) : (
-                  <SectionFilterBar
-                    formats={plan.formats}
-                    value={sectionFilter}
-                    onChange={setSectionFilter}
-                  />
-                )}
+                <SectionFilterBar
+                  formats={plan.formats}
+                  value={sectionFilter}
+                  onChange={setSectionFilter}
+                />
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  {/* All placements vs By creative vs Unique sizes */}
-                  {!showScale && (
-                    <div className="flex p-0.5 bg-[#F7F7F7] border border-black/[0.06]">
-                      {(
-                        [
-                          { id: "all", label: "All placements" },
-                          ...(hasCreativeGroups
-                            ? [{ id: "creative", label: "By creative" } as const]
-                            : []),
-                          { id: "unique", label: "Unique sizes" },
-                        ] as const
-                      ).map((option) => (
-                        <button
-                          key={option.id}
-                          type="button"
-                          onClick={() => setListMode(option.id)}
-                          aria-pressed={effectiveListMode === option.id}
-                          className={`px-3 py-1.5 text-[12px] font-semibold cursor-pointer ${
-                            effectiveListMode === option.id
-                              ? "bg-white text-[#191A1C]"
-                              : "text-[#191A1C]/60 hover:text-[#191A1C]"
+                {(hasDuplicateSizes || hasCreativeGroups) && (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {hasDuplicateSizes && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setListMode((prev) => (prev === "unique" ? "all" : "unique"))
+                        }
+                        aria-pressed={effectiveListMode === "unique"}
+                        title="Merge placements that share the same production dimensions"
+                        className={`px-3 py-1.5 text-[12px] font-semibold inline-flex items-center gap-2 border cursor-pointer transition-colors ${
+                          effectiveListMode === "unique"
+                            ? "bg-[#191A1C] text-white border-[#191A1C]"
+                            : "bg-white text-[#191A1C]/75 border-black/15 hover:border-black hover:text-[#191A1C]"
+                        }`}
+                      >
+                        <span>Group identical sizes</span>
+                        <span
+                          className={`tabular-nums ${
+                            effectiveListMode === "unique"
+                              ? "text-white/70"
+                              : "text-[#191A1C]/45"
                           }`}
                         >
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
-                  )}
+                          {visibleSizeGroups.length}
+                        </span>
+                      </button>
+                    )}
 
-                  {/* Quiet secondary scale comparison */}
-                  {hasScaleEligibleFormats && (
-                    <button
-                      type="button"
-                      onClick={() => setShowScale((v) => !v)}
-                      aria-pressed={showScale}
-                      title="Compare formats side by side at physical scale"
-                      className={`px-2.5 py-1.5 text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                        showScale
-                          ? "bg-[#191A1C]/10 text-[#191A1C] font-semibold"
-                          : "text-[#191A1C]/50 hover:text-[#191A1C]"
-                      }`}
-                    >
-                      <Ruler className="w-3 h-3" />
-                      <span>Compare scale</span>
-                    </button>
-                  )}
-                </div>
+                    {hasCreativeGroups && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setListMode((prev) => (prev === "creative" ? "all" : "creative"))
+                        }
+                        aria-pressed={effectiveListMode === "creative"}
+                        title="Group placements by creative message"
+                        className={`px-3 py-1.5 text-[12px] font-semibold inline-flex items-center gap-2 border cursor-pointer transition-colors ${
+                          effectiveListMode === "creative"
+                            ? "bg-[#191A1C] text-white border-[#191A1C]"
+                            : "bg-white text-[#191A1C]/75 border-black/15 hover:border-black hover:text-[#191A1C]"
+                        }`}
+                      >
+                        <span>Group by creative</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1006,8 +1022,6 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 onSelectFormat={handleSelectFormat}
                 onDownloadIcs={() => downloadPlanIcs(plan)}
               />
-            ) : showScale ? (
-              <SpatialScaleView formats={plan.formats} onSelectFormat={handleSelectFormat} />
             ) : activeTab === "list" ? (
               <PlanSpreadsheetView
                 formats={visibleFormats}
