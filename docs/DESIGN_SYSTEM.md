@@ -40,6 +40,7 @@ Media-channel category stripes, dots, scale borders, calendar bars, and status b
 - **Font Family**: **100% `Instrument Sans`** everywhere. Never apply `font-mono` utility classes in React components (`globals.css` also overrides `--font-mono` to `Instrument Sans`).
 - **Casing**: **Never use `uppercase`** or ALL CAPS formatting. Always use Sentence case or Title case.
 - **Dashes**: Never use the en dash or em dash. Use `--` (two plain hyphens, typed as on a typewriter) as the only separating or breaking dash: in UI copy, comments, docs, and generated filenames and briefs. Ranges follow the same rule (`1:10 -- 1:20`, `v.8--9`). It is a deliberate nod to typewriter and prepress typesetting, and it keeps typographic filler out of the product.
+- **The pair never splits**: a line must never end with one hyphen and start the next with the other. Browsers allow a break straight after a hyphen, so render every visible `--` through `src/components/Dash.tsx`: `<Dash />` inline in JSX, `withDashes(text)` for strings that arrive as data (parse warnings, notes, publisher messages). Copy-paste stays clean because the helper adds markup, not invisible characters.
 
 ### Context A: Marketing & Editorial Pages (`/`, `/products/plan`, `/products/check`)
 Use the Golden Ratio (`φ = 1.618`) fluid CSS variables and utility classes in `src/app/globals.css`:

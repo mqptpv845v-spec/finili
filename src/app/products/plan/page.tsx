@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { RoadmapSuiteList } from "@/components/marketing/RoadmapSuiteList";
 import { PlanShowcaseSection } from "@/components/marketing/PlanShowcaseSection";
+import { Dash } from "@/components/Dash";
 
 export const metadata: Metadata = {
   title: "Finali Plan",
@@ -117,7 +118,7 @@ export default function FinaliPlanProductPage() {
         <div className="flex flex-col gap-3 max-w-3xl">
           <h2 className="h2 text-white">Try it on your next media plan.</h2>
           <p className="text-body text-[#84CCEF]/90">
-            Drop an .xlsx, .numbers, or .csv file -- or paste rows directly from Google Sheets.
+            Drop an .xlsx, .numbers, or .csv file <Dash /> or paste rows directly from Google Sheets.
             Commercial rates are removed in your browser, and no account is required.
           </p>
         </div>

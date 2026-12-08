@@ -18,6 +18,7 @@ import {
   formatProductionMm,
 } from "@/lib/plan/formatHelpers";
 import { FormatThumbnail } from "@/components/plan/FormatThumbnail";
+import { withDashes } from "@/components/Dash";
 
 interface PlanReviewProps {
   plan: MediaPlanDocument;
@@ -75,7 +76,7 @@ export function PlanReview({
           <p className="text-[13px] text-[#191A1C]/65 max-w-2xl">
             {remaining === 0
               ? "Every size matches a known publisher spec or has been confirmed by you. Download the .idml templates or share the plan with your team."
-              : "We flagged these while reading your spreadsheet -- usually a size that differs from the publisher’s standard. Confirm the standard, keep your custom size, or open the format to edit it."}
+              : withDashes("We flagged these while reading your spreadsheet -- usually a size that differs from the publisher’s standard. Confirm the standard, keep your custom size, or open the format to edit it.")}
           </p>
         </div>
 
@@ -195,7 +196,7 @@ export function PlanReview({
                       </span>
                     </div>
 
-                    <p className="text-[13px] text-[#191A1C]/80 leading-relaxed">{reason}</p>
+                    <p className="text-[13px] text-[#191A1C]/80 leading-relaxed">{withDashes(reason)}</p>
 
                     <div className="flex flex-wrap items-center gap-2 text-[11px]">
                       <span className="px-2 py-1 bg-[#F7F7F7] border border-black/[0.08] text-[#191A1C]/75">

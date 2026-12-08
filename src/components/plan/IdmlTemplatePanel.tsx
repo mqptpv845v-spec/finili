@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Check, Copy, FileDown, Ruler, ShieldCheck } from "lucide-react";
 import type { MediaFormatItem } from "@/types/mediaPlan";
 import { idmlTemplateClipboardText, idmlTemplateSpec } from "@/lib/plan/formatHelpers";
+import { withDashes } from "@/components/Dash";
 
 interface IdmlTemplatePanelProps {
   format: MediaFormatItem;
@@ -18,7 +19,7 @@ function Row({ label, value, muted }: { label: string; value: React.ReactNode; m
       <span className="text-[11px] text-[#191A1C]/55 shrink-0">{label}</span>
       <span className="text-[12px] font-medium text-[#191A1C] text-right tabular-nums">
         {value}
-        {muted && <span className="block text-[11px] font-normal text-[#191A1C]/50">{muted}</span>}
+        {muted && <span className="block text-[11px] font-normal text-[#191A1C]/50">{withDashes(muted)}</span>}
       </span>
     </div>
   );

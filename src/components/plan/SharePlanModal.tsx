@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { Dash } from "@/components/Dash";
 import { Check, Clock, Copy, History, Link2, Lock, RefreshCw, User, X } from "lucide-react";
 import { useDialogBehavior } from "@/lib/useDialogBehavior";
 import type { PlanEditInfo } from "@/types/mediaPlan";
@@ -100,7 +101,7 @@ export function SharePlanModal({
               Share plan with your team
             </h2>
             <p className="text-[13px] text-[#191A1C]/70">
-              Designers and freelancers can view every format and download InDesign templates -- no
+              Designers and freelancers can view every format and download InDesign templates <Dash /> no
               login required.
             </p>
           </div>
@@ -149,7 +150,7 @@ export function SharePlanModal({
                 </div>
                 {isStale && (
                   <div className="mt-1 text-[12px] font-medium text-[#8A3410] leading-snug">
-                    The shared link is now at version v{remoteVersion} -- newer than the v
+                    The shared link is now at version v{remoteVersion} <Dash /> newer than the v
                     {currentVersion} open here. Reload it before your next save, or your save will
                     ask you to choose.
                   </div>

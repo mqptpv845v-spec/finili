@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { Pencil, Plus, Trash2, X, Check } from "lucide-react";
 import { DeliveryNote } from "@/types/mediaPlan";
+import { Dash } from "@/components/Dash";
 
 interface PlanNotesViewProps {
   notes: DeliveryNote[];
@@ -90,7 +91,7 @@ export function PlanNotesView({ notes, canEdit, onChange }: PlanNotesViewProps) 
             Delivery notes &amp; instructions
           </h2>
           <p className="text-[12px] text-[#191A1C]/60 mt-1.5 max-w-2xl">
-            Rules that apply to whole sections of the plan -- colour and bleed for print, sound
+            Rules that apply to whole sections of the plan <Dash /> colour and bleed for print, sound
             and age gates for social. Read these before producing anything.
           </p>
         </div>

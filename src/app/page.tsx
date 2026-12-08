@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/marketing/SiteFooter";
 import { RoadmapSuiteList } from "@/components/marketing/RoadmapSuiteList";
 import { PlanShowcaseSection } from "@/components/marketing/PlanShowcaseSection";
 import { FadeIn } from "@/components/marketing/FadeIn";
+import { Dash } from "@/components/Dash";
 
 export default function Home() {
   return (
@@ -199,8 +200,8 @@ export default function Home() {
               Open to agencies everywhere.
             </h2>
             <p className="text-lead text-[#84CCEF]/90 max-w-3xl">
-              Finali Plan is in open beta. Drop in an Excel file or paste rows from Google Sheets --
-              no account required. Have a media plan that never fits the usual template? Say hello.
+              Finali Plan is in open beta. Drop in an Excel file or paste rows from Google Sheets{" "}
+              <Dash /> no account required. Have a media plan that never fits the usual template? Say hello.
             </p>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-4">
               <Link

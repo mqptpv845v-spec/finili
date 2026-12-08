@@ -4,6 +4,7 @@ import React, { useMemo } from "react";
 import { X } from "lucide-react";
 import { useDialogBehavior } from "@/lib/useDialogBehavior";
 import type { MediaFormatItem, MediaPlanDocument } from "@/types/mediaPlan";
+import { Dash } from "@/components/Dash";
 
 interface PlanCompareModalProps {
   remotePlan: MediaPlanDocument;
@@ -276,11 +277,11 @@ export function PlanCompareModal({
                 </div>
                 <ul>
                   <Row>
-                    {remoteLabel}: <strong>{remotePlan.clientName}</strong> --{" "}
+                    {remoteLabel}: <strong>{remotePlan.clientName}</strong> <Dash />{" "}
                     {remotePlan.campaignName}
                   </Row>
                   <Row>
-                    {localLabel}: <strong>{localPlan.clientName}</strong> --{" "}
+                    {localLabel}: <strong>{localPlan.clientName}</strong> <Dash />{" "}
                     {localPlan.campaignName}
                   </Row>
                 </ul>

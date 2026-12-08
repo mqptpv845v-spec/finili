@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CropFrame } from "@/components/CropFrame";
 import { FINALI_MODULES, RoadmapModuleSlug } from "@/lib/marketing/roadmap";
 import { FadeIn } from "@/components/marketing/FadeIn";
+import { withDashes } from "@/components/Dash";
 
 interface RoadmapSuiteListProps {
   activeSlug?: Extract<RoadmapModuleSlug, "plan" | "check">;
@@ -29,7 +30,7 @@ export function RoadmapSuiteList({
       <FadeIn duration={0.9} y={14}>
         <div className="flex flex-col items-start gap-3 max-w-4xl">
           <h2 className="h2 text-[#191A1C] text-left">{heading}</h2>
-          <p className="text-lead text-[#191A1C]/80 text-left max-w-3xl">{intro}</p>
+          <p className="text-lead text-[#191A1C]/80 text-left max-w-3xl">{withDashes(intro)}</p>
         </div>
       </FadeIn>
 

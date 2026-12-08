@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { AlertCircle, ArrowLeft } from "lucide-react";
 import { CropFrame } from "@/components/CropFrame";
 import { ZipEntryInput, buildZip } from "@/lib/plan/zipBuilder";
+import { Dash } from "@/components/Dash";
 
 async function readDirectoryEntriesAll(reader: FileSystemDirectoryReader): Promise<FileSystemEntry[]> {
   const all: FileSystemEntry[] = [];
@@ -236,7 +237,7 @@ export function DropzoneView({
               >
                 <span>
                   Resume draft: <strong className="font-bold">{savedDraftMeta.clientName}</strong>{" "}
-                  -- {savedDraftMeta.campaignName} ({savedDraftMeta.count})
+                  <Dash /> {savedDraftMeta.campaignName} ({savedDraftMeta.count})
                 </span>
               </button>
             )}

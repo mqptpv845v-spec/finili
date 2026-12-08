@@ -28,6 +28,7 @@ import {
 } from "@/lib/plan/formatHelpers";
 import { FormatContextMockup } from "@/components/plan/FormatContextMockup";
 import { FormatEditForm } from "@/components/plan/FormatEditForm";
+import { Dash } from "@/components/Dash";
 
 interface FormatDetailDrawerProps {
   format: MediaFormatItem | null;
@@ -375,7 +376,7 @@ export function FormatDetailDrawer({
                   <Volume2 className="w-6 h-6" />
                 </div>
                 <p className="text-[13px] font-medium text-[#191A1C]/75">
-                  Audio deliverable -- no visual artboard dimensions required.
+                  Audio deliverable <Dash /> no visual artboard dimensions required.
                 </p>
               </div>
             ) : !hasDims ? (

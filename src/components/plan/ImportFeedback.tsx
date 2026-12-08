@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { X } from "lucide-react";
 import { MediaPlanDocument } from "@/types/mediaPlan";
+import { Dash } from "@/components/Dash";
 
 interface ImportFeedbackProps {
   plan: MediaPlanDocument;
@@ -59,7 +60,7 @@ export function ImportFeedback({ plan, onDismiss, onInspectSanitized }: ImportFe
             <strong className="font-semibold text-[#191A1C]">
               Parsed locally in your browser
             </strong>{" "}
-            -- no data was sent to AI.
+            <Dash /> no data was sent to AI.
           </p>
         )}
         {notices.map((notice) => (

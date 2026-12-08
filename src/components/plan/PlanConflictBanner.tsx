@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { Dash, withDashes } from "@/components/Dash";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import type { MediaPlanDocument, PlanEditInfo } from "@/types/mediaPlan";
 import {
@@ -49,12 +50,12 @@ export function PlanConflictBanner({
         <AlertTriangle className="w-4 h-4 text-[#C2410C] shrink-0 mt-0.5" />
         <div className="min-w-0 flex flex-col gap-1">
           <p className="text-[13px] font-bold text-[#191A1C] leading-snug">
-            This plan was updated by someone else -- your changes are not saved yet.
+            This plan was updated by someone else <Dash /> your changes are not saved yet.
           </p>
           <p className="text-[12px] text-[#191A1C]/75 leading-snug">
             {remoteEdit ? (
               <>
-                {describeLastEdit(remoteEdit)} -- version v{remotePlan.version}.{" "}
+                {describeLastEdit(remoteEdit)} <Dash /> version v{remotePlan.version}.{" "}
               </>
             ) : (
               <>The plan is now at version v{remotePlan.version}. </>
@@ -62,10 +63,10 @@ export function PlanConflictBanner({
             {countDiffers ? (
               <>
                 They have {remoteFormatCount} formats, you have {localFormatCount}
-                {remoteFormatCount > localFormatCount ? " -- keeping yours removes theirs" : ""}.
+                {remoteFormatCount > localFormatCount ? withDashes(" -- keeping yours removes theirs") : ""}.
               </>
             ) : (
-              <>Same {remoteFormatCount} formats -- the details may still differ.</>
+              <>Same {remoteFormatCount} formats <Dash /> the details may still differ.</>
             )}
             {remoteEdit?.source && remoteEdit.source !== "unknown" && (
               <> Saved from a {editSourceLabel(remoteEdit.source)}.</>
