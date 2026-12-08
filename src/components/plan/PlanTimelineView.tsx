@@ -5,6 +5,7 @@ import { CalendarPlus, ChevronDown, AlertTriangle } from "lucide-react";
 import { MediaFormatItem } from "@/types/mediaPlan";
 import { CATEGORY_SECTIONS, getSectionStyle } from "@/lib/plan/categoryStyles";
 import { formatDeadlineLabel } from "@/lib/plan/formatHelpers";
+import { Dash } from "@/components/Dash";
 import {
   SectionFilterBar,
   matchesSectionFilter,
@@ -299,7 +300,7 @@ export function PlanTimelineView({ formats, onSelectFormat, onDownloadIcs }: Pla
               <span className="font-semibold text-[#191A1C]">
                 {undated.length} {undated.length === 1 ? "placement has" : "placements have"} no deadline
               </span>
-              <span className="text-[#191A1C]/55"> -- they cannot be scheduled until a date is set.</span>
+              <span className="text-[#191A1C]/55"> <Dash /> they cannot be scheduled until a date is set.</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 shrink-0 text-[#191A1C]/50 transition-transform ${
