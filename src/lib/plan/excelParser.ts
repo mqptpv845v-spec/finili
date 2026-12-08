@@ -638,7 +638,7 @@ function isoWeekToMondayIso(weekNum: number, defaultYear?: number): string | und
 
 function cleanOptionalProdField(raw: string): string | undefined {
   const t = raw.trim();
-  if (!t || /^(?:n\/?a|null|none|-+|–|—)$/i.test(t)) return undefined;
+  if (!t || /^(?:n\/?a|null|none|-+|\u2013|\u2014)$/i.test(t)) return undefined;
   return t;
 }
 
@@ -1100,7 +1100,7 @@ function classifyFootnoteRow(
     !hasDims &&
     text.length >= 10 &&
     /[A-ZÅÄÖ]{4,}/.test(text) &&
-    /^[A-ZÅÄÖ0-9\s&/()\-–,:]+:?$/.test(text) &&
+    /^[A-ZÅÄÖ0-9\s&/()\-\u2013,:]+:?$/.test(text) &&
     text.endsWith(":");
   const isKeywordFootnote = FOOTNOTE_LINE_REGEX.test(text);
   const isBareUrl = /^https?:\/\/\S+$/i.test(text);
@@ -1476,11 +1476,11 @@ function parseSanitizedSheet(
             inferDefaultSafeMarginMm(unit, classification.sectionCategory, `${rawSafeZone} ${rawNotes}`);
 
       const safeZone = isAudio
-        ? "Audio spot — no visual dimensions"
+        ? "Audio spot -- no visual dimensions"
         : rawSafeZone ||
           spec?.safeZone ||
           (isVideo
-            ? "Video deliverable — 16:9 safe area"
+            ? "Video deliverable -- 16:9 safe area"
             : unit === "mm"
             ? bleedMm > 0
               ? `+${bleedMm} mm bleed / ${safeMarginMm} mm text margin`
@@ -1534,7 +1534,7 @@ function parseSanitizedSheet(
 
       const parseWarning =
         !isAudio && !isPackage && (width <= 0 || height <= 0)
-          ? "Dimensions not detected — click to enter"
+          ? "Dimensions not detected -- click to enter"
           : undefined;
       if (parseWarning) warningCount++;
 

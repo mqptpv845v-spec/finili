@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { CropFrame } from "@/components/CropFrame";
 import { FINALI_MODULES, RoadmapModuleSlug } from "@/lib/marketing/roadmap";
 import { FadeIn } from "@/components/marketing/FadeIn";
@@ -77,8 +76,7 @@ export function RoadmapSuiteList({
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-2 text-ui font-semibold text-[#191A1C]">
-                          <span>Open Finali Plan</span>
-                          <ArrowRight className="w-4 h-4" />
+                          Open Finali Plan
                         </span>
                       )}
                     </div>
@@ -128,8 +126,7 @@ export function RoadmapSuiteList({
                         </span>
                       ) : (
                         <span className="inline-flex items-center gap-1.5 text-ui font-medium text-[#191A1C]/60 group-hover:text-[#191A1C]">
-                          <span>Preview</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
+                          Preview
                         </span>
                       )}
                     </div>

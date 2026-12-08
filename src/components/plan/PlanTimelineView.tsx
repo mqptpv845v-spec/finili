@@ -299,7 +299,7 @@ export function PlanTimelineView({ formats, onSelectFormat, onDownloadIcs }: Pla
               <span className="font-semibold text-[#191A1C]">
                 {undated.length} {undated.length === 1 ? "placement has" : "placements have"} no deadline
               </span>
-              <span className="text-[#191A1C]/55"> — they cannot be scheduled until a date is set.</span>
+              <span className="text-[#191A1C]/55"> -- they cannot be scheduled until a date is set.</span>
             </span>
             <ChevronDown
               className={`w-4 h-4 shrink-0 text-[#191A1C]/50 transition-transform ${

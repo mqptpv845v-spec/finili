@@ -115,7 +115,7 @@ export function usePlanSharing({
           });
         }
       } catch {
-        // Offline or transient — try again next tick.
+        // Offline or transient -- try again next tick.
       }
     };
 

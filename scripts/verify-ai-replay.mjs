@@ -127,7 +127,7 @@ for (const relPath of requested) {
 
   report.push(entry);
   console.log(
-    `PASS: ${relPath} — local ${entry.localCount}, AI ${entry.aiCount}, final ${entry.finalCount}, ${elapsedMs}ms`
+    `PASS: ${relPath} -- local ${entry.localCount}, AI ${entry.aiCount}, final ${entry.finalCount}, ${elapsedMs}ms`
   );
 }
 

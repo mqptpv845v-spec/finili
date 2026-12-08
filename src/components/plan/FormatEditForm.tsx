@@ -138,7 +138,7 @@ export function FormatEditForm({
       specsUrl: cleanUrl,
       specsLabel,
       notes: draftNotes.trim() || undefined,
-      parseWarning: w <= 0 || h <= 0 ? "Dimensions not detected — enter size" : undefined,
+      parseWarning: w <= 0 || h <= 0 ? "Dimensions not detected -- enter size" : undefined,
     });
   };
 
@@ -415,7 +415,7 @@ export function FormatEditForm({
           <span className="font-bold text-[#191A1C]/75">Campaign period</span>
           <input
             type="text"
-            placeholder="e.g. v.39–40"
+            placeholder="e.g. v.39--40"
             value={draftCampaignPeriod}
             onChange={(e) => setDraftCampaignPeriod(e.target.value)}
             className="bg-white border border-black/15 px-2.5 py-1.5 text-[12px]"

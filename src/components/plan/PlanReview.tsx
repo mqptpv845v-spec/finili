@@ -75,7 +75,7 @@ export function PlanReview({
           <p className="text-[13px] text-[#191A1C]/65 max-w-2xl">
             {remaining === 0
               ? "Every size matches a known publisher spec or has been confirmed by you. Download the .idml templates or share the plan with your team."
-              : "We flagged these while reading your spreadsheet — usually a size that differs from the publisher’s standard. Confirm the standard, keep your custom size, or open the format to edit it."}
+              : "We flagged these while reading your spreadsheet -- usually a size that differs from the publisher’s standard. Confirm the standard, keep your custom size, or open the format to edit it."}
           </p>
         </div>
 

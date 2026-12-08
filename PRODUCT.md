@@ -15,7 +15,7 @@ web
 
 ## Product Purpose
 
-Finali is the operational layer between media planning and creative production: it turns fragmented campaign spreadsheets into verified specs, clean production briefs, validated deliverables and traceable approvals. Success for the current module, Finali Plan, means an agency can drop a plan and immediately get a shareable, spec-checked production overview — no account, no sales call. Official Plan launch is Q1 2027.
+Finali is the operational layer between media planning and creative production: it turns fragmented campaign spreadsheets into verified specs, clean production briefs, validated deliverables and traceable approvals. Success for the current module, Finali Plan, means an agency can drop a plan and immediately get a shareable, spec-checked production overview -- no account, no sales call. Official Plan launch is Q1 2027.
 
 ## Positioning
 
@@ -40,14 +40,14 @@ Three things a neighbouring tool could not truthfully copy by shipping a feature
 
 ## Brand Commitments
 
-- **Voice**: calm, precise, editorial — written by agency insiders who know the pain of a 47-row spreadsheet on a Friday afternoon. No AI hype, no growth-bro tone.
+- **Voice**: calm, precise, editorial -- written by agency insiders who know the pain of a 47-row spreadsheet on a Friday afternoon. No AI hype, no growth-bro tone.
 - **Visual identity**: 100% flat prepress aesthetic. The binding rules (palette, Instrument Sans, flat 1px borders, no shadows or hover transforms) live in [`docs/DESIGN_SYSTEM.md`](docs/DESIGN_SYSTEM.md) and are not restated here.
 - Roadmap claims are honest: describe only what ships.
 
 ## Evidence on Hand
 
-- `Mediaplan/` — golden test workbooks used by `scripts/verify-plan-pipeline.mjs`. Never alter without updating the tests.
-- `src/data/specHub/*.json` — verified publisher specifications (print, OOH, DOOH, display, social, audio/video).
+- `Mediaplan/` -- golden test workbooks used by `scripts/verify-plan-pipeline.mjs`. Never alter without updating the tests.
+- `src/data/specHub/*.json` -- verified publisher specifications (print, OOH, DOOH, display, social, audio/video).
 - `docs/STRATEGY.md`, `docs/DESIGN_SYSTEM.md`, `docs/PLAN-IMPORT-SPEED.md`, `docs/RATE-LIMITS.md`.
 - **Absent**: customer testimonials, case studies, press coverage, benchmarks or pricing figures. Do not fabricate any of them.
 

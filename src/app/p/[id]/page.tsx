@@ -19,7 +19,7 @@ export async function generateMetadata({
     };
   }
 
-  const title = `${plan.clientName} — ${plan.campaignName}`;
+  const title = `${plan.clientName} -- ${plan.campaignName}`;
   const description = `${plan.formats.length} media formats with dimensions, safe zones & blank InDesign templates · Finali Plan`;
 
   return {

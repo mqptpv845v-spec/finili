@@ -80,7 +80,7 @@ export async function PATCH(
 
     if (!result.ok) {
       if (result.status === 409) {
-        // Someone else saved first — hand back their version so the editor can
+        // Someone else saved first -- hand back their version so the editor can
         // show what they would be overwriting.
         return NextResponse.json(
           {

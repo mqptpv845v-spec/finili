@@ -1,8 +1,8 @@
-# Finali — Product Strategy & Roadmap
+# Finali -- Product Strategy & Roadmap
 
 ## 1. Vision & Endgame
 
-Finali builds the missing operational layer between **media planning** and **creative production** — turning fragmented campaign spreadsheets into verified specs, clean production briefs, validated print/digital deliverables, legally traceable client approvals, and automated multi-format output.
+Finali builds the missing operational layer between **media planning** and **creative production** -- turning fragmented campaign spreadsheets into verified specs, clean production briefs, validated print/digital deliverables, legally traceable client approvals, and automated multi-format output.
 
 - **Endgame**: Rapid **European expansion** toward a high-value **strategic B2B SaaS exit**.
 - **Market Scope**: Europe-first from day one. Stockholm is our initial testbed and engineering base, not our target ceiling. We expand rapidly into the Nordics, DACH, the UK, and wider Europe.
@@ -19,7 +19,7 @@ Finali is built and brought to market in a strict, sequential 5-module sequence:
 | # | Module | Status | Purpose & Commercial Role |
 |---|---|---|---|
 | **01** | **Finali Plan** | **Live (Open Beta)** · **Q1 2027 Launch** | Zero-login media plan translator: browser-local financial & PII sanitization, 4-agent AI spreadsheet parser, publisher Spec Hub, scale-accurate visual format cards, 1:10 `.idml` & `.svg` templates, timelines/calendars, and live shareable links (`/p/[id]`). **Role**: Showcase Finali, build agency trust and industry relationships, and spread organically via shared links. Long-term, Plan is included across all paid tiers. |
-| **02** | **Finali Check** | **Up next** | Calm, plain-language PDF preflight connected directly to the specs organized in Finali Plan — catching bleed, color profiles, ink limits, resolution, and trim sizes before files go to press. |
+| **02** | **Finali Check** | **Up next** | Calm, plain-language PDF preflight connected directly to the specs organized in Finali Plan -- catching bleed, color profiles, ink limits, resolution, and trim sizes before files go to press. |
 | **03** | **Finali Approve** | **Up next (launches close to Check)** | Timestamped client artwork review and legal sign-off shield (eIDAS RFC 3161 + European agency/print terms such as KOMM, ALG 20, BVDM Imprimatur). **User accounts/email login and flat team SaaS pricing start with Check + Approve.** |
 | **04** | **Finali Route** | **Later** | Package, rename, and route approved deliverables to publishers and printers with verified delivery metadata. |
 | **05** | **Finali Automate** | **Future (~2 years out)** | Deterministic master-layout-to-multi-format resizing engine once agency adoption and the European Spec Hub moat are firmly established. |

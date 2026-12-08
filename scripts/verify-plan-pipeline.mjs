@@ -445,7 +445,7 @@ check("Brand & design system invariants across src/", () => {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (/\.(ts|tsx|css)$/.test(entry.name)) files.push(full);
+      else if (/\.(ts|tsx|css|json)$/.test(entry.name)) files.push(full);
     }
   };
   walk(srcDir);
@@ -456,6 +456,10 @@ check("Brand & design system invariants across src/", () => {
     assert.ok(!/briefd/i.test(content), `Legacy "briefd" found in ${rel}`);
     assert.ok(!/#FFFE7D/i.test(content), `Legacy hex #FFFE7D found in ${rel}`);
     assert.ok(!/#95886D/i.test(content), `Legacy hex #95886D found in ${rel}`);
+    assert.ok(
+      !/[\u2013\u2014]/.test(content),
+      `En/em dash found in ${rel}; use "--" instead`
+    );
 
     if (file.endsWith(".ts") || file.endsWith(".tsx")) {
       assert.ok(!/\buppercase\b/.test(content), `Disallowed "uppercase" class in ${rel}`);

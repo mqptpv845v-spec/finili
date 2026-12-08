@@ -6,24 +6,24 @@ start.
 
 ## Layers
 
-1. **Edge (per-IP rate limiting)** — `src/lib/api/rateLimit.ts`
+1. **Edge (per-IP rate limiting)** -- `src/lib/api/rateLimit.ts`
    - `POST /api/plan/analyze`: 20 requests / 10 min and 100 / 24 h per IP.
    - `POST /api/plans`: 30 / 10 min per IP.
    - `PATCH /api/plans/[id]`: 120 / 10 min per IP.
    - Rejects with HTTP 429 and `{ available: false, reason: "rate_limited" }`.
 
-2. **App (concurrency slots)** — `src/lib/api/rateLimit.ts`
+2. **App (concurrency slots)** -- `src/lib/api/rateLimit.ts`
    - `analyze` allows at most 2 concurrent analyses per IP and 8 per serverless
      instance. Rejects with HTTP 429 and `reason: "busy"`.
 
-3. **Global budget (request caps)** — `src/lib/api/usageBudget.ts`
+3. **Global budget (request caps)** -- `src/lib/api/usageBudget.ts`
    - Shared counters across all serverless instances (Upstash Redis or Vercel
      KV).
    - Caps the number of analyses globally and per IP regardless of source.
    - Rejects with HTTP 200 and `{ available: false, reason: "budget_reached" }`
      so the client keeps its local parse and never shows an error.
 
-4. **Spend cap (token budget)** — `src/lib/api/usageBudget.ts`
+4. **Spend cap (token budget)** -- `src/lib/api/usageBudget.ts`
    - Sums `promptTokenCount + candidatesTokenCount` from each Gemini response and
      refuses new analyses once the daily token budget is exhausted.
 
@@ -68,8 +68,8 @@ reports `rateLimit.shared: true` when a store is wired up.
 `GET /api/health` reports the live integration and budget state without any
 secrets:
 
-- `rateLimit.shared` — `true` when a shared Redis store is configured.
-- `usage` — `{ analysesToday, tokensToday, limits }` when a store is reachable,
+- `rateLimit.shared` -- `true` when a shared Redis store is configured.
+- `usage` -- `{ analysesToday, tokensToday, limits }` when a store is reachable,
   otherwise `null`.
 
 ## Ordering guarantee

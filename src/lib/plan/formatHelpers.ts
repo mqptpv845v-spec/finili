@@ -80,7 +80,7 @@ export function formatAttentionReason(format: MediaFormatItem): string {
   if (format.anomaly && !format.anomaly.resolved) return format.anomaly.message;
   if (format.parseWarning) return format.parseWarning;
   if (!(format.width > 0) || !(format.height > 0)) {
-    return "Size is missing — add width and height before sending this to production.";
+    return "Size is missing -- add width and height before sending this to production.";
   }
   return "";
 }
@@ -184,7 +184,7 @@ export function planFileSlug(clientName: string, campaignName: string): string {
 /** Document title used for the browser print-to-PDF file name. */
 export function planDocumentTitle(clientName: string, campaignName: string): string {
   const parts = [clientName, campaignName].map((s) => s.trim()).filter(Boolean);
-  return `${parts.join(" — ") || "Finali Plan"} — Plan Summary`;
+  return `${parts.join(" -- ") || "Finali Plan"} -- Plan Summary`;
 }
 
 /** Four decimals, the precision InDesign itself stores page geometry in. */
@@ -266,7 +266,7 @@ export function idmlTemplateSpec(format: MediaFormatItem): IdmlTemplateSpec | nu
   };
 }
 
-/** "210 × 297 + 3 mm bleed" — one line for cards and tables. */
+/** "210 × 297 + 3 mm bleed" -- one line for cards and tables. */
 export function idmlTemplateSummary(format: MediaFormatItem): string | null {
   const spec = idmlTemplateSpec(format);
   if (!spec) return null;
@@ -284,12 +284,12 @@ export function idmlTemplateClipboardText(
   if (!spec) return null;
   const name = [meta?.clientName, format.publisher, format.formatName].filter(Boolean).join(" · ");
   const lines = [
-    `${name} — InDesign template`,
+    `${name} -- InDesign template`,
     `Page (trim): ${spec.widthMm} × ${spec.heightMm} mm (${spec.widthPt} × ${spec.heightPt} pt)`,
   ];
   if (spec.scaleDenominator > 1) {
     lines.push(
-      `Scale: 1:${spec.scaleDenominator} (InDesign document ${spec.docWidthMm} × ${spec.docHeightMm} mm · keep images ≥ 1000–1500 ppi at 1:${spec.scaleDenominator})`
+      `Scale: 1:${spec.scaleDenominator} (InDesign document ${spec.docWidthMm} × ${spec.docHeightMm} mm · keep images ≥ 1000--1500 ppi at 1:${spec.scaleDenominator})`
     );
   }
   lines.push(

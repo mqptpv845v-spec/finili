@@ -1,7 +1,7 @@
 # Finali Plan import pipeline
 
 Status: all planned optimizations are implemented. This document records the
-current design and the few remaining optional items — it is not a changelog.
+current design and the few remaining optional items -- it is not a changelog.
 
 ## Architecture
 
@@ -61,8 +61,8 @@ After the optimizations, layout runs ~2 s on a cold start with
 
 ## How to verify
 
-- `npm run test:plan` — deterministic pipeline, golden workbooks, privacy and brand invariants.
-- `npm run test:ai-replay` — opt-in, calls paid models; checks that AI output never
+- `npm run test:plan` -- deterministic pipeline, golden workbooks, privacy and brand invariants.
+- `npm run test:ai-replay` -- opt-in, calls paid models; checks that AI output never
   reduces completeness vs. the local baseline.
 - Record `agentTimingsMs` before/after any pipeline change and diff the golden
   formats field by field.

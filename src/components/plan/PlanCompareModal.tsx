@@ -72,7 +72,7 @@ function describeFieldDiffs(mine: MediaFormatItem, theirs: MediaFormatItem): str
     parts.push(`deadline ${mine.deadline || "TBD"} → ${theirs.deadline || "TBD"}`);
   }
   if ((mine.bookingNumber || "") !== (theirs.bookingNumber || "")) {
-    parts.push(`booking ${mine.bookingNumber || "—"} → ${theirs.bookingNumber || "—"}`);
+    parts.push(`booking ${mine.bookingNumber || "--"} → ${theirs.bookingNumber || "--"}`);
   }
   if ((mine.deliveryCode || "") !== (theirs.deliveryCode || "")) {
     parts.push(`delivery code updated`);
@@ -276,11 +276,11 @@ export function PlanCompareModal({
                 </div>
                 <ul>
                   <Row>
-                    {remoteLabel}: <strong>{remotePlan.clientName}</strong> —{" "}
+                    {remoteLabel}: <strong>{remotePlan.clientName}</strong> --{" "}
                     {remotePlan.campaignName}
                   </Row>
                   <Row>
-                    {localLabel}: <strong>{localPlan.clientName}</strong> —{" "}
+                    {localLabel}: <strong>{localPlan.clientName}</strong> --{" "}
                     {localPlan.campaignName}
                   </Row>
                 </ul>

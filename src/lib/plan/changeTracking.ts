@@ -17,7 +17,7 @@ const SOURCE_LABEL: Record<PlanEditSource, string> = {
   unknown: "browser",
 };
 
-/** "desktop" | "phone" | "tablet" | "browser" — used in "saved from your phone". */
+/** "desktop" | "phone" | "tablet" | "browser" -- used in "saved from your phone". */
 export function editSourceLabel(source?: PlanEditSource | null): string {
   return source && source in SOURCE_LABEL ? SOURCE_LABEL[source] : SOURCE_LABEL.unknown;
 }

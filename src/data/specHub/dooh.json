@@ -46,7 +46,7 @@
       "atracta dooh"
     ],
     "country": "SE",
-    "formatName": "Arlanda E4 twin screens – mainscreen",
+    "formatName": "Arlanda E4 twin screens -- mainscreen",
     "formatAliases": [
       "arlanda",
       "1800x576",
@@ -454,7 +454,7 @@
     "specsUrl": "https://www.bauermediaoutdoor.se/specifikationer/station-domination",
     "verifiedAt": "2026-11",
     "source": "agent-discovered",
-    "notes": "MULTI-YTA: Multi-surface takeover of a station/hållplats (template defines exact station-specific surfaces). Min 75 dpi at 1:1. Dimensions not published on page – template-based."
+    "notes": "MULTI-YTA: Multi-surface takeover of a station/hållplats (template defines exact station-specific surfaces). Min 75 dpi at 1:1. Dimensions not published on page -- template-based."
   },
   {
     "id": "bauer-transit-inside-domination",
@@ -727,7 +727,7 @@
       "jcdecaux.se"
     ],
     "country": "SE",
-    "formatName": "Metro Supersize – Stockholm City / Odenplan (40:9)",
+    "formatName": "Metro Supersize -- Stockholm City / Odenplan (40:9)",
     "formatAliases": [
       "metro supersize",
       "2880x648",
@@ -764,7 +764,7 @@
       "jcdecaux.se"
     ],
     "country": "SE",
-    "formatName": "Metro Supersize – T-Centralen curved (40:9)",
+    "formatName": "Metro Supersize -- T-Centralen curved (40:9)",
     "formatAliases": [
       "t-centralen",
       "metro supersize t-centralen"
@@ -800,7 +800,7 @@
       "jcdecaux.se"
     ],
     "country": "SE",
-    "formatName": "Metro Supersize – Östermalmstorg curved (124:27)",
+    "formatName": "Metro Supersize -- Östermalmstorg curved (124:27)",
     "formatAliases": [
       "metro supersize östermalmstorg",
       "3968x864"
@@ -895,7 +895,7 @@
     "specsUrl": "https://en.jcdecaux.se/wp-content/uploads/sites/2/2026/09/Station-Domination-Artwork-Specification-ENG-JCDecaux.pdf",
     "verifiedAt": "2026-11",
     "source": "agent-discovered",
-    "notes": "MULTI-YTA: Whole-station domination in tunnelbana (e.g. T-Centralen, Slussen, Odenplan, Tekniska högskolan – station-specific templates; surface count/dims in template not on page). Sketches 4 wks prior, final 15 working days prior; SL approval required."
+    "notes": "MULTI-YTA: Whole-station domination in tunnelbana (e.g. T-Centralen, Slussen, Odenplan, Tekniska högskolan -- station-specific templates; surface count/dims in template not on page). Sketches 4 wks prior, final 15 working days prior; SL approval required."
   },
   {
     "id": "jcdecaux-supersize-analogue-12200x2940",
@@ -1048,7 +1048,7 @@
       "ocean outdoor se"
     ],
     "country": "SE",
-    "formatName": "Botkyrka (N) – Impact",
+    "formatName": "Botkyrka (N) -- Impact",
     "formatAliases": [
       "botkyrka",
       "898x576",
@@ -1061,7 +1061,7 @@
     "unit": "px",
     "bleedMm": 0,
     "safeMarginMm": 0,
-    "safeZone": "Exact pixel size – no bleed/safe area",
+    "safeZone": "Exact pixel size -- no bleed/safe area",
     "fileType": "jpg/jpeg, mp4, html (H.264)",
     "colorProfile": "RGB",
     "minDpi": 0,
@@ -1101,7 +1101,7 @@
     "unit": "px",
     "bleedMm": 0,
     "safeMarginMm": 0,
-    "safeZone": "No trim, bleed or safe-area required – exact pixel size",
+    "safeZone": "No trim, bleed or safe-area required -- exact pixel size",
     "fileType": "jpg/jpeg, mp4, html (H.264)",
     "colorProfile": "sRGB",
     "minDpi": 0,
@@ -1141,7 +1141,7 @@
     "unit": "px",
     "bleedMm": 0,
     "safeMarginMm": 0,
-    "safeZone": "No trim, bleed or safe-area required – deliver exact pixel size",
+    "safeZone": "No trim, bleed or safe-area required -- deliver exact pixel size",
     "fileType": "jpg/jpeg, mp4, html (H.264)",
     "colorProfile": "sRGB",
     "minDpi": 0,
@@ -1167,7 +1167,7 @@
       "ocean outdoor se"
     ],
     "country": "SE",
-    "formatName": "Essingeleden / Lindhagen – Impact",
+    "formatName": "Essingeleden / Lindhagen -- Impact",
     "formatAliases": [
       "essingeleden",
       "lindhagen",
@@ -1181,7 +1181,7 @@
     "unit": "px",
     "bleedMm": 0,
     "safeMarginMm": 0,
-    "safeZone": "Exact pixel size – no bleed/safe area",
+    "safeZone": "Exact pixel size -- no bleed/safe area",
     "fileType": "png or html (H.264)",
     "colorProfile": "RGB",
     "minDpi": 0,
@@ -1207,7 +1207,7 @@
       "ocean outdoor se"
     ],
     "country": "SE",
-    "formatName": "Globen N + S – Impact (Ericsson Globe)",
+    "formatName": "Globen N + S -- Impact (Ericsson Globe)",
     "formatAliases": [
       "globen",
       "1296x720",
@@ -1220,7 +1220,7 @@
     "unit": "px",
     "bleedMm": 0,
     "safeMarginMm": 0,
-    "safeZone": "Exact pixel size – no bleed/safe area",
+    "safeZone": "Exact pixel size -- no bleed/safe area",
     "fileType": "mp4, png, html (H.264)",
     "colorProfile": "RGB",
     "minDpi": 0,
@@ -1354,7 +1354,7 @@
       "ocean outdoor se"
     ],
     "country": "SE",
-    "formatName": "Solna Ankdammskrysset (Ö+V) – Impact",
+    "formatName": "Solna Ankdammskrysset (Ö+V) -- Impact",
     "formatAliases": [
       "ankdammskrysset",
       "768x432",
@@ -1367,7 +1367,7 @@
     "unit": "px",
     "bleedMm": 0,
     "safeMarginMm": 0,
-    "safeZone": "Exact pixel size – no bleed/safe area",
+    "safeZone": "Exact pixel size -- no bleed/safe area",
     "fileType": "mp4, png, html (H.264)",
     "colorProfile": "RGB",
     "minDpi": 0,
@@ -1429,7 +1429,7 @@
       "ocean outdoor sverige"
     ],
     "country": "SE",
-    "formatName": "Stockholm Centralstation – Fusion station network (97 screens)",
+    "formatName": "Stockholm Centralstation -- Fusion station network (97 screens)",
     "formatAliases": [
       "stockholm centralstation",
       "97 skärmar"
@@ -1466,7 +1466,7 @@
       "ocean outdoor sverige"
     ],
     "country": "SE",
-    "formatName": "Stockholm Centralstation – Impact (4 screens 16:9)",
+    "formatName": "Stockholm Centralstation -- Impact (4 screens 16:9)",
     "formatAliases": [
       "centralstation impact",
       "4x1920x1080"
@@ -1552,7 +1552,7 @@
     "unit": "px",
     "bleedMm": 0,
     "safeMarginMm": 0,
-    "safeZone": "Exact pixel size per screen – no bleed/safe area",
+    "safeZone": "Exact pixel size per screen -- no bleed/safe area",
     "fileType": "mp4, jpg, jpeg, png, html (H.264)",
     "colorProfile": "RGB",
     "minDpi": 0,

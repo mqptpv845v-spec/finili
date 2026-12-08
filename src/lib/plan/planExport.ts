@@ -120,7 +120,7 @@ export function buildPlanBriefText(plan: MediaPlanDocument): string {
   if (readyCount > 0) summaryParts.push(`${readyCount}/${plan.formats.length} ready`);
 
   const lines: string[] = [
-    `${plan.clientName} — ${plan.campaignName}`,
+    `${plan.clientName} -- ${plan.campaignName}`,
     summaryParts.join(" · "),
   ];
 
@@ -161,7 +161,7 @@ export function buildPlanBriefText(plan: MediaPlanDocument): string {
       if (format.specsUrl) metaParts.push(`Specs: ${format.specsUrl}`);
 
       lines.push(
-        `- ${format.formatName} (${format.publisher}) — ${sizeBits.join(" ")} | ${metaParts.join(" · ")}`
+        `- ${format.formatName} (${format.publisher}) -- ${sizeBits.join(" ")} | ${metaParts.join(" · ")}`
       );
     }
   }

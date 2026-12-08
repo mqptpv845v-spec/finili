@@ -185,11 +185,11 @@ export function runQAGuard(params: {
       : raw.matchedSpec?.specsLabel || "";
 
     const safeZone = isAudio
-      ? raw.safeZone || raw.matchedSpec?.safeZone || "Audio spot — no visual dimensions"
+      ? raw.safeZone || raw.matchedSpec?.safeZone || "Audio spot -- no visual dimensions"
       : raw.safeZone?.trim() ||
         raw.matchedSpec?.safeZone ||
         (isVideo
-          ? "Video deliverable — 16:9 safe area"
+          ? "Video deliverable -- 16:9 safe area"
           : unit === "mm"
           ? bleedMm > 0
             ? `+${bleedMm} mm bleed / ${safeMarginMm} mm text margin`
@@ -213,7 +213,7 @@ export function runQAGuard(params: {
 
     const parseWarning =
       !isAudio && !isPackage && (finalWidth <= 0 || finalHeight <= 0)
-        ? "Dimensions not detected — click to enter"
+        ? "Dimensions not detected -- click to enter"
         : undefined;
 
     const maxFileSizeMb =
@@ -225,7 +225,7 @@ export function runQAGuard(params: {
 
     const cleanField = (v?: string): string | undefined => {
       const t = v?.trim();
-      if (!t || /^(?:n\/?a|null|none|-+|–|—)$/i.test(t)) return undefined;
+      if (!t || /^(?:n\/?a|null|none|-+|\u2013|\u2014)$/i.test(t)) return undefined;
       return t;
     };
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, CheckCircle2, XCircle } from "lucide-react";
+import { ArrowLeft, CheckCircle2, XCircle } from "lucide-react";
 import { CropFrame, CropSeam } from "@/components/CropFrame";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { SiteFooter } from "@/components/marketing/SiteFooter";
@@ -72,8 +72,7 @@ export default function FinaliCheckProductPage() {
             href="/plan"
             className="btn-morph bg-[#191A1C] text-white px-8 py-3.5 text-body font-semibold hover:bg-black inline-flex items-center gap-2 cursor-pointer"
           >
-            <span>Open Finali Plan</span>
-            <ArrowRight className="w-4 h-4" />
+            Open Finali Plan
           </Link>
           <a
             href="mailto:hello@finali.ai?subject=Finali%20Check%20Updates"

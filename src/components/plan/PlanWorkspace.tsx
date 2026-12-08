@@ -834,7 +834,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 <span className="w-1.5 h-1.5 rounded-full bg-[#191A1C] animate-pulse" />
                 <p className="text-[12px] text-[#191A1C]/75">
                   <span className="font-semibold text-[#191A1C]">{refiningFormats}</span> from your
-                  file. Checking sizes against publisher specs — you can start reading now.
+                  file. Checking sizes against publisher specs -- you can start reading now.
                 </p>
               </div>
             )}
@@ -844,7 +844,7 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
               <div className="flex flex-wrap items-center justify-between gap-3 bg-[#84CCEF]/20 border border-[#173537]/25 px-4 py-2.5 text-[12px]">
                 <span className="text-[#173537]">
                   <strong className="font-semibold">Publisher spec check finished.</strong> You
-                  edited the draft while it ran — replace with checked specs or keep your edits?
+                  edited the draft while it ran -- replace with checked specs or keep your edits?
                 </span>
                 <div className="flex items-center gap-2">
                   <button
@@ -1065,8 +1065,8 @@ export function PlanWorkspace({ initialPlan, sharedPlanId, initialEdits }: PlanW
                 href="/plan"
                 className="font-semibold text-[#191A1C] hover:underline underline-offset-4"
               >
-                Made with Finali Plan — turn messy Excel media plans into a clear production plan
-                &amp; shareable link →
+                Made with Finali Plan -- turn messy Excel media plans into a clear production plan
+                &amp; shareable link
               </Link>
             ) : (
               <span>

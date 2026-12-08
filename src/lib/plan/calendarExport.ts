@@ -42,7 +42,7 @@ export function buildPlanIcsText(
     "VERSION:2.0",
     "PRODID:-//Finali//Finali Plan//EN",
     "CALSCALE:GREGORIAN",
-    `X-WR-CALNAME:${escapeIcsText(`${plan.clientName} — ${plan.campaignName}`)}`,
+    `X-WR-CALNAME:${escapeIcsText(`${plan.clientName} -- ${plan.campaignName}`)}`,
   ];
 
   scheduled.forEach((fmt, idx) => {
@@ -50,7 +50,7 @@ export function buildPlanIcsText(
     const dtStart = iso.replace(/-/g, "");
     const dtEnd = addOneDayIcs(iso);
     const weekNote = fmt.deadlinePrecision === "week" ? ` (${fmt.deadline})` : "";
-    const summary = `[Finali] ${fmt.publisher} — ${fmt.formatName} (${fmt.dimensions})${weekNote}`;
+    const summary = `[Finali] ${fmt.publisher} -- ${fmt.formatName} (${fmt.dimensions})${weekNote}`;
     const descParts = [
       `Campaign: ${plan.clientName} · ${plan.campaignName}`,
       `Safe zone: ${fmt.safeZone}`,

@@ -117,7 +117,7 @@ export default function FinaliPlanProductPage() {
         <div className="flex flex-col gap-3 max-w-3xl">
           <h2 className="h2 text-white">Try it on your next media plan.</h2>
           <p className="text-body text-[#84CCEF]/90">
-            Drop an .xlsx, .numbers, or .csv file — or paste rows directly from Google Sheets.
+            Drop an .xlsx, .numbers, or .csv file -- or paste rows directly from Google Sheets.
             Commercial rates are removed in your browser, and no account is required.
           </p>
         </div>
@@ -138,7 +138,7 @@ export default function FinaliPlanProductPage() {
           activeSlug="plan"
           id="suite"
           heading="Where Finali Plan fits in."
-          intro="Finali Plan is in open beta — the first step from media plan to creative production."
+          intro="Finali Plan is in open beta -- the first step from media plan to creative production."
           surface="light"
         />
       </CropFrame>

@@ -1,6 +1,5 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 
 interface PlanShowcaseSectionProps {
   heading?: React.ReactNode;
@@ -344,8 +343,7 @@ export function PlanShowcaseSection({
             href="/plan?demo=1"
             className="inline-flex items-center gap-1.5 text-body font-semibold text-[#191A1C] hover:underline underline-offset-4 cursor-pointer"
           >
-            <span>Explore sample campaign</span>
-            <ArrowRight className="w-4 h-4" />
+            Explore sample campaign
           </Link>
         </div>
       )}

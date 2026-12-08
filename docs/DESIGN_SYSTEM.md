@@ -1,6 +1,6 @@
 # Finali Design System
 
-Finali's visual identity draws directly from **prepress and print production** — sharp hairline crop marks, duplex halftone imagery, flat Tone-on-Tone color blocks, and strict typographic discipline.
+Finali's visual identity draws directly from **prepress and print production** -- sharp hairline crop marks, duplex halftone imagery, flat Tone-on-Tone color blocks, and strict typographic discipline.
 
 > **Canonical source.** This file is the single source of truth for Finali's design system. `AGENTS.md`, `CLAUDE.md` and `.gemini/rules/*.md` summarize it, and CI (`verify-plan-pipeline.mjs`) enforces the hard negatives. If any summary disagrees with this file, this file wins.
 
@@ -39,6 +39,7 @@ Media-channel category stripes, dots, scale borders, calendar bars, and status b
 
 - **Font Family**: **100% `Instrument Sans`** everywhere. Never apply `font-mono` utility classes in React components (`globals.css` also overrides `--font-mono` to `Instrument Sans`).
 - **Casing**: **Never use `uppercase`** or ALL CAPS formatting. Always use Sentence case or Title case.
+- **Dashes**: Never use the en dash or em dash. Use `--` (two plain hyphens, typed as on a typewriter) as the only separating or breaking dash: in UI copy, comments, docs, and generated filenames and briefs. Ranges follow the same rule (`1:10 -- 1:20`, `v.8--9`). It is a deliberate nod to typewriter and prepress typesetting, and it keeps typographic filler out of the product.
 
 ### Context A: Marketing & Editorial Pages (`/`, `/products/plan`, `/products/check`)
 Use the Golden Ratio (`φ = 1.618`) fluid CSS variables and utility classes in `src/app/globals.css`:
@@ -68,6 +69,7 @@ Never use fractional pixel sizes (`11.5px`, `10.5px`, `9.5px`, `12.5px`) or size
 5. No hover/group-hover `scale-*` or `translate-*` transforms in `src/`.
 6. No `font-mono` CSS class in `src/`.
 7. No fractional or uncurated pixel sizes (`8px`, `9px`, `9.5px`, `10.5px`, `11.5px`, `12.5px`, `15px`, `17px`, `22px`, `26px`, `28px`, `36px`).
+8. No en dash or em dash characters anywhere in `src/` (`.ts`, `.tsx`, `.css`, `.json`); use `--` instead. Parser character classes that must accept a dash from an incoming spreadsheet use the `\u2013` / `\u2014` escapes rather than the literal characters.
 
 ---
 
@@ -75,7 +77,7 @@ Never use fractional pixel sizes (`11.5px`, `10.5px`, `9.5px`, `12.5px`) or size
 
 Every visual element must earn its place by helping the user read, decide, or act. If it only decorates, remove it.
 
-- **No eyebrow badges or pills above headlines**: Do not place small tinted tags (`Open beta`, `01`, `New`, etc.) above `h1`–`h3` headings. Let the heading carry the hierarchy.
+- **No eyebrow badges or pills above headlines**: Do not place small tinted tags (`Open beta`, `01`, `New`, etc.) above `h1`--`h3` headings. Let the heading carry the hierarchy.
 - **No decorative arrows (`→`, `↗`, `ArrowRight`, `ArrowUpRight`) on clickable cards or standard links**: If a card is clickable, its border/hover state and clear title are enough. Never repeat `"Specs →"` or `"View →"` on every item in a grid or table.
 - **No badge stacking on cards or rows**: Keep format cards calm. Surface only what changes a production decision (e.g., an unresolved size/spec flag or active status). Do not duplicate information already conveyed by the section header or left border.
 - **No double color-coding**: If a table row already carries a channel-colored left border, do not add a second colored dot for the same channel.

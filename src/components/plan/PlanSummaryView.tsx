@@ -145,8 +145,8 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
       channels: sections.length,
       ready: plan.formats.length - attention,
       attention,
-      firstDeadline: dated[0] ? formatDeadlineLabel(dated[0]) : "—",
-      lastDeadline: dated[dated.length - 1] ? formatDeadlineLabel(dated[dated.length - 1]) : "—",
+      firstDeadline: dated[0] ? formatDeadlineLabel(dated[0]) : "--",
+      lastDeadline: dated[dated.length - 1] ? formatDeadlineLabel(dated[dated.length - 1]) : "--",
       notes: plan.deliveryNotes?.length ?? 0,
     };
   }, [plan.formats, plan.deliveryNotes, grouped.length, sections.length]);
@@ -154,7 +154,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
   const handlePrint = () => {
     if (typeof window === "undefined") return;
     const previousTitle = document.title;
-    document.title = `${plan.clientName} — ${plan.campaignName} — Plan Summary`;
+    document.title = `${plan.clientName} -- ${plan.campaignName} -- Plan Summary`;
     let restored = false;
     const restore = () => {
       if (restored) return;
@@ -170,7 +170,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
 
   const handleCopySummary = async () => {
     const lines: string[] = [
-      `${plan.clientName} — ${plan.campaignName}`,
+      `${plan.clientName} -- ${plan.campaignName}`,
       `${stats.total} formats across ${stats.channels} channels · ${stats.publishers} publishers`,
       "",
     ];
@@ -202,7 +202,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard unavailable — nothing else to do.
+      // Clipboard unavailable -- nothing else to do.
     }
   };
 
@@ -398,7 +398,7 @@ export function PlanSummaryView({ plan, onOpenFormat, isSharedView = false }: Pl
                             <ProductionCell format={f} />
                           </td>
                           <td className="px-2 py-3 leading-tight">
-                            <span className="text-[12px] text-[#191A1C] block">{f.fileType || "—"}</span>
+                            <span className="text-[12px] text-[#191A1C] block">{f.fileType || "--"}</span>
                             <span className="text-[11px] text-[#191A1C]/60 block">
                               {f.colorProfile || "Colour profile TBD"}
                             </span>

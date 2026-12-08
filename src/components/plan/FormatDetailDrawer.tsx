@@ -375,7 +375,7 @@ export function FormatDetailDrawer({
                   <Volume2 className="w-6 h-6" />
                 </div>
                 <p className="text-[13px] font-medium text-[#191A1C]/75">
-                  Audio deliverable — no visual artboard dimensions required.
+                  Audio deliverable -- no visual artboard dimensions required.
                 </p>
               </div>
             ) : !hasDims ? (

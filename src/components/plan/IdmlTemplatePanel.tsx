@@ -51,7 +51,7 @@ export function IdmlTemplatePanel({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Clipboard unavailable (permissions / http) — silently ignore.
+      // Clipboard unavailable (permissions / http) -- silently ignore.
     }
   };
 
@@ -108,7 +108,7 @@ export function IdmlTemplatePanel({
             <Row
               label="Full print size"
               value={`${spec.widthMm} × ${spec.heightMm} mm`}
-              muted="keep images ≥ 1000–1500 ppi at 1:10"
+              muted="keep images ≥ 1000--1500 ppi at 1:10"
             />
           </>
         ) : (

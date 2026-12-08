@@ -218,7 +218,7 @@ async function runWithConcurrency<T, R>(
 
 const cleanRefField = (val?: string): string | undefined => {
   const t = val?.trim();
-  if (!t || /^(?:n\/?a|null|none|-+|–|—)$/i.test(t)) return undefined;
+  if (!t || /^(?:n\/?a|null|none|-+|\u2013|\u2014)$/i.test(t)) return undefined;
   return t;
 };
 

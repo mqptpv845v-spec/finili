@@ -121,7 +121,7 @@ export function SanitizedPreviewModal({
                             key={cIdx}
                             className="px-2.5 py-1.5 whitespace-nowrap max-w-[200px] truncate text-[#191A1C]/85"
                           >
-                            {cell || "—"}
+                            {cell || "--"}
                           </td>
                         ))}
                       </tr>

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { AlertCircle, ArrowLeft, ArrowRight } from "lucide-react";
+import { AlertCircle, ArrowLeft } from "lucide-react";
 import { CropFrame } from "@/components/CropFrame";
 import { ZipEntryInput, buildZip } from "@/lib/plan/zipBuilder";
 
@@ -236,9 +236,8 @@ export function DropzoneView({
               >
                 <span>
                   Resume draft: <strong className="font-bold">{savedDraftMeta.clientName}</strong>{" "}
-                  — {savedDraftMeta.campaignName} ({savedDraftMeta.count})
+                  -- {savedDraftMeta.campaignName} ({savedDraftMeta.count})
                 </span>
-                <ArrowRight className="w-3.5 h-3.5" />
               </button>
             )}
           </div>

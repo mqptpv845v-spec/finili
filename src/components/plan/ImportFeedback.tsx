@@ -59,7 +59,7 @@ export function ImportFeedback({ plan, onDismiss, onInspectSanitized }: ImportFe
             <strong className="font-semibold text-[#191A1C]">
               Parsed locally in your browser
             </strong>{" "}
-            — no data was sent to AI.
+            -- no data was sent to AI.
           </p>
         )}
         {notices.map((notice) => (
@@ -72,7 +72,7 @@ export function ImportFeedback({ plan, onDismiss, onInspectSanitized }: ImportFe
               onClick={onInspectSanitized}
               className="text-[12px] font-semibold text-[#173537] hover:underline underline-offset-2 cursor-pointer"
             >
-              Inspect sanitized data →
+              Inspect sanitized data
             </button>
           </p>
         )}

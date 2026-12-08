@@ -49,12 +49,12 @@ export function PlanConflictBanner({
         <AlertTriangle className="w-4 h-4 text-[#C2410C] shrink-0 mt-0.5" />
         <div className="min-w-0 flex flex-col gap-1">
           <p className="text-[13px] font-bold text-[#191A1C] leading-snug">
-            This plan was updated by someone else — your changes are not saved yet.
+            This plan was updated by someone else -- your changes are not saved yet.
           </p>
           <p className="text-[12px] text-[#191A1C]/75 leading-snug">
             {remoteEdit ? (
               <>
-                {describeLastEdit(remoteEdit)} — version v{remotePlan.version}.{" "}
+                {describeLastEdit(remoteEdit)} -- version v{remotePlan.version}.{" "}
               </>
             ) : (
               <>The plan is now at version v{remotePlan.version}. </>
@@ -62,10 +62,10 @@ export function PlanConflictBanner({
             {countDiffers ? (
               <>
                 They have {remoteFormatCount} formats, you have {localFormatCount}
-                {remoteFormatCount > localFormatCount ? " — keeping yours removes theirs" : ""}.
+                {remoteFormatCount > localFormatCount ? " -- keeping yours removes theirs" : ""}.
               </>
             ) : (
-              <>Same {remoteFormatCount} formats — the details may still differ.</>
+              <>Same {remoteFormatCount} formats -- the details may still differ.</>
             )}
             {remoteEdit?.source && remoteEdit.source !== "unknown" && (
               <> Saved from a {editSourceLabel(remoteEdit.source)}.</>
@@ -106,7 +106,7 @@ export function PlanConflictBanner({
           className="px-3 py-1.5 bg-[#191A1C] text-white text-[12px] font-semibold cursor-pointer disabled:opacity-50"
           title={
             remoteFormatCount > localFormatCount
-              ? `Replace their version with yours — the ${remoteFormatCount - localFormatCount} extra format${remoteFormatCount - localFormatCount === 1 ? "" : "s"} they added will be removed.`
+              ? `Replace their version with yours -- the ${remoteFormatCount - localFormatCount} extra format${remoteFormatCount - localFormatCount === 1 ? "" : "s"} they added will be removed.`
               : "Save anyway and replace their version with yours"
           }
         >

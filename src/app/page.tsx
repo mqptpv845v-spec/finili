@@ -199,7 +199,7 @@ export default function Home() {
               Open to agencies everywhere.
             </h2>
             <p className="text-lead text-[#84CCEF]/90 max-w-3xl">
-              Finali Plan is in open beta. Drop in an Excel file or paste rows from Google Sheets —
+              Finali Plan is in open beta. Drop in an Excel file or paste rows from Google Sheets --
               no account required. Have a media plan that never fits the usual template? Say hello.
             </p>
             <div className="mt-2 flex flex-wrap items-center justify-center gap-4">

@@ -120,11 +120,11 @@ export function buildIdmlBytes(
   ].filter(Boolean);
 
   const specLines = [
-    `${meta?.clientName ? `${meta.clientName} — ` : ""}${format.publisher} · ${format.formatName}`,
+    `${meta?.clientName ? `${meta.clientName} -- ` : ""}${format.publisher} · ${format.formatName}`,
     `Size: ${format.dimensions}  |  Bleed: ${bleedMm} mm  |  Safe margin: ${marginMm} mm`,
     ...(scaleDenominator > 1
       ? [
-          `SCALE 1:${scaleDenominator} — Full print size: ${widthMm} × ${heightMm} mm | Document: ${docWidthMm} × ${docHeightMm} mm (+${docBleedMm} mm bleed at 1:${scaleDenominator}) | Min 1000–1500 ppi effective`,
+          `SCALE 1:${scaleDenominator} -- Full print size: ${widthMm} × ${heightMm} mm | Document: ${docWidthMm} × ${docHeightMm} mm (+${docBleedMm} mm bleed at 1:${scaleDenominator}) | Min 1000--1500 ppi effective`,
         ]
       : [
           `Document: ${widthMm} × ${heightMm} mm page${bleedMm > 0 ? `, ${Math.round((widthMm + bleedMm * 2) * 10) / 10} × ${Math.round((heightMm + bleedMm * 2) * 10) / 10} mm incl. bleed` : ", no bleed"}`,
@@ -358,7 +358,7 @@ export function downloadAllIdmlZip(plan: MediaPlanDocument): number {
   });
 
   const readmeLines = [
-    `${plan.clientName} — ${plan.campaignName}`,
+    `${plan.clientName} -- ${plan.campaignName}`,
     `Generated with Finali Plan (finali.ai/plan)`,
     `Unique InDesign templates: ${uniqueGroups.length} (covering ${eligible.length} print/OOH placements)`,
     "",
@@ -463,7 +463,7 @@ export function downloadAllDigitalSvgZip(plan: MediaPlanDocument): number {
   });
 
   const readmeLines = [
-    `${plan.clientName} — ${plan.campaignName}`,
+    `${plan.clientName} -- ${plan.campaignName}`,
     `Generated with Finali Plan (finali.ai/plan)`,
     `Unique digital SVG artboards: ${uniqueGroups.length} (covering ${eligible.length} digital placements)`,
     "",

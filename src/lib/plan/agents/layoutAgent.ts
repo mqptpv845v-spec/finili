@@ -405,7 +405,7 @@ function sliceBlocksForNotesPrompt(
   for (const blk of noteBlocks) {
     const sheet = payload.sheets.find((s) => s.name === blk.sheetName) || payload.sheets[0];
     if (!sheet) continue;
-    const rows: string[] = [`[SHEET ${sheet.name} — ${blk.platformOrChannelContext}]`];
+    const rows: string[] = [`[SHEET ${sheet.name} -- ${blk.platformOrChannelContext}]`];
     for (let i = 0; i < sheet.rows.length; i++) {
       const rn = sheet.rowNumbers?.[i] ?? i + 1;
       if (rn < blk.startRow || rn > blk.endRow) continue;
